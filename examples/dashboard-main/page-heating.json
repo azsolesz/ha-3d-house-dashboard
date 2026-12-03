@@ -1,0 +1,61 @@
+{
+  "id": "futes",
+  "title": "Fűtés / Hűtés",
+  "icon": "mdi:radiator",
+  "columns": 2,
+  "cards": [
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "nappali",
+      "name": "Nappali"
+    },
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "haloszoba",
+      "name": "Hálószoba"
+    },
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "gyerekszoba",
+      "name": "Gyerekszoba"
+    },
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "dolgozoszoba",
+      "name": "Dolgozószoba"
+    },
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "vendegszoba_1",
+      "name": "Vendégszoba 1"
+    },
+    {
+      "type": "custom:house-thermostat-tile",
+      "room": "vendegszoba_2",
+      "name": "Vendégszoba 2"
+    },
+    {
+      "type": "custom:house-heating-flow-card",
+      "full": true,
+      "mode_select": false
+    }
+  ],
+  "state_title": {
+    "entity": "input_select.house_mode",
+    "map": {
+      "Fűtés": [
+        "Fűtés",
+        "mdi:fire"
+      ],
+      "Hűtés": [
+        "Hűtés",
+        "mdi:snowflake"
+      ]
+    },
+    "default": [
+      "Klíma: Ki",
+      "mdi:power"
+    ]
+  },
+  "wide_columns": 3
+}

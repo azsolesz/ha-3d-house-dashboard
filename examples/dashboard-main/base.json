@@ -1,0 +1,2681 @@
+{
+  "kiosk_mode": {
+    "hide_header": true,
+    "hide_sidebar": true,
+    "swipe_nav": false,
+    "mobile_settings": {
+      "hide_header": true,
+      "hide_sidebar": true,
+      "swipe_nav": false
+    }
+  },
+  "theme": "Nappali",
+  "title": "Nappali",
+  "views": [
+    {
+      "title": "Főoldal",
+      "path": "fooldal",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:house-dashboard",
+          "card": {
+            "rooms": {
+              "nappali": {
+                "lights": [
+                  {
+                    "entity": "switch.nappali_mennyezet_light",
+                    "name": "Mennyezet"
+                  },
+                  {
+                    "entity": "switch.nappali_falilampa_light",
+                    "name": "Falilámpa"
+                  }
+                ],
+                "devices": [
+                  {
+                    "name": "Klíma",
+                    "icon": "mdi:air-conditioner",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "climate",
+                        "entity": "climate.ac_gree",
+                        "name": "Nappali klíma",
+                        "outside": "sensor.house_temperature",
+                        "extras": [
+                          {
+                            "name": "Beállítások",
+                            "icon": "mdi:tune-variant",
+                            "tap_action": {
+                              "action": "fire-dom-event",
+                              "browser_mod": {
+                                "service": "browser_mod.popup",
+                                "data": {
+                                  "title": "Nappali klíma beállításai",
+                                  "dismissable": true,
+                                  "size": "normal",
+                                  "icon": "mdi:close",
+                                  "icon_title": "Bezár",
+                                  "icon_class": "house-x",
+                                  "style_sequence": [
+                                    "initial"
+                                  ],
+                                  "content": {
+                                    "type": "custom:house-settings-card",
+                                    "title": "Gree · Nappali",
+                                    "icon": "mdi:air-conditioner",
+                                    "rows": [
+                                      {
+                                        "e": "switch.house_switch_7",
+                                        "name": "Kijelző fénye",
+                                        "icon": "mdi:lightbulb-on-outline"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_3",
+                                        "name": "Kijelző fénye automatikusan",
+                                        "icon": "mdi:lightbulb-auto-outline"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_5",
+                                        "name": "Csipogó",
+                                        "icon": "mdi:volume-high",
+                                        "sub": "Hangjelzés parancs fogadásakor"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_9",
+                                        "name": "X-Fan",
+                                        "icon": "mdi:fan-clock",
+                                        "sub": "Kikapcsolás után kiszárítja a beltérit"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_4",
+                                        "name": "X-Fan automatikusan",
+                                        "icon": "mdi:fan-auto"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_6",
+                                        "name": "Egészség mód",
+                                        "icon": "mdi:heart-pulse",
+                                        "sub": "Ionizátor"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_8",
+                                        "name": "Közvetlen fújás ellen",
+                                        "icon": "mdi:weather-windy"
+                                      },
+                                      {
+                                        "e": "sensor.house_temperature",
+                                        "name": "Kültéri hőmérséklet",
+                                        "icon": "mdi:thermometer",
+                                        "type": "info"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Légtisztító",
+                    "icon": "mdi:air-purifier",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "purifier",
+                        "entity": "fan.house_fan",
+                        "name": "Légtisztító",
+                        "pm25": "sensor.house_pm25",
+                        "pm10": "sensor.house_pm10",
+                        "temp": "sensor.house_temperature_2",
+                        "hum": "sensor.house_humidity",
+                        "extras": [
+                          {
+                            "e": "switch.house_switch_17",
+                            "name": "Ionizátor",
+                            "icon": "mdi:atom"
+                          },
+                          {
+                            "e": "switch.house_switch_18",
+                            "name": "Gyerekzár",
+                            "icon": "mdi:lock-outline"
+                          },
+                          {
+                            "e": "switch.house_switch_16",
+                            "name": "Hangjelzés",
+                            "icon": "mdi:bell-outline"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "supplies",
+                        "title": "Kellékek",
+                        "items": [
+                          {
+                            "e": "sensor.house_sensor_8",
+                            "name": "Szűrő",
+                            "icon": "mdi:air-filter",
+                            "below": 10,
+                            "left": "sensor.house_sensor_7",
+                            "left_unit": "nap"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Echo",
+                    "icon": "mdi:speaker",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "player",
+                        "entity": "media_player.house_speaker",
+                        "name": "Echo",
+                        "icon": "mdi:speaker",
+                        "extras": [
+                          {
+                            "e": "switch.house_switch",
+                            "name": "Mikrofon némítva",
+                            "icon": "mdi:microphone-off"
+                          },
+                          {
+                            "e": "light.house_light",
+                            "name": "LED-gyűrű",
+                            "icon": "mdi:circle-outline"
+                          },
+                          {
+                            "name": "Beállítások",
+                            "icon": "mdi:tune-variant",
+                            "tap_action": {
+                              "action": "fire-dom-event",
+                              "browser_mod": {
+                                "service": "browser_mod.popup",
+                                "data": {
+                                  "title": "Echo beállításai",
+                                  "dismissable": true,
+                                  "size": "normal",
+                                  "icon": "mdi:close",
+                                  "icon_title": "Bezár",
+                                  "icon_class": "house-x",
+                                  "style_sequence": [
+                                    "initial"
+                                  ],
+                                  "content": {
+                                    "type": "custom:house-settings-card",
+                                    "title": "Echo Dot · Nappali",
+                                    "icon": "mdi:speaker-message",
+                                    "rows": [
+                                      {
+                                        "type": "head",
+                                        "name": "Hangerő"
+                                      },
+                                      {
+                                        "e": "number.house_number_7",
+                                        "name": "Zene",
+                                        "icon": "mdi:music",
+                                        "type": "slider",
+                                        "unit": " %"
+                                      },
+                                      {
+                                        "e": "number.house_number_9",
+                                        "name": "Beszéd",
+                                        "icon": "mdi:account-voice",
+                                        "type": "slider",
+                                        "unit": " %"
+                                      },
+                                      {
+                                        "e": "number.house_number_5",
+                                        "name": "Ébresztő és időzítő",
+                                        "icon": "mdi:alarm",
+                                        "type": "slider",
+                                        "unit": " %"
+                                      },
+                                      {
+                                        "e": "number.house_number_6",
+                                        "name": "Visszajelző hangok",
+                                        "icon": "mdi:bell-outline",
+                                        "type": "slider",
+                                        "unit": " %"
+                                      },
+                                      {
+                                        "e": "number.house_number_8",
+                                        "name": "Zene halkítása beszéd alatt",
+                                        "icon": "mdi:volume-low",
+                                        "type": "slider",
+                                        "unit": " dB"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_2",
+                                        "name": "Hangszóró-kiegyenlítő",
+                                        "icon": "mdi:equalizer"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Asszisztens"
+                                      },
+                                      {
+                                        "e": "select.house_select_5",
+                                        "name": "Asszisztens",
+                                        "icon": "mdi:robot-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_6",
+                                        "name": "Ébresztőszó",
+                                        "icon": "mdi:account-voice",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "number.house_number_2",
+                                        "name": "Ébresztőszó érzékenysége",
+                                        "icon": "mdi:ear-hearing",
+                                        "type": "slider"
+                                      },
+                                      {
+                                        "e": "select.house_select_4",
+                                        "name": "Hang ébresztéskor",
+                                        "icon": "mdi:bell-ring-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "number.house_number",
+                                        "name": "Tovább figyel a válasz után",
+                                        "icon": "mdi:timer-outline",
+                                        "type": "slider",
+                                        "unit": " mp"
+                                      },
+                                      {
+                                        "e": "sensor.house_sensor_3",
+                                        "name": "Utoljára hallotta",
+                                        "icon": "mdi:microphone-message",
+                                        "type": "info"
+                                      },
+                                      {
+                                        "e": "sensor.house_sensor_4",
+                                        "name": "Utolsó válasz",
+                                        "icon": "mdi:message-reply-text-outline",
+                                        "type": "info"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Mikrofon"
+                                      },
+                                      {
+                                        "e": "switch.house_switch",
+                                        "name": "Mikrofon némítva",
+                                        "icon": "mdi:microphone-off"
+                                      },
+                                      {
+                                        "e": "number.house_number_3",
+                                        "name": "Erősítés",
+                                        "icon": "mdi:microphone-plus",
+                                        "type": "slider",
+                                        "unit": " dB"
+                                      },
+                                      {
+                                        "e": "number.house_number_4",
+                                        "name": "Szobaérzékenység",
+                                        "icon": "mdi:waveform",
+                                        "type": "slider",
+                                        "unit": " dB"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "LED-gyűrű"
+                                      },
+                                      {
+                                        "e": "light.house_light",
+                                        "name": "LED-gyűrű",
+                                        "icon": "mdi:circle-outline"
+                                      },
+                                      {
+                                        "e": "select.house_select_3",
+                                        "name": "Ébresztéskor",
+                                        "icon": "mdi:creation-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_2",
+                                        "name": "Gondolkodás közben",
+                                        "icon": "mdi:head-cog-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select",
+                                        "name": "Válasz közben",
+                                        "icon": "mdi:message-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_11",
+                                        "name": "A szoba hangját követi",
+                                        "icon": "mdi:waveform",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Időzítő és fehér zaj"
+                                      },
+                                      {
+                                        "e": "select.house_select_8",
+                                        "name": "Időzítő hangja",
+                                        "icon": "mdi:timer-sand",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_7",
+                                        "name": "Meddig csörög",
+                                        "icon": "mdi:timer-alert-outline",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_9",
+                                        "name": "Fehér zaj 1",
+                                        "icon": "mdi:waves",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_10",
+                                        "name": "Fehér zaj 2",
+                                        "icon": "mdi:waves",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Karbantartás"
+                                      },
+                                      {
+                                        "type": "buttons",
+                                        "items": [
+                                          {
+                                            "e": "button.house_button_5",
+                                            "name": "Teszthang",
+                                            "icon": "mdi:volume-source"
+                                          },
+                                          {
+                                            "e": "button.house_button_4",
+                                            "name": "Gyorsítótár ürítése",
+                                            "icon": "mdi:broom",
+                                            "confirm": true
+                                          },
+                                          {
+                                            "e": "button.house_restart",
+                                            "name": "Újraindítás",
+                                            "icon": "mdi:restart",
+                                            "confirm": true
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "e": "select.house_select_9",
+                            "name": "Fehér zaj",
+                            "icon": "mdi:waves",
+                            "labels": {
+                              "None": "Ki",
+                              "White": "Fehér",
+                              "Pink": "Rózsaszín",
+                              "Brown": "Barna",
+                              "Rain": "Eső",
+                              "Ocean": "Óceán",
+                              "Brook": "Patak",
+                              "Wind": "Szél",
+                              "Fire": "Tűz",
+                              "Crickets": "Tücskök",
+                              "Fan": "Ventilátor",
+                              "Cabin": "Kabin"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "PartyBox",
+                    "icon": "mdi:speaker-wireless",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "player",
+                        "entity": "media_player.house_speaker_2",
+                        "name": "PartyBox 320",
+                        "icon": "mdi:speaker-wireless",
+                        "extras": [
+                          {
+                            "e": "sensor.house_battery",
+                            "name": "Akku",
+                            "icon": "mdi:battery"
+                          },
+                          {
+                            "e": "light.house_light_4",
+                            "name": "Fényjáték",
+                            "icon": "mdi:led-strip-variant"
+                          },
+                          {
+                            "e": "switch.house_switch_14",
+                            "name": "Stroboszkóp",
+                            "icon": "mdi:flash"
+                          },
+                          {
+                            "name": "Beállítások",
+                            "icon": "mdi:tune-variant",
+                            "tap_action": {
+                              "action": "fire-dom-event",
+                              "browser_mod": {
+                                "service": "browser_mod.popup",
+                                "data": {
+                                  "title": "JBL PartyBox beállításai",
+                                  "dismissable": true,
+                                  "size": "normal",
+                                  "icon": "mdi:close",
+                                  "icon_title": "Bezár",
+                                  "icon_class": "house-x",
+                                  "style_sequence": [
+                                    "initial"
+                                  ],
+                                  "content": {
+                                    "type": "custom:house-settings-card",
+                                    "title": "JBL PartyBox 320",
+                                    "icon": "mdi:speaker-wireless",
+                                    "rows": [
+                                      {
+                                        "type": "head",
+                                        "name": "Fények"
+                                      },
+                                      {
+                                        "e": "light.house_light_4",
+                                        "name": "Fényjáték",
+                                        "icon": "mdi:led-strip-variant"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_13",
+                                        "name": "Hangszóró-gyűrű",
+                                        "icon": "mdi:circle-double"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_10",
+                                        "name": "Pontfények",
+                                        "icon": "mdi:dots-grid"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_14",
+                                        "name": "Stroboszkóp",
+                                        "icon": "mdi:flash"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_15",
+                                        "name": "Fehér fénycsíkok",
+                                        "icon": "mdi:led-strip"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Hang"
+                                      },
+                                      {
+                                        "e": "select.house_select_12",
+                                        "name": "Basszuskiemelés",
+                                        "icon": "mdi:speaker",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "e": "select.house_select_13",
+                                        "name": "Hangszín",
+                                        "icon": "mdi:equalizer",
+                                        "type": "select"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Mikrofon"
+                                      },
+                                      {
+                                        "e": "number.house_number_13",
+                                        "name": "Hangerő",
+                                        "icon": "mdi:microphone",
+                                        "type": "slider"
+                                      },
+                                      {
+                                        "e": "number.house_number_10",
+                                        "name": "Basszus",
+                                        "icon": "mdi:sine-wave",
+                                        "type": "slider"
+                                      },
+                                      {
+                                        "e": "number.house_number_12",
+                                        "name": "Magas",
+                                        "icon": "mdi:sawtooth-wave",
+                                        "type": "slider"
+                                      },
+                                      {
+                                        "e": "number.house_number_11",
+                                        "name": "Visszhang",
+                                        "icon": "mdi:surround-sound",
+                                        "type": "slider"
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Hangeffektek"
+                                      },
+                                      {
+                                        "type": "buttons",
+                                        "items": [
+                                          {
+                                            "e": "button.house_button_12",
+                                            "name": "Kürt",
+                                            "icon": "mdi:bullhorn"
+                                          },
+                                          {
+                                            "e": "button.house_button_9",
+                                            "name": "Taps",
+                                            "icon": "mdi:hand-clap"
+                                          },
+                                          {
+                                            "e": "button.house_button_16",
+                                            "name": "Party!",
+                                            "icon": "mdi:party-popper"
+                                          },
+                                          {
+                                            "e": "button.house_button_14",
+                                            "name": "Let's go",
+                                            "icon": "mdi:run-fast"
+                                          },
+                                          {
+                                            "e": "button.house_button_10",
+                                            "name": "Hands up",
+                                            "icon": "mdi:hand-back-left"
+                                          },
+                                          {
+                                            "e": "button.house_button_11",
+                                            "name": "Hey",
+                                            "icon": "mdi:hand-wave"
+                                          },
+                                          {
+                                            "e": "button.house_button_13",
+                                            "name": "Jump",
+                                            "icon": "mdi:arrow-up-bold"
+                                          },
+                                          {
+                                            "e": "button.house_button_21",
+                                            "name": "Tetszik",
+                                            "icon": "mdi:thumb-up"
+                                          },
+                                          {
+                                            "e": "button.house_button_20",
+                                            "name": "Nem tetszik",
+                                            "icon": "mdi:thumb-down"
+                                          },
+                                          {
+                                            "e": "button.house_button_15",
+                                            "name": "Pac-Man",
+                                            "icon": "mdi:pac-man"
+                                          },
+                                          {
+                                            "e": "button.house_button_17",
+                                            "name": "Scratch 1",
+                                            "icon": "mdi:album"
+                                          },
+                                          {
+                                            "e": "button.house_button_18",
+                                            "name": "Scratch 2",
+                                            "icon": "mdi:album"
+                                          },
+                                          {
+                                            "e": "button.house_button_19",
+                                            "name": "Scratch 3",
+                                            "icon": "mdi:album"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "head",
+                                        "name": "Egyéb"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_12",
+                                        "name": "Panelzár",
+                                        "icon": "mdi:lock-outline",
+                                        "sub": "A hangszóró gombjai nem működnek"
+                                      },
+                                      {
+                                        "e": "switch.house_switch_11",
+                                        "name": "Visszajelző hang",
+                                        "icon": "mdi:bell-outline"
+                                      },
+                                      {
+                                        "e": "select.house_select_14",
+                                        "name": "USB-A csatlakozó",
+                                        "icon": "mdi:usb-port",
+                                        "type": "select"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "e": "select.house_select_12",
+                            "name": "Basszus",
+                            "icon": "mdi:speaker"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "gyerekszoba": {
+                "lights": [
+                  {
+                    "entity": "switch.gyerekszoba_mennyezet_light",
+                    "name": "Mennyezet"
+                  },
+                  {
+                    "entity": "switch.gyerekszoba_kislampa_light",
+                    "name": "Kislámpa"
+                  },
+                  {
+                    "entity": "switch.gyerekszoba_switch_2",
+                    "name": "Fényfüzér"
+                  }
+                ],
+                "cams": [
+                  "camera.cam_7"
+                ]
+              },
+              "etkezo": {
+                "lights": [
+                  {
+                    "entity": "switch.etkezo_mennyezet_light",
+                    "name": "Mennyezet"
+                  },
+                  {
+                    "entity": "switch.etkezo_led_light",
+                    "name": "LED"
+                  },
+                  {
+                    "entity": "switch.kint_hatso_bejarat_light",
+                    "name": "Hátsó bejárat"
+                  }
+                ]
+              },
+              "mosokonyha": {
+                "devices": [
+                  {
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "washer",
+                        "name": "Mosógép",
+                        "icon": "mdi:washing-machine",
+                        "status": "binary_sensor.mosokonyha_switch_running",
+                        "power": "sensor.mosokonyha_power",
+                        "power_max": 2500,
+                        "plug": "switch.mosokonyha_switch",
+                        "notify": "input_boolean.house_flag_3",
+                        "start": "input_datetime.mosokonyha_switch_started",
+                        "duration": "input_number.house_value_3",
+                        "energy": "input_number.house_value_2",
+                        "today": "sensor.mosokonyha_energy_2",
+                        "month": "sensor.mosokonyha_energy"
+                      }
+                    ]
+                  },
+                  {
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "washer",
+                        "name": "Szárítógép",
+                        "icon": "mdi:tumble-dryer",
+                        "status": "binary_sensor.mosokonyha_switch_2_running",
+                        "power": "sensor.mosokonyha_power_2",
+                        "power_max": 2500,
+                        "plug": "switch.mosokonyha_switch_2",
+                        "notify": "input_boolean.house_flag_5",
+                        "start": "input_datetime.mosokonyha_switch_2_started",
+                        "duration": "input_number.house_value_10",
+                        "energy": "input_number.house_value_9",
+                        "today": "sensor.mosokonyha_energy_4",
+                        "month": "sensor.mosokonyha_energy_3"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "dolgozoszoba": {
+                "devices": [
+                  {
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "mini",
+                        "entity": "sensor.printer",
+                        "name": "Nyomtató",
+                        "icon": "mdi:printer",
+                        "labels": {
+                          "idle": "Készenlétben",
+                          "printing": "Nyomtat",
+                          "processing": "Nyomtat",
+                          "busy": "Nyomtat",
+                          "stopped": "Megállt"
+                        }
+                      },
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "supplies",
+                        "title": "Kellékek",
+                        "items": [
+                          {
+                            "e": "sensor.dolgozoszoba_sensor",
+                            "name": "Toner · fekete",
+                            "icon": "mdi:printer",
+                            "below": 15,
+                            "color": "#07080a",
+                            "dark": true
+                          },
+                          {
+                            "e": "sensor.dolgozoszoba_sensor_2",
+                            "name": "Toner · cián",
+                            "icon": "mdi:printer",
+                            "below": 15,
+                            "color": "#7ec4e6"
+                          },
+                          {
+                            "e": "sensor.dolgozoszoba_sensor_3",
+                            "name": "Toner · magenta",
+                            "icon": "mdi:printer",
+                            "below": 15,
+                            "color": "#d68fb5"
+                          },
+                          {
+                            "e": "sensor.dolgozoszoba_sensor_4",
+                            "name": "Toner · sárga",
+                            "icon": "mdi:printer",
+                            "below": 15,
+                            "color": "#f0c674"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "folyoso": {
+                "devices": [
+                  {
+                    "name": "Klíma",
+                    "icon": "mdi:air-conditioner",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "climate",
+                        "entity": "climate.ac_ground",
+                        "name": "Földszinti klíma",
+                        "extras": [
+                          {
+                            "e": "sensor.foldszint_battery",
+                            "name": "Távirányító eleme",
+                            "icon": "mdi:remote",
+                            "unit": "%"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "efolyoso": {
+                "devices": [
+                  {
+                    "name": "Klíma",
+                    "icon": "mdi:air-conditioner",
+                    "cards": [
+                      {
+                        "type": "custom:house-device-card",
+                        "kind": "climate",
+                        "entity": "climate.ac_upstairs",
+                        "name": "Emeleti klíma",
+                        "extras": [
+                          {
+                            "e": "sensor.emelet_battery",
+                            "name": "Távirányító eleme",
+                            "icon": "mdi:remote",
+                            "unit": "%"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "night_brightness": 1.6,
+            "model_path": "/local/render/my_house",
+            "model_version": "3",
+            "day_light_level": 0.25,
+            "room_cams": [
+              {
+                "room": "gyerekszoba",
+                "camera": "camera.cam_7",
+                "refresh": 10,
+                "show_when": "binary_sensor.gyerekszoba_state"
+              }
+            ],
+            "cam_streams": {
+              "camera.cam_7": {
+                "small": "cam_7",
+                "big": "noel_kamera_4k"
+              }
+            }
+          },
+          "actions": {
+            "bell": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "browser_mod.popup",
+                "data": {
+                  "title": "Értesítési központ",
+                  "dismissable": true,
+                  "size": "normal",
+                  "content": {
+                    "type": "vertical-stack",
+                    "cards": [
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.house_sensor",
+                            "state": "0"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "primary": "Nincs aktív értesítés",
+                          "secondary": "Minden rendben",
+                          "icon": "mdi:check-circle",
+                          "icon_color": "green",
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.house_sensor_10",
+                            "state_not": "0"
+                          },
+                          {
+                            "entity": "sensor.house_sensor_10",
+                            "state_not": "unknown"
+                          },
+                          {
+                            "entity": "sensor.house_sensor_10",
+                            "state_not": "unavailable"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "entity": "sensor.house_sensor_10",
+                          "primary": "Csengettek, amíg nem voltatok itthon",
+                          "secondary": "{% set l = state_attr('sensor.house_sensor_10','lista') or [] %}{% if l %}{% set t = as_local(as_datetime(l[-1].ido)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }}{% if l | count > 1 %} · {{ l | count }} csengetés{% endif %} • koppints a felvételhez{% endif %}",
+                          "icon": "mdi:doorbell",
+                          "icon_color": "amber",
+                          "tap_action": {
+                            "action": "fire-dom-event",
+                            "house_camera_log": {
+                              "camera": "cam_3",
+                              "sensor": "sensor.house_sensor_10",
+                              "ack": "input_button.house_input_button"
+                            }
+                          },
+                          "hold_action": {
+                            "action": "perform-action",
+                            "perform_action": "input_button.house_input_button_2",
+                            "target": {
+                              "entity_id": "input_button.house_input_button"
+                            }
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.hvac_central",
+                            "state": "SAFETY_DUMP"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "entity": "sensor.hvac_central",
+                          "primary": "Kazán túlmelegedés – SAFETY_DUMP",
+                          "secondary": "{% set t = state_attr('sensor.house_timestamp','safety_dump') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}Vegyes tüzelés: {{ states('sensor.mixed_stove_temp') }} °C",
+                          "icon": "mdi:fire-alert",
+                          "icon_color": "red",
+                          "tap_action": {
+                            "action": "more-info"
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  background: rgba(239,107,94,.12) !important;\n  box-shadow: inset 0 0 0 1px rgba(239,107,94,.38) !important;\n  border-radius: 18px !important;\n}\n/* 2026-11-21: a kritikus kártya belső gyűrűje megmarad (eddig egy későbbi box-shadow: none felülírta) */\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "binary_sensor.unit_6",
+                            "state": "on"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "entity": "binary_sensor.unit_6",
+                          "primary": "Fűtés hiba",
+                          "secondary": "{% set t = state_attr('sensor.house_timestamp','unit_6') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ state_attr('binary_sensor.unit_6', 'hibak') }}",
+                          "icon": "mdi:radiator-off",
+                          "icon_color": "orange",
+                          "multiline_secondary": true,
+                          "tap_action": {
+                            "action": "more-info"
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "binary_sensor.unit_9",
+                            "state": "on"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "entity": "vacuum.vacuum",
+                          "primary": "Poros elakadt vagy hibát jelez",
+                          "secondary": "{% set t = state_attr('sensor.house_timestamp','unit_9') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ state_attr('binary_sensor.unit_9', 'leiras') }}",
+                          "icon": "mdi:robot-vacuum-alert",
+                          "icon_color": "red",
+                          "multiline_secondary": true,
+                          "tap_action": {
+                            "action": "more-info"
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "binary_sensor.house_state_16",
+                            "state": "on"
+                          }
+                        ],
+                        "card": {
+                          "type": "vertical-stack",
+                          "cards": [
+                            {
+                              "type": "custom:mushroom-template-card",
+                              "primary": "Vízszivárgás!",
+                              "secondary": "{% set t = state_attr('sensor.house_timestamp','viz') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{% set mk = is_state('binary_sensor.mosokonyha_leak','on') %} {% set fu = is_state('binary_sensor.furdo_leak','on') %} {{ 'Mosókonyha és Fürdőszoba' if mk and fu else 'Mosókonyha' if mk else 'Fürdőszoba' }}",
+                              "icon": "mdi:water-alert",
+                              "icon_color": "red",
+                              "card_mod": {
+                                "style": "ha-card {\n  background: rgba(239,107,94,.12) !important;\n  box-shadow: inset 0 0 0 1px rgba(239,107,94,.38) !important;\n  border-radius: 18px !important;\n}\n/* 2026-11-21: a kritikus kártya belső gyűrűje megmarad (eddig egy későbbi box-shadow: none felülírta) */\n"
+                              }
+                            },
+                            {
+                              "type": "entities",
+                              "state_color": true,
+                              "entities": [
+                                {
+                                  "entity": "binary_sensor.mosokonyha_leak",
+                                  "name": "Mosókonyha"
+                                },
+                                {
+                                  "entity": "binary_sensor.furdo_leak",
+                                  "name": "Fürdőszoba"
+                                }
+                              ],
+                              "card_mod": {
+                                "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.house_sensor_9",
+                            "state_not": "0"
+                          },
+                          {
+                            "entity": "sensor.house_sensor_9",
+                            "state_not": "unavailable"
+                          }
+                        ],
+                        "card": {
+                          "type": "vertical-stack",
+                          "cards": [
+                            {
+                              "type": "custom:mushroom-template-card",
+                              "primary": "Merülő eszközök",
+                              "secondary": "{% set t = state_attr('sensor.house_timestamp','merulo') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_9') }} eszköz 20% alatt",
+                              "icon": "mdi:battery-alert",
+                              "icon_color": "red",
+                              "card_mod": {
+                                "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                              }
+                            },
+                            {
+                              "type": "custom:auto-entities",
+                              "card": {
+                                "type": "entities",
+                                "state_color": true,
+                                "card_mod": {
+                                  "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                                }
+                              },
+                              "filter": {
+                                "include": [
+                                  {
+                                    "domain": "sensor",
+                                    "attributes": {
+                                      "device_class": "battery"
+                                    },
+                                    "state": "< 20"
+                                  }
+                                ],
+                                "exclude": [
+                                  {
+                                    "state": "unavailable"
+                                  },
+                                  {
+                                    "state": "unknown"
+                                  },
+                                  {
+                                    "entity_id": "sensor.unit_10_battery_level"
+                                  },
+                                  {
+                                    "entity_id": "sensor.unit_8_battery_level"
+                                  }
+                                ]
+                              },
+                              "sort": {
+                                "method": "state",
+                                "numeric": true
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.house_sensor_17",
+                            "state_not": "off"
+                          },
+                          {
+                            "entity": "input_boolean.house_flag_6",
+                            "state": "off"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "primary": "Szelektív hulladék",
+                          "secondary": "{% set t = state_attr('sensor.house_timestamp','szelektiv') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_17') }} • koppints a nyugtázáshoz",
+                          "icon": "mdi:recycle",
+                          "icon_color": "yellow",
+                          "tap_action": {
+                            "action": "perform-action",
+                            "target": {
+                              "entity_id": "input_boolean.house_flag_6"
+                            },
+                            "perform_action": "input_boolean.house_flag_7"
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      },
+                      {
+                        "type": "conditional",
+                        "conditions": [
+                          {
+                            "entity": "sensor.house_sensor_6",
+                            "state_not": "off"
+                          },
+                          {
+                            "entity": "input_boolean.house_flag_2",
+                            "state": "off"
+                          }
+                        ],
+                        "card": {
+                          "type": "custom:mushroom-template-card",
+                          "primary": "Kommunális hulladék",
+                          "secondary": "{% set t = state_attr('sensor.house_timestamp','kommunalis') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_6') }} • koppints a nyugtázáshoz",
+                          "icon": "mdi:trash-can",
+                          "icon_color": "white",
+                          "tap_action": {
+                            "action": "perform-action",
+                            "target": {
+                              "entity_id": "input_boolean.house_flag_2"
+                            },
+                            "perform_action": "input_boolean.house_flag_7"
+                          },
+                          "card_mod": {
+                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            },
+            "shopping": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "popup",
+                "data": {
+                  "title": "Bevásárlólista",
+                  "dismissable": true,
+                  "content": {
+                    "type": "vertical-stack",
+                    "cards": [
+                      {
+                        "type": "custom:house-shopping-card",
+                        "entity": "todo.house_todo_2",
+                        "list": true,
+                        "cart_entity": "sensor.house_sensor_2",
+                        "category_entity": "todo.house_todo",
+                        "seed_items": [
+                          {
+                            "nev": "Kuki",
+                            "db": 5
+                          },
+                          {
+                            "nev": "Sajt",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Kenyér",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Virsli",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Banán",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Innivaló",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Tojás",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Joghurt",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Lay's sajtos és paprikás",
+                            "db": 3
+                          },
+                          {
+                            "nev": "Pelenka 4-es",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Sonkás szalámi",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Kukászsák",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Nedves törlőkendő (Neogranormon)",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Majonéz",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Darált hús",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Olaj",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Tejföl",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Felvágott",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Víz",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Vajkrém",
+                            "db": 2
+                          },
+                          {
+                            "nev": "Nutella",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Vattakorong",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Nasi",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Portalanító",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Aldis tea",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Cumisüveg",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Tejital",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Gyümölcsös itóka",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Kinder tojás",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Tej",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Tejszín",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Mosogatógép-folyadék",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Ketchup",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Májkrém",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Tea",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Krumpli",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Babérlevél",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Víz Noelnak",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Fokhagymapor",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Erős paprika",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Tarhonya",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Disznócomb",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Oikos joghurt (kekszes)",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Zöldborsó",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Ruha gyűrődés elleni spray (DM)",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Natúr joghurt",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Görög krémjoghurt",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Elem",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Ivópohár",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Domestos nedves törlőkendő",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Alma",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Nasi keksz",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Spagettitészta",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Cola",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Chips",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Sör",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Dörmi",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Zabliszt",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Kék cuccok",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Mira szülinap",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Ajtódísz-akasztó",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Kék póló",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Úszópelenka",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Gyümölcslé",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Bence nasi",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Hagyma",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Liszt",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Hot dog kifli",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Ruhaillatosító",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Édesburgonya",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Pikok sonka",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Sütőtök",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Protein tejberizs",
+                            "db": 1
+                          },
+                          {
+                            "nev": "Paradicsom",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Uborka",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Paprika",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Répa",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Fokhagyma",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Saláta",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Citrom",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Mandarin",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Gomba",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Kifli",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Zsemle",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Toast kenyér",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Csirkemell",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Csirkecomb",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Sonka",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Bacon",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Kolbász",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Vaj",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Túró",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Trapista sajt",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Túró Rudi",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Jégkrém",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Rizs",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Cukor",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Só",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Bors",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Tészta",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Ecet",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Mustár",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Méz",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Lekvár",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Kakaó",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Zabpehely",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Tonhalkonzerv",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Paradicsomszósz",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Csoki",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Keksz",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Ropi",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Ásványvíz",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Kávé",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Narancslé",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Szörp",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Popsitörlő",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "WC-papír",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Papírtörlő",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Zsebkendő",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Mosogatószer",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Mosogatógép-tabletta",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Mosószer",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Öblítő",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Fogkrém",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Sampon",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Tusfürdő",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Szappan",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Szivacs",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Alufólia",
+                            "db": 0.5
+                          },
+                          {
+                            "nev": "Sütőpapír",
+                            "db": 0.5
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            },
+            "wifi": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "popup",
+                "data": {
+                  "title": "Vendég wifi",
+                  "dismissable": true,
+                  "content": {
+                    "type": "vertical-stack",
+                    "cards": [
+                      {
+                        "type": "picture-entity",
+                        "entity": "image.house_image_3",
+                        "show_name": false,
+                        "show_state": false,
+                        "tap_action": {
+                          "action": "none"
+                        },
+                        "card_mod": {
+                          "style": "ha-card {\n  background: transparent !important;\n  box-shadow: none !important;\n}\n"
+                        }
+                      },
+                      {
+                        "type": "custom:house-guest-wifi-card",
+                        "entity": "sensor.guest_wifi_devices"
+                      }
+                    ]
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            },
+            "music": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "browser_mod.popup",
+                "data": {
+                  "title": "Zene",
+                  "dismissable": true,
+                  "size": "normal",
+                  "content": {
+                    "type": "custom:mass-player-card",
+                    "entities": [
+                      {
+                        "entity_id": "media_player.house_speaker",
+                        "name": "Echo"
+                      },
+                      {
+                        "entity_id": "media_player.nappali_speaker",
+                        "name": "Nappali TV"
+                      },
+                      {
+                        "entity_id": "media_player.house_speaker_3",
+                        "name": "SmartBox"
+                      },
+                      {
+                        "entity_id": "media_player.house_speaker_4",
+                        "name": "SmartBox 2"
+                      }
+                    ],
+                    "expressive": true,
+                    "card_mod": {
+                      "style": "ha-card {\n  background: transparent !important;\n  border-radius: 18px !important;\n  box-shadow: none !important;\n  overflow: hidden;\n}\n"
+                    }
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            }
+          },
+          "popup_style": "/* 2026-11-21: a 2026-os dizájn felugró ablaka (AI/prompts/dashboard/PROMPT_design_2026.md 3.): sötétebb, áttetsző elmosott üveg (--d-pop-bg),\n   28 px-es sarok, ~20 px-es belső margó, cím 21/600, a bezáró X 44 px-es halvány kör keret nélkül. A tartalom kártyái (Mushroom, entities,\n   térkép, teendőlista, zenelejátszó) a nyilvános témaváltozókon át kapják az új nyelvet: halvány kitöltés keret nélkül, 18 px-es sarok,\n   15/600-as elsődleges és 13-as másodlagos felirat, halk nagybetűs szakaszcím. A selectorok a HA 2026.11 /\n   browser_mod 3.4.1 párbeszédablakáé (élőben ellenőrizve: ha-dialog > wa-dialog; a tartalom a ha-dialog > .content-ben). */\nha-dialog { --ha-dialog-scrim-backdrop-filter: blur(4px) brightness(62%) !important;\n  --dialog-surface-margin-top: auto !important; --popup-max-height: calc(100svh - 80px) !important;\n  --ha-dialog-surface-background: rgba(19, 23, 30, 0.76);\n  --ha-dialog-surface-backdrop-filter: blur(22px) saturate(160%);\n  --dialog-box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 50px rgba(0,0,0,.45);\n  --ha-dialog-border-radius: 28px;\n  --ha-font-family-body: \"Inter\", Roboto, system-ui, sans-serif;\n  font-family: \"Inter\", Roboto, system-ui, sans-serif;\n  --primary-color: #e6c27a;\n  /* szöveg: fehér; másodlagos .72; harmadlagos .5 */\n  --primary-text-color: #fff; --rgb-primary-text-color: 255,255,255; --secondary-text-color: rgba(255,255,255,.72); --disabled-text-color: rgba(255,255,255,.5);\n  --divider-color: rgba(255,255,255,.08);\n  /* kártya = blokk: halvány kitöltés (--d-surface), keret nélkül, 18 px-es sarok */\n  --ha-card-background: rgba(255,255,255,.05); --ha-card-border-width: 0; --ha-card-border-color: transparent; --ha-card-border-radius: 18px; --ha-card-box-shadow: none;\n  /* Mushroom (a régi, nem csempe alapú kártyáihoz – title-card, chipek): térköz 12, feliratok 15/600 és 13, szakaszcím 12/600 nagybetűs .09em halványan, cím 21/600 */\n  --mush-spacing: 12px; --mush-icon-size: 48px; --mush-icon-symbol-size: .54em;\n  --mush-card-primary-font-size: 15px; --mush-card-primary-font-weight: 600; --mush-card-primary-line-height: 20px;\n  --mush-card-secondary-font-size: 13px; --mush-card-secondary-font-weight: 400; --mush-card-secondary-line-height: 18px;\n  --mush-subtitle-font-size: 12px; --mush-subtitle-font-weight: 600; --mush-subtitle-letter-spacing: .09em; --mush-subtitle-color: rgba(255,255,255,.5);\n  --mush-title-font-size: 21px; --mush-title-font-weight: 600;\n  /* a Mushroom 5 sablonkártyája a HA csempe-elemeiből épül (ha-tile-icon, ha-tile-info): ezek változói */\n  --ha-tile-info-primary-font-size: 15px; --ha-tile-info-primary-font-weight: 600; --ha-tile-info-primary-line-height: 20px; --ha-tile-info-primary-color: #fff;\n  --ha-tile-info-secondary-font-size: 13px; --ha-tile-info-secondary-font-weight: 400; --ha-tile-info-secondary-line-height: 18px; --ha-tile-info-secondary-color: rgba(255,255,255,.72);\n  --tile-icon-opacity: .16; --tile-icon-hover-opacity: .22; --tile-icon-border-radius: 50%;\n  /* a jelentés szerinti színek (nem változnak) – a Mushroom színnevei és a HA állapotszínei ugyanezekre */\n  --mush-rgb-red: 239,107,94; --mush-rgb-orange: 232,161,90; --mush-rgb-deep-orange: 240,138,93; --mush-rgb-amber: 242,184,75; --mush-rgb-yellow: 240,198,116; --mush-rgb-green: 140,197,154; --mush-rgb-light-green: 163,209,174; --mush-rgb-teal: 230,194,122; --mush-rgb-cyan: 126,196,230; --mush-rgb-light-blue: 126,196,230; --mush-rgb-blue: 111,168,220; --mush-rgb-purple: 169,155,214; --mush-rgb-deep-purple: 169,155,214; --mush-rgb-grey: 154,163,173; --mush-rgb-white: 255,255,255;\n  --red-color: #ef6b5e; --deep-orange-color: #f08a5d; --orange-color: #e8a15a; --amber-color: #f2b84b; --yellow-color: #f0c674; --green-color: #8cc59a; --light-green-color: #a3d1ae; --teal-color: #b8c4d0; --cyan-color: #7ec4e6; --light-blue-color: #7ec4e6; --blue-color: #6fa8dc; --purple-color: #a99bd6; --deep-purple-color: #a99bd6; --grey-color: #9aa3ad; --state-climate-heat-color: #f08a5d; --state-climate-cool-color: #6fa8dc;\n  --state-icon-color: #9aa3ad; --state-active-color: #e6c27a;\n  --state-sensor-battery-high-color: #8cc59a; --state-sensor-battery-medium-color: #f2b84b; --state-sensor-battery-low-color: #ef6b5e;\n  --state-binary_sensor-moisture-on-color: #ef6b5e;\n  /* teendőlista jelölőnégyzete */\n  --mdc-checkbox-unchecked-color: rgba(255,255,255,.5); --mdc-theme-secondary: #e6c27a;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n}\n/* a belső margó: a tartalom a két oldalon és alul kb. 20 px-re az ablak szélétől (a régiben 8 px) */\nha-dialog > .content { padding: 0 12px 12px !important; box-sizing: border-box !important; }\n\n/* a cím: 21/600; a bezáró X a fejléc jobb oldalán – halvány kitöltésű kör, keret nélkül (mint a szobaablak X-e) */\nha-icon-button[slot=\"headerNavigationIcon\"] { display: none; }\nspan.title[slot=\"headerTitle\"] { padding-inline-start: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; color: #fff; }\nha-icon-button.house-x { --ha-icon-button-size: 44px; --mdc-icon-button-size: 44px; --mdc-icon-size: 20px; width: 44px; height: 44px;\n  box-sizing: border-box; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); margin-inline-end: 4px; }\n",
+          "popup_style_wide": "/* 2026-11-06: telefonon a wide popup teljes szélességű (browser_mod 3.4.1: a :host([wide]) 90vw-je felülírta a ≤450 px-es 100vw-t → jobb oldali sáv, balra igazított tartalom) */\n@media all and (max-width: 450px), all and (max-height: 500px) {\n  ha-dialog, ha-adaptive-dialog { --popup-width: calc(100vw - var(--safe-area-inset-right, 0px) - var(--safe-area-inset-left, 0px)) !important; }\n}\n\n/* 2026-11-06: oldalirányú görgetés ellen – a browser_mod 3.4.1 a wide tartalmat a teljes popup-szélességre állítja (a párnázással együtt túllóg) */\nha-dialog > .content { max-width: 100% !important; box-sizing: border-box !important; }\n\n",
+          "info": [
+            {
+              "type": "custom:house-weather-card",
+              "entity": "weather.home",
+              "days": 7,
+              "hours": 24,
+              "step": 1,
+              "max_days": 5,
+              "hourly_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "title": "Előrejelzés",
+                    "size": "wide",
+                    "dismissable": true,
+                    "content": {
+                      "type": "custom:house-forecast-card",
+                      "entity": "weather.home",
+                      "hours": 36,
+                      "days": 15,
+                      "outdoor_temp": "sensor.outdoor_temp",
+                      "outdoor_hum": "sensor.kint_humidity",
+                      "radar_entity": "image.house_image"
+                    },
+                    "icon": "mdi:close",
+                    "icon_title": "Bezár",
+                    "icon_class": "house-x",
+                    "style_sequence": [
+                      "initial"
+                    ]
+                  }
+                }
+              },
+              "daily_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "title": "Előrejelzés",
+                    "size": "wide",
+                    "dismissable": true,
+                    "content": {
+                      "type": "custom:house-forecast-card",
+                      "entity": "weather.home",
+                      "hours": 36,
+                      "days": 15,
+                      "focus": "daily",
+                      "outdoor_temp": "sensor.outdoor_temp",
+                      "outdoor_hum": "sensor.kint_humidity",
+                      "radar_entity": "image.house_image"
+                    },
+                    "icon": "mdi:close",
+                    "icon_title": "Bezár",
+                    "icon_class": "house-x",
+                    "style_sequence": [
+                      "initial"
+                    ]
+                  }
+                }
+              },
+              "outdoor_temp": "sensor.outdoor_temp",
+              "outdoor_hum": "sensor.kint_humidity",
+              "tap_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "title": "Előrejelzés",
+                    "size": "wide",
+                    "dismissable": true,
+                    "content": {
+                      "type": "custom:house-forecast-card",
+                      "entity": "weather.home",
+                      "hours": 36,
+                      "days": 15,
+                      "outdoor_temp": "sensor.outdoor_temp",
+                      "outdoor_hum": "sensor.kint_humidity",
+                      "radar_entity": "image.house_image"
+                    },
+                    "icon": "mdi:close",
+                    "icon_title": "Bezár",
+                    "icon_class": "house-x",
+                    "style_sequence": [
+                      "initial"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "custom:house-calendar-card",
+              "days": 14,
+              "show_description": true,
+              "calendars": [
+                {
+                  "entity": "calendar.house_calendar_2",
+                  "name": "Ádám",
+                  "color": "#7ec4e6",
+                  "person": "person.house_person_2"
+                },
+                {
+                  "entity": "calendar.house_calendar",
+                  "name": "Éva",
+                  "color": "#e8a3b4",
+                  "person": "person.house_person"
+                }
+              ],
+              "month_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "title": "Naptár",
+                    "size": "wide",
+                    "dismissable": true,
+                    "content": {
+                      "type": "custom:house-month-card",
+                      "calendars": [
+                        {
+                          "entity": "calendar.house_calendar_2",
+                          "name": "Ádám",
+                          "color": "#7ec4e6",
+                          "person": "person.house_person_2"
+                        },
+                        {
+                          "entity": "calendar.house_calendar",
+                          "name": "Éva",
+                          "color": "#e8a3b4",
+                          "person": "person.house_person"
+                        }
+                      ],
+                      "show_description": true
+                    },
+                    "icon": "mdi:close",
+                    "icon_title": "Bezár",
+                    "icon_class": "house-x",
+                    "style_sequence": [
+                      "initial"
+                    ]
+                  }
+                }
+              },
+              "max_events": 4,
+              "fill": true
+            }
+          ],
+          "pages": null,
+          "background_sky": "/local/render/hatter_tel_egbolt.svg",
+          "music": "media_player.house_speaker",
+          "people": [
+            {
+              "entity": "person.house_person_2",
+              "device": "unit_10",
+              "tap_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "dismissable": true,
+                    "size": "wide",
+                    "content": {
+                      "type": "custom:house-person-detail-card",
+                      "entity": "person.house_person_2",
+                      "device": "unit_10",
+                      "body": "bodymiscale.house_bodymiscale_2",
+                      "goals": {
+                        "steps": "input_number.house_value_14",
+                        "weight": "input_number.house_value_13"
+                      },
+                      "calculation_mode": "science",
+                      "impedance_mode": "standard",
+                      "ring_action": {
+                        "action": "perform-action",
+                        "perform_action": "notify.house_notify_2",
+                        "data": {
+                          "title": "Itt vagyok!",
+                          "message": "Valaki keres a Home Assistantből.",
+                          "data": {
+                            "push": {
+                              "sound": {
+                                "name": "default",
+                                "critical": 1,
+                                "volume": 1
+                              }
+                            }
+                          }
+                        },
+                        "confirmation": {
+                          "text": "Biztosan megcsörgeted Ádám telefonját?"
+                        }
+                      },
+                      "map": true
+                    }
+                  }
+                }
+              },
+              "hold_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "entity": "person.house_person",
+              "device": "unit_8",
+              "tap_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                  "service": "browser_mod.popup",
+                  "data": {
+                    "dismissable": true,
+                    "size": "wide",
+                    "content": {
+                      "type": "custom:house-person-detail-card",
+                      "entity": "person.house_person",
+                      "device": "unit_8",
+                      "body": "bodymiscale.house_bodymiscale",
+                      "goals": {
+                        "steps": "input_number.house_value_5",
+                        "weight": "input_number.house_value_4"
+                      },
+                      "calculation_mode": "science",
+                      "impedance_mode": "standard",
+                      "ring_action": {
+                        "action": "perform-action",
+                        "perform_action": "notify.house_notify",
+                        "data": {
+                          "title": "Itt vagyok!",
+                          "message": "Valaki keres a Home Assistantből.",
+                          "data": {
+                            "push": {
+                              "sound": {
+                                "name": "default",
+                                "critical": 1,
+                                "volume": 1
+                              }
+                            }
+                          }
+                        },
+                        "confirmation": {
+                          "text": "Biztosan megcsörgeted Éva telefonját?"
+                        }
+                      },
+                      "map": true
+                    }
+                  }
+                }
+              },
+              "hold_action": {
+                "action": "more-info"
+              }
+            }
+          ],
+          "glass": "pre",
+          "sleep": {
+            "entity": "binary_sensor.gyerekszoba_state",
+            "name": "Bence"
+          }
+        }
+      ],
+      "background": "radial-gradient(120% 80% at 50% 20%, #172231 0%, #0b1018 60%, #06090d 100%)"
+    },
+    {
+      "title": "Kapucsengő",
+      "path": "kapucsengo",
+      "panel": true,
+      "icon": "mdi:doorbell",
+      "background": "radial-gradient(120% 80% at 50% 20%, #172231 0%, #0b1018 60%, #06090d 100%)",
+      "cards": [
+        {
+          "type": "custom:house-doorbell-card",
+          "name": "Kaputelefon",
+          "stream": "cam_3",
+          "stream_4k": "kaputelefon_4k",
+          "camera": "camera.cam_3",
+          "instance": "frigate",
+          "sound": true,
+          "gate": {
+            "script": "script.gate_open_script",
+            "state": "input_select.gate_state",
+            "position": "sensor.gate_position_camera"
+          },
+          "ring": "binary_sensor.house_state_15",
+          "close": "/dashboard-main/fooldal"
+        }
+      ]
+    },
+    {
+      "title": "Bevásárlás",
+      "path": "bevasarlas",
+      "panel": true,
+      "background": "radial-gradient(120% 80% at 50% 20%, #172231 0%, #0b1018 60%, #06090d 100%)",
+      "cards": [
+        {
+          "type": "custom:mod-card",
+          "card_mod": {
+            "style": "ha-card {\n  /* 2026-10-31: oldalmargó – a kereső és a chipek ne érjenek a képernyő széléig */\n  padding: 12px 12px 0;\n  /* 2026-11-11: PC-n középre zárt oszlop (telefonon nincs hatása) */\n  max-width: 860px;\n  margin: 0 auto;\n  background: none;\n  border: none;\n  box-shadow: none;\n}\n"
+          },
+          "card": {
+            "type": "vertical-stack",
+            "cards": [
+              {
+                "type": "custom:house-shopping-card",
+                "entity": "todo.house_todo_2",
+                "list": true,
+                "cart_entity": "sensor.house_sensor_2",
+                "category_entity": "todo.house_todo",
+                "close": "/dashboard-main/fooldal",
+                "store": true,
+                "seed_items": [
+                  {
+                    "nev": "Kuki",
+                    "db": 5
+                  },
+                  {
+                    "nev": "Sajt",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Kenyér",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Virsli",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Banán",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Innivaló",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Tojás",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Joghurt",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Lay's sajtos és paprikás",
+                    "db": 3
+                  },
+                  {
+                    "nev": "Pelenka 4-es",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Sonkás szalámi",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Kukászsák",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Nedves törlőkendő (Neogranormon)",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Majonéz",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Darált hús",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Olaj",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Tejföl",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Felvágott",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Víz",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Vajkrém",
+                    "db": 2
+                  },
+                  {
+                    "nev": "Nutella",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Vattakorong",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Nasi",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Portalanító",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Aldis tea",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Cumisüveg",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Tejital",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Gyümölcsös itóka",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Kinder tojás",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Tej",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Tejszín",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Mosogatógép-folyadék",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Ketchup",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Májkrém",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Tea",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Krumpli",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Babérlevél",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Víz Noelnak",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Fokhagymapor",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Erős paprika",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Tarhonya",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Disznócomb",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Oikos joghurt (kekszes)",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Zöldborsó",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Ruha gyűrődés elleni spray (DM)",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Natúr joghurt",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Görög krémjoghurt",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Elem",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Ivópohár",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Domestos nedves törlőkendő",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Alma",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Nasi keksz",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Spagettitészta",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Cola",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Chips",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Sör",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Dörmi",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Zabliszt",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Kék cuccok",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Mira szülinap",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Ajtódísz-akasztó",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Kék póló",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Úszópelenka",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Gyümölcslé",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Bence nasi",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Hagyma",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Liszt",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Hot dog kifli",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Ruhaillatosító",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Édesburgonya",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Pikok sonka",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Sütőtök",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Protein tejberizs",
+                    "db": 1
+                  },
+                  {
+                    "nev": "Paradicsom",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Uborka",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Paprika",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Répa",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Fokhagyma",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Saláta",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Citrom",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Mandarin",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Gomba",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Kifli",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Zsemle",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Toast kenyér",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Csirkemell",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Csirkecomb",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Sonka",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Bacon",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Kolbász",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Vaj",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Túró",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Trapista sajt",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Túró Rudi",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Jégkrém",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Rizs",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Cukor",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Só",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Bors",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Tészta",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Ecet",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Mustár",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Méz",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Lekvár",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Kakaó",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Zabpehely",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Tonhalkonzerv",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Paradicsomszósz",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Csoki",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Keksz",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Ropi",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Ásványvíz",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Kávé",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Narancslé",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Szörp",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Popsitörlő",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "WC-papír",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Papírtörlő",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Zsebkendő",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Mosogatószer",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Mosogatógép-tabletta",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Mosószer",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Öblítő",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Fogkrém",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Sampon",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Tusfürdő",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Szappan",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Szivacs",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Alufólia",
+                    "db": 0.5
+                  },
+                  {
+                    "nev": "Sütőpapír",
+                    "db": 0.5
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "_pages": [
+    "redonyok",
+    "futes",
+    "rendszer",
+    "beallitasok"
+  ]
+}

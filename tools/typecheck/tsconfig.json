@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": false,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": [
+    "../../src/**/*.js",
+    "./*.d.ts"
+  ],
+  "exclude": [
+    "../../src/common/icons-solar.js",
+    "../../src/camera/video-rtc.js"
+  ]
+}

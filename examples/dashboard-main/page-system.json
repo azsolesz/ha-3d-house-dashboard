@@ -1,0 +1,127 @@
+{
+  "id": "rendszer",
+  "title": "Rendszer",
+  "icon": "mdi:server-network",
+  "bottom": true,
+  "columns": 1,
+  "cards": [
+    {
+      "type": "custom:house-section-card",
+      "title": "Rendszerfigyelő",
+      "icon": "mdi:server",
+      "cards": [
+        {
+          "type": "custom:house-device-card",
+          "kind": "stat",
+          "entity": "sensor.house_sensor_14",
+          "name": "CPU",
+          "icon": "mdi:cpu-64-bit"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "stat",
+          "entity": "sensor.house_sensor_16",
+          "name": "Memória",
+          "icon": "mdi:memory"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "stat",
+          "entity": "sensor.house_sensor_15",
+          "name": "Lemez",
+          "icon": "mdi:harddisk"
+        }
+      ],
+      "min": 220,
+      "full": true
+    },
+    {
+      "type": "custom:house-section-card",
+      "title": "Elemek",
+      "icon": "mdi:battery-heart-variant",
+      "cards": [
+        {
+          "type": "custom:house-device-card",
+          "kind": "batteries",
+          "count": 9,
+          "below": 20,
+          "exclude": [
+            "iphone",
+            "browser_battery",
+            "dashboard_battery",
+            "poros_"
+          ]
+        }
+      ],
+      "min": 260,
+      "full": true
+    },
+    {
+      "type": "custom:house-zigbee-card"
+    },
+    {
+      "type": "custom:house-section-card",
+      "title": "NSPanel-ek",
+      "icon": "mdi:tablet-dashboard",
+      "min": 280,
+      "full": true,
+      "cards": [
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Gyerekszoba",
+          "screen": "switch.gyerekszoba_switch_3",
+          "restart": "button.gyerekszoba_restart"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Hálószoba",
+          "screen": "switch.house_switch_21",
+          "restart": "button.house_restart_2"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Vendégszoba 1",
+          "screen": "switch.vendegszoba_1_switch_2",
+          "restart": "button.vendegszoba_1_restart"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Vendégszoba 2",
+          "screen": "switch.vendegszoba_2_switch_2",
+          "restart": "button.vendegszoba_2_restart"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Dolgozószoba",
+          "screen": "switch.dolgozoszoba_switch_2",
+          "restart": "button.dolgozoszoba_restart"
+        },
+        {
+          "type": "custom:house-device-card",
+          "kind": "panel",
+          "name": "Mind az öt panel",
+          "icon": "mdi:restart-alert",
+          "restart": [
+            "button.gyerekszoba_restart",
+            "button.house_restart_2",
+            "button.vendegszoba_1_restart",
+            "button.vendegszoba_2_restart",
+            "button.dolgozoszoba_restart"
+          ],
+          "screens": [
+            "switch.gyerekszoba_switch_3",
+            "switch.house_switch_21",
+            "switch.vendegszoba_1_switch_2",
+            "switch.vendegszoba_2_switch_2",
+            "switch.dolgozoszoba_switch_2"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,329 @@
+{
+  "id": "beallitasok",
+  "title": "Beállítások",
+  "icon": "mdi:cog-outline",
+  "pin": "1234",
+  "bottom": true,
+  "columns": 2,
+  "cards": [
+    {
+      "type": "vertical-stack",
+      "cards": [
+        {
+          "type": "custom:house-settings-card",
+          "title": "Fűtés / hűtés",
+          "icon": "mdi:home-thermometer",
+          "rows": [
+            {
+              "e": "input_select.house_mode",
+              "type": "segment",
+              "name": "Üzemmód",
+              "sub": "Az egész ház fűtésének és klímájának módja",
+              "icon": "mdi:home-thermometer",
+              "labels": {
+                "Kikapcsolva": "Ki"
+              },
+              "icons": {
+                "Fűtés": "mdi:fire",
+                "Hűtés": "mdi:snowflake",
+                "Kikapcsolva": "mdi:power"
+              }
+            },
+            {
+              "e": "input_boolean.house_flag",
+              "name": "Éjszakai mód",
+              "sub": "Éjjel a klíma és a gáz csak az éjszakai hőfok alá hűlő szobát fűti",
+              "icon": "mdi:weather-night"
+            },
+            {
+              "e": "input_datetime.house_time",
+              "type": "time",
+              "name": "Kezdete",
+              "nest": true,
+              "dep": "input_boolean.house_flag"
+            },
+            {
+              "e": "input_datetime.house_time_2",
+              "type": "time",
+              "name": "Vége",
+              "sub": "Innen 30 percenként fél fokkal enged vissza a nappali célig",
+              "nest": true,
+              "dep": "input_boolean.house_flag"
+            },
+            {
+              "e": "input_number.house_value",
+              "type": "slider",
+              "name": "Éjszakai hőfok",
+              "sub": "Ez alá hűlő szobát éjjel is fűti",
+              "unit": " °C",
+              "nest": true,
+              "dep": "input_boolean.house_flag"
+            }
+          ]
+        },
+        {
+          "type": "custom:house-settings-card",
+          "title": "Redőny és világítás",
+          "icon": "mdi:window-shutter",
+          "rows": [
+            {
+              "e": "automation.house_automation_8",
+              "name": "Redőny-automatika",
+              "sub": "Napkelte és napnyugta szerint, napvédelemmel",
+              "icon": "mdi:window-shutter-auto"
+            },
+            {
+              "e": "input_number.house_value_6",
+              "type": "slider",
+              "name": "Felhúzás napkeltéhez képest",
+              "fmt": "offset",
+              "time_of": "sensor.house_timestamp_2",
+              "nest": true,
+              "dep": "automation.house_automation_8"
+            },
+            {
+              "e": "input_number.house_value_7",
+              "type": "slider",
+              "name": "Lehúzás napnyugtához képest",
+              "fmt": "offset",
+              "time_of": "sensor.house_timestamp_3",
+              "nest": true,
+              "dep": "automation.house_automation_8"
+            },
+            {
+              "e": "input_number.house_value_8",
+              "type": "slider",
+              "name": "Napvédelem ennyi fok fölött",
+              "sub": "1 °C-kal alatta kikapcsol",
+              "unit": " °C",
+              "nest": true,
+              "dep": "automation.house_automation_8"
+            },
+            {
+              "e": "automation.house_automation_9",
+              "name": "Jégeső-védelem",
+              "sub": "Jégesőnél felhúzza, utána visszaállítja a redőnyöket",
+              "icon": "mdi:weather-hail"
+            },
+            {
+              "e": "automation.house_automation_13",
+              "name": "Udvari világítás napnyugtától",
+              "sub": "A beállított időben fel, majd le",
+              "icon": "mdi:outdoor-lamp"
+            },
+            {
+              "e": "input_number.house_value_12",
+              "type": "slider",
+              "name": "Felkapcsolás napnyugta után",
+              "unit": " perc",
+              "time_of": "sensor.house_timestamp_4",
+              "nest": true,
+              "dep": "automation.house_automation_13"
+            },
+            {
+              "e": "input_datetime.house_time_3",
+              "type": "time",
+              "name": "Lekapcsolás ideje",
+              "sub": "Legkésőbb napkeltekor lekapcsol",
+              "nest": true,
+              "dep": "automation.house_automation_13"
+            },
+            {
+              "e": "automation.house_automation_3",
+              "name": "Udvari lámpa kapunyitáskor",
+              "sub": "Sötétben felkapcsol, a kapu zárása után 15 perccel le",
+              "icon": "mdi:gate-open"
+            },
+            {
+              "e": "automation.house_automation_5",
+              "name": "Távozáskor minden le",
+              "sub": "Ha senki nincs otthon és nincs vendég",
+              "icon": "mdi:home-export-outline"
+            }
+          ]
+        },
+        {
+          "type": "custom:house-settings-card",
+          "title": "Fali tablet",
+          "icon": "mdi:tablet",
+          "rows": [
+            {
+              "e": "number.nappali_number_2",
+              "type": "slider",
+              "name": "Fényerő",
+              "icon": "mdi:brightness-6",
+              "pct": true
+            },
+            {
+              "e": "automation.nappali_automation",
+              "name": "Automatikus képernyővédő",
+              "sub": "Személy észlelésekor kikapcsol, mozdulatlanság után vissza",
+              "icon": "mdi:motion-sensor"
+            },
+            {
+              "e": "input_number.house_value_11",
+              "type": "slider",
+              "name": "Visszakapcsolás mozdulatlanság után",
+              "unit": " mp",
+              "nest": true,
+              "dep": "automation.nappali_automation"
+            },
+            {
+              "e": "automation.nappali_automation_2",
+              "name": "Éjjel sötét képernyővédő",
+              "sub": "Napnyugta után teljesen sötét, napkeltétől halványan világít",
+              "icon": "mdi:brightness-4"
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "e": "button.nappali_button_2",
+                  "name": "Oldal újratöltése",
+                  "icon": "mdi:refresh"
+                },
+                {
+                  "e": "button.nappali_restart",
+                  "name": "Böngésző újraindítása",
+                  "icon": "mdi:restart",
+                  "confirm": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "vertical-stack",
+      "cards": [
+        {
+          "type": "custom:house-settings-card",
+          "title": "Csengő és hang",
+          "icon": "mdi:bell-outline",
+          "rows": [
+            {
+              "e": "number.nappali_number",
+              "type": "slider",
+              "name": "Csengő hangereje",
+              "sub": "A nappali csengő, amikor a kapunál csengetnek",
+              "icon": "mdi:volume-high"
+            },
+            {
+              "e": "number.nappali_duration",
+              "type": "slider",
+              "name": "Csengő némítása",
+              "sub": "Ennyi ideig nem szól a nappali csengő",
+              "unit": " perc",
+              "icon": "mdi:bell-sleep-outline"
+            },
+            {
+              "e": "select.nappali_select",
+              "type": "select",
+              "name": "Csengőhang",
+              "icon": "mdi:music-note"
+            },
+            {
+              "e": "number.house_number_14",
+              "type": "slider",
+              "name": "Hangerő a kapunál",
+              "sub": "A kaputelefon csengőhangja az utcán",
+              "icon": "mdi:doorbell-video"
+            },
+            {
+              "e": "automation.house_automation_6",
+              "name": "Csengő néma, amíg Bence alszik",
+              "sub": "A telefonos értesítés és a tablet csengetés-ablaka marad",
+              "icon": "mdi:sleep"
+            },
+            {
+              "e": "automation.house_automation_7",
+              "name": "Jarvis halk, amíg Bence alszik",
+              "sub": "A hangasszisztens 30%-on szól, a zenét nem érinti",
+              "icon": "mdi:account-voice"
+            },
+            {
+              "e": "number.house_number_7",
+              "type": "slider",
+              "name": "Zene hangereje (Echo)",
+              "unit": "%",
+              "icon": "mdi:speaker"
+            },
+            {
+              "e": "switch.house_switch",
+              "name": "Jarvis mikrofon némítva",
+              "sub": "Bekapcsolva nem hallgat az ébresztő szóra",
+              "icon": "mdi:microphone-off"
+            }
+          ]
+        },
+        {
+          "type": "custom:house-settings-card",
+          "title": "Riasztó és jelenlét",
+          "icon": "mdi:shield-home-outline",
+          "rows": [
+            {
+              "e": "automation.house_automation_10",
+              "name": "Élesítés felajánlása távozáskor",
+              "sub": "Értesítés „Élesítés” gombbal, ha mindenki elment",
+              "icon": "mdi:shield-lock-outline"
+            },
+            {
+              "e": "automation.house_automation_11",
+              "name": "Kikapcsolás hazaérkezéskor",
+              "sub": "A riasztó magától kikapcsol, amikor hazaértek",
+              "icon": "mdi:shield-off-outline"
+            },
+            {
+              "e": "automation.house_automation_12",
+              "name": "Személy az udvaron",
+              "sub": "Élesített riasztónál képes értesítés (nem riaszt)",
+              "icon": "mdi:account-alert-outline"
+            },
+            {
+              "e": "automation.house_automation_14",
+              "name": "Vendég mód a vendég wifiről",
+              "sub": "Bekapcsol, ha valaki csatlakozik; 10 perc üresen ki",
+              "icon": "mdi:account-group-outline"
+            }
+          ]
+        },
+        {
+          "type": "custom:house-settings-card",
+          "title": "Értesítések a telefonra",
+          "icon": "mdi:bell-ring-outline",
+          "rows": [
+            {
+              "e": "automation.house_automation_4",
+              "name": "Csengetés",
+              "sub": "Kép a telefonokra és élőkép a tableten",
+              "icon": "mdi:doorbell-video"
+            },
+            {
+              "e": "input_boolean.house_flag_3",
+              "name": "Kész a mosás",
+              "icon": "mdi:washing-machine"
+            },
+            {
+              "e": "input_boolean.house_flag_5",
+              "name": "Kész a szárítás",
+              "icon": "mdi:tumble-dryer"
+            },
+            {
+              "e": "automation.house_automation",
+              "name": "Bevásárlás-emlékeztető",
+              "sub": "A bolt közelében, ha van tétel a listán",
+              "icon": "mdi:cart-outline"
+            },
+            {
+              "e": "automation.house_automation_2",
+              "name": "Lemerülő elem",
+              "sub": "Ha egy érzékelő eleme 20% alá esik",
+              "icon": "mdi:battery-alert-variant-outline"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "id": "redonyok",
+  "title": "Redőnyök",
+  "icon": "mdi:window-shutter",
+  "columns": 1,
+  "cards": [
+    {
+      "type": "custom:house-covers-card",
+      "full": true,
+      "group": "cover.unit_11_shutter",
+      "open_time": "sensor.house_timestamp_2",
+      "close_time": "sensor.house_timestamp_3",
+      "automation": "automation.house_automation_8",
+      "sun_guard": "input_number.house_value_8",
+      "floors": [
+        {
+          "name": "Földszint",
+          "covers": [
+            {
+              "entity": "cover.nappali_shutter",
+              "name": "Nappali"
+            },
+            {
+              "entity": "cover.haloszoba_shutter",
+              "name": "Hálószoba"
+            },
+            {
+              "entity": "cover.gyerekszoba_shutter",
+              "name": "Gyerekszoba"
+            }
+          ]
+        },
+        {
+          "name": "Emelet",
+          "covers": [
+            {
+              "entity": "cover.vendegszoba_1_shutter",
+              "name": "Vendégszoba 1"
+            },
+            {
+              "entity": "cover.vendegszoba_2_shutter",
+              "name": "Vendégszoba 2"
+            },
+            {
+              "entity": "cover.dolgozoszoba_shutter",
+              "name": "Dolgozószoba"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "conditional",
+      "conditions": [
+        {
+          "condition": "state",
+          "entity": "binary_sensor.nappali_running",
+          "state": "on"
+        }
+      ],
+      "card": {
+        "type": "tile",
+        "entity": "binary_sensor.nappali_running",
+        "name": "Nappali: kézi felülbírálás, koppints a visszaállításhoz",
+        "icon": "mdi:hand-back-right",
+        "tap_action": {
+          "action": "perform-action",
+          "perform_action": "button.house_button_29",
+          "target": {
+            "entity_id": "button.nappali_button"
+          }
+        },
+        "card_mod": {
+          "style": "ha-card {\n  background: var(--house-card-bg, rgba(16,20,28,.55));\n  border: 1px solid var(--house-line, rgba(255,255,255,.09));\n  backdrop-filter: var(--house-blur, blur(16px) saturate(160%));\n  --ha-card-border-radius: var(--house-radius, 28px);\n  border-radius: var(--house-radius, 28px) !important;\n  box-shadow: var(--house-shadow, none);\n}\n"
+        }
+      }
+    },
+    {
+      "type": "conditional",
+      "conditions": [
+        {
+          "condition": "state",
+          "entity": "binary_sensor.dolgozoszoba_running",
+          "state": "on"
+        }
+      ],
+      "card": {
+        "type": "tile",
+        "entity": "binary_sensor.dolgozoszoba_running",
+        "name": "Dolgozószoba: kézi felülbírálás, koppints a visszaállításhoz",
+        "icon": "mdi:hand-back-right",
+        "tap_action": {
+          "action": "perform-action",
+          "perform_action": "button.house_button_29",
+          "target": {
+            "entity_id": "button.dolgozoszoba_button"
+          }
+        },
+        "card_mod": {
+          "style": "ha-card {\n  background: var(--house-card-bg, rgba(16,20,28,.55));\n  border: 1px solid var(--house-line, rgba(255,255,255,.09));\n  backdrop-filter: var(--house-blur, blur(16px) saturate(160%));\n  --ha-card-border-radius: var(--house-radius, 28px);\n  border-radius: var(--house-radius, 28px) !important;\n  box-shadow: var(--house-shadow, none);\n}\n"
+        }
+      }
+    },
+    {
+      "type": "conditional",
+      "conditions": [
+        {
+          "condition": "state",
+          "entity": "binary_sensor.vendegszoba_1_running",
+          "state": "on"
+        }
+      ],
+      "card": {
+        "type": "tile",
+        "entity": "binary_sensor.vendegszoba_1_running",
+        "name": "Vendégszoba 1: kézi felülbírálás, koppints a visszaállításhoz",
+        "icon": "mdi:hand-back-right",
+        "tap_action": {
+          "action": "perform-action",
+          "perform_action": "button.house_button_29",
+          "target": {
+            "entity_id": "button.vendegszoba_1_button"
+          }
+        },
+        "card_mod": {
+          "style": "ha-card {\n  background: var(--house-card-bg, rgba(16,20,28,.55));\n  border: 1px solid var(--house-line, rgba(255,255,255,.09));\n  backdrop-filter: var(--house-blur, blur(16px) saturate(160%));\n  --ha-card-border-radius: var(--house-radius, 28px);\n  border-radius: var(--house-radius, 28px) !important;\n  box-shadow: var(--house-shadow, none);\n}\n"
+        }
+      }
+    },
+    {
+      "type": "conditional",
+      "conditions": [
+        {
+          "condition": "state",
+          "entity": "binary_sensor.vendegszoba_2_running",
+          "state": "on"
+        }
+      ],
+      "card": {
+        "type": "tile",
+        "entity": "binary_sensor.vendegszoba_2_running",
+        "name": "Vendégszoba 2: kézi felülbírálás, koppints a visszaállításhoz",
+        "icon": "mdi:hand-back-right",
+        "tap_action": {
+          "action": "perform-action",
+          "perform_action": "button.house_button_29",
+          "target": {
+            "entity_id": "button.vendegszoba_2_button"
+          }
+        },
+        "card_mod": {
+          "style": "ha-card {\n  background: var(--house-card-bg, rgba(16,20,28,.55));\n  border: 1px solid var(--house-line, rgba(255,255,255,.09));\n  backdrop-filter: var(--house-blur, blur(16px) saturate(160%));\n  --ha-card-border-radius: var(--house-radius, 28px);\n  border-radius: var(--house-radius, 28px) !important;\n  box-shadow: var(--house-shadow, none);\n}\n"
+        }
+      }
+    }
+  ]
+}
