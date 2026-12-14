@@ -25,6 +25,10 @@ export const HEADER_CSS = `
       .clock .sun .ln { position: relative; flex: 1; height: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.45) 0 5px, transparent 5px 11px); }
       .clock .sun .dn { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c-light, #f0c674); }
       .clock .sun .pt { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--c-light, #f0c674); box-shadow: 0 0 0 4px rgba(240,198,116,.35); }
+      /* a .clk sávja átengedi az érintést a háznak, csak maga az óra-blokk koppintható */
+      .clk [data-act] { pointer-events: auto; cursor: pointer; outline: none; transform-origin: 0 50%; transition: transform .15s; -webkit-tap-highlight-color: transparent; }
+      .clk [data-act]:active { transform: scale(.98); }
+      .clk [data-act]:focus-visible { outline: 2px solid rgba(var(--d-accent), .6); outline-offset: 4px; border-radius: var(--d-r-inner); }
       .hdr .sp { flex: 1; }
       .hdrc { display: flex; align-items: flex-start; gap: 8px; }
       .hdrc:empty { display: none; }

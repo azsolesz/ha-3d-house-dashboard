@@ -14,8 +14,8 @@ import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 // =====================================================================================================================
 export class HouseZigbeeCard extends HouseCard {
   setConfig(c) {
-    this._c = { bridge: "binary_sensor.house_connectivity", permit_join: "switch.house_switch_22",
-      version: "sensor.house_sensor_19", update: "update.house_update", weak: 5, lqi_warn: 50, silent_h: 25, ...c };
+    this._c = { bridge: "binary_sensor.house_connectivity", permit_join: "switch.house_switch_21",
+      version: "sensor.house_sensor_22", update: "update.house_update", weak: 5, lqi_warn: 50, silent_h: 25, ...c };
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; }

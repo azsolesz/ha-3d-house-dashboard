@@ -23,6 +23,7 @@ import { play, calm } from "../common/animations.js";
 import { POP_KEYFRAMES, POP_MS, POP_EASE } from "./popup-grow.js";
 import { DESIGN_TOKENS_CSS, adoptSharedStyles } from "../common/design.js";
 import { popupHeaderCss, popupHeaderHtml, closeButtonCss } from "../common/popup-chrome.js";
+import { bindScrollFade } from "../common/glass.js";
 import { popupMeta } from "./popup-meta.js";
 
 const CLOSE_MS = 200; // a záró visszahúzódás ideje (a házkép ablakaié is 0,2 mp)
@@ -69,6 +70,8 @@ const CSS = `
   ${popupHeaderCss("")}
   ${closeButtonCss(".x")}
   .ct { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 var(--pc-pad) 32px; box-sizing: border-box; }
+  /* hosszú listájú ablak (popup-meta.js fade): az alja elhalványul, amíg van még lejjebb – mint a főoldal naptára */
+  .ct.fade.fe { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
   /* telefonon a képernyőt tölti ki 6 px-es szegéllyel (mint a házkép ablakai); a rendszersávok (iPhone: notch / Dynamic Island, home-sáv; fekve
      oldalt a notch) helye kimarad, különben a cím és a bezáró X a notch alá lóg (a HA viewport-fit=cover-rel fut, az env() él) */
   @media (max-width: 450px), (max-height: 500px) {
@@ -101,6 +104,8 @@ export class HouseFrameDialog extends HTMLElement {
     this._dlg = /** @type {HTMLElement} */ (r.querySelector(".dlg"));
     this._scrim = /** @type {HTMLElement} */ (r.querySelector(".scrim"));
     this._ct = /** @type {HTMLElement} */ (r.querySelector(".ct"));
+    const fade = bindScrollFade(this._ct, false);
+    this._fadeRo = new ResizeObserver(() => fade()); // a lista az ablak nyitása után töltődik be: a magassága görgetés nélkül is változik
     this._card = null;
     this._open = false;
     this._dismissable = true;
@@ -153,9 +158,10 @@ export class HouseFrameDialog extends HTMLElement {
     this._meta = popupMeta(d.content, cfg);
     hd.querySelector(".ri ha-icon").setAttribute("icon", this._meta.icon);
     this._renderSub(hass);
-    this._card = createCard(helpers, d.content, hass, (n) => { this._card = n; setHass(n, hass); });
+    this._card = createCard(helpers, d.content, hass, (n) => { this._card = n; setHass(n, hass); this._watchFade(); });
     this._ct.replaceChildren(this._card);
     this._ct.scrollTop = 0;
+    this._watchFade();
     if (!this.isConnected) document.body.appendChild(this);
     addEventListener("keydown", this._onKey);
     addEventListener("popstate", this._onPop);
@@ -171,11 +177,19 @@ export class HouseFrameDialog extends HTMLElement {
     if (!replacing) this._grow(true);
   }
 
+  // az alsó halványítás figyelője csak annál az ablaknál fut, amelyik kéri
+  _watchFade() {
+    this._fadeRo.disconnect();
+    this._ct.classList.toggle("fade", !!this._meta?.fade);
+    if (this._open && this._meta?.fade) for (const el of [this._ct, this._card]) if (el) this._fadeRo.observe(el);
+  }
+
   // bezárás: visszahúzódik a megérintett elembe, utána kikerül a DOM-ból; a saját history-bejegyzés visszalépve törlődik.
   // instant: mozgás nélkül (a keret leválásakor)
   closeDialog(instant = false) {
     if (!this._open) return;
     this._open = false;
+    this._fadeRo.disconnect();
     removeEventListener("keydown", this._onKey);
     removeEventListener("popstate", this._onPop);
     if (this._histId && history.state?.houseDialog === this._histId) { waitBack(); history.back(); }

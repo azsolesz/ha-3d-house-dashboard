@@ -45,8 +45,9 @@ export class StageMixin {
     this._openPopupId = null;
     const { pin, center } = this._markerPinner(eng);
     this._rooms = (ROOMS[this._floor] || []).map((r) => mergeRoom(r, this._config.rooms[r.id]))
-      .filter((r) => !r.hero || r.at || r.ats); // a Kívül nézet „hős” jelölői (csak a hátsó oldalon látszanak): forgatva is
+      .filter((r) => !r.hero || r.at || r.ats || r.belowWindow); // a Kívül nézet „hős” jelölői (csak a hátsó oldalon látszanak): forgatva is
     this._draft.build(stage); // huzat a nyitott ablakoknál / ajtóknál (drafts.js)
+    this._heat.build(stage); // hőfodor a fűtő radiátorok fölött (radiator-heat.js)
     this._buildRoomMarkers(ov, pin, center);
     this._trash.build(ov, pin); // a kuka a bejárati lépcső előtt (trash.js; a jelölők közé csak akkor kerül, amikor látszik)
     this._buildCameraDots(ov, pin);
@@ -123,13 +124,15 @@ export class StageMixin {
     // koppintás (_roomAtPointer) továbbra is a padlón dől el.
     const markerY = plan ? CUT_HEIGHT[this._floor] ?? plan.elev + 1.95 : 0;
     const center = (o) => {
-      if (!plan || o.camera || o.at || o.ats) return null;
+      if (!plan || o.camera || o.at || o.ats || o.belowWindow) return null;
       const q = roomPolygon(plan, o.name);
       return q ? roomCenter(q.pts, markerY) : null;
     };
     const pin = (el, o) => {
       const c = center(o);
-      el._anchor3d = c || anchor(o);
+      // a redőny-ikon horgonya a modell ablaknyílásából jön, az első képkockában (markers.js windowMarkerPoint): addig nincs, a jelölő rejtve
+      el._belowWindow = o.belowWindow ? o.cover : null;
+      el._anchor3d = c || (o.belowWindow ? null : anchor(o));
       el._anchors3d = o.ats?.length ? ancs(o) : null;
       el._facing = o.n || null; el._minFacing = o.fmin ?? 0.2;
       el._pos = [50, 50]; // mindig a 3D-ből vetítve (_onEngineFrame); az első képkockáig rejtve
@@ -230,6 +233,7 @@ export class StageMixin {
     const pts = new Map();
     let start = null, last = null, dragged = false, pinch = 0;
     const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const release = () => { pts.clear(); if (dragged) { dragged = false; this._engine.dragEnd(this._orbitGroup); } };
     const begin = () => {
       dragged = true;
       for (const m of Object.values(this._marks || {})) { clearTimeout(m._holdTimer); m.classList.remove("hold"); } // a jelölőn kezdett húzás ne kapcsoljon le lámpát
@@ -238,12 +242,14 @@ export class StageMixin {
     };
     ov.addEventListener("pointerdown", (e) => {
       if (e.button > 0) return;
+      if (e.isPrimary && pts.size) release(); // az első ujj érkezik: ami még nyilvántartásban van, annak az elengedése elmaradt (a rétegen kívül történt)
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 1) { start = [e.clientX, e.clientY]; last = [e.clientX, e.clientY, performance.now()]; dragged = false; }
       else if (pts.size === 2) { pinch = dist(); if (!dragged) begin(); }
     });
     ov.addEventListener("pointermove", (e) => {
       if (!pts.has(e.pointerId)) return;
+      if (e.pointerType === "mouse" && !e.buttons) { release(); return; } // a gombot a rétegen kívül engedték fel: a ház ne kövesse tovább az egeret
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 1 && start) {
         if (!dragged && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) { begin(); try { ov.setPointerCapture(e.pointerId); } catch (x) { /* nem baj */ } }

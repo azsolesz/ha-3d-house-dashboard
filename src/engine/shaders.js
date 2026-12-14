@@ -1,4 +1,4 @@
-// Az árnyalók: a fő anyag (alapszín × fénytérképek, szobahatások, porszívó-nyom) és a jelzők (radiátor-izzás, klíma).
+// Az árnyalók: a fő anyag (alapszín × fénytérképek, szobahatások, porszívó-nyom) és a jelzők (a klíma jelzőcsíkja).
 import { AUX_GRID } from "./constants.js";
 
 export const MAIN_VERTEX_SHADER = `

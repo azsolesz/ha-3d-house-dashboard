@@ -61,6 +61,7 @@ const UNITS = {
   "dashboard/header.js": "_header",
   "dashboard/interaction.js": "_interaction",
   "dashboard/popups.js": "_popups",
+  "dashboard/reminders.js": "_reminders",
   "dashboard/state-render.js": "_stateRender",
   "dashboard/weather-background.js": "_bg",
   "house-view/vacuum.js": "_vac",

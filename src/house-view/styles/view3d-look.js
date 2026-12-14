@@ -17,7 +17,7 @@ export const VIEW3D_LOOK_CSS = `
         /* a közös mozgások rétegei (hullám, szikra, gyűrű) – a választók lencséjének szikráihoz (lens → sparks:.spk) kell; a régi kinézet szabályai erősebbek (.pop.rp-ico.burst), azokon nem változtat */
         ${FX_CSS}
         /* ami megy / be van kapcsolva, annak az ikonja telt */
-        ${iconOnCss(`.pop :is(.rp-tile.on .rp-ico, .rp-ico.cl.active, .rp-ico.vc.run, .ri.lit, .tvmz.on, .ccb.on, .vrooms button.house_button_25)`)}
+        ${iconOnCss(`.pop :is(.rp-tile.on .rp-ico, .rp-ico.cl.active, .rp-ico.vc.run, .ri.lit, .tvmz.on, .ccb.on, .vrooms button.on)`)}
         ${solidCss(".pop")}
         ${blindsHalfCss(":host")}
 

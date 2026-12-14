@@ -115,6 +115,42 @@ describe("kamerák / napló", () => {
     assert.equal(D.logStreet({ zones: ["elso_utca"] }), true); assert.equal(D.logStreet({ zones: [] }), true);
     assert.equal(D.logStreet({ label: "riasztas" }), false); assert.equal(D.logStreet({ zones: ["kapu_elott"] }), false);
   });
+  it("hangok: magyar név, a hely a kamerából, nem utca", () => {
+    assert.equal(D.logLabel("bark")[0], "Ugatás"); assert.equal(D.logLabel("smoke_detector")[0], "Füstjelző");
+    assert.deepEqual(D.logPlaces({ label: "bark", camera: "cam_2", zones: [] }), ["Hátsó kert"]);
+    assert.equal(D.logStreet({ label: "shatter", zones: [] }), false);
+  });
+  it("plateText: olvasható rendszám, a többi üres", () => {
+    for (const [a, b] of [["ABC123", "ABC-123"], ["abc-123", "ABC-123"], ["ABC·123", "ABC-123"], ["AABB011", "AABB-011"], ["aabb-011", "AABB-011"], ["AA BB 011", "AABB-011"], ["W12345X", "W12345X"], ["M-AB 1234", "M-AB1234"], ["MÜ AB 123", "MÜAB123"]]) assert.equal(D.plateText(a), b);
+    for (const a of ["None", "Unknown", "unavailable", null, undefined, "", "FELIRAT", "AB1", "NAGYON HOSSZU 12-34", "<b>12"]) assert.equal(D.plateText(a), "");
+  });
+  it("saját autó és rendszám a naplóban", () => {
+    const own = { label: "car", sub_label: "Saját autó", plate: "ABC123" }, other = { label: "car", sub_label: null, plate: "AABB011" };
+    assert.equal(D.logKind(own), "own_car"); assert.equal(D.logKind(other), "car"); assert.equal(D.logKind({ label: "person" }), "person");
+    assert.equal(D.logCarInfo([own]), ""); assert.equal(D.logCarInfo([other, other, { label: "car" }]), "AABB-011");
+    assert.equal(D.logCarInfo([{ label: "car", sub_label: "<b>" }]), "&lt;b&gt;");
+    const g = D.logGroups([{ id: 1, ...own, start_time: 0, end_time: 10 }, { id: 2, ...other, start_time: 2, end_time: 9 }]);
+    assert.deepEqual(g.map((x) => x.label), ["own_car", "car"]); // a saját autó nem olvad össze az átfedő idegennel
+  });
+  it("camSees / seesText: rendszám, megállt autó, veszélyt jelző hang", () => {
+    const T = "2026-11-30T05:00:00+00:00", at = (s) => new Date(Date.parse(T) + s * 1000).toISOString();
+    const a = { sensors: ["p"], cars: ["c"], waiting: ["w"], plate: "pl", alarms: { smoke_detector: "s", shatter: "g" } };
+    const h = (o) => ({ states: Object.fromEntries(Object.entries(o).map(([k, [state, last_changed]]) => [k, { state, last_changed: last_changed || T }])) });
+    const txt = (o, x = a) => D.seesText(D.camSees(h(o), x));
+    assert.equal(txt({ c: ["on"] }), "Autó");
+    assert.equal(txt({ c: ["on"], pl: ["None"] }), "Autó"); assert.equal(txt({ c: ["on"], pl: ["Unknown"] }), "Autó");
+    assert.equal(txt({ c: ["on"], pl: ["ABC123", at(10)] }), "Autó – ABC-123");
+    assert.equal(txt({ c: ["on"], pl: ["ABC123", at(-40)] }), "Autó"); // az előző autóé
+    assert.equal(txt({ c: ["on"], pl: ["Saját Autó", at(3)] }), "Saját autó"); // a HA érzékelője nagy kezdőbetűkkel adja
+    assert.equal(txt({ c: ["off"], pl: ["ABC123", at(3)] }), ""); // autó nélkül a rendszám nem látszik
+    assert.equal(txt({ w: ["on"] }), "Autó áll a kapu előtt");
+    assert.equal(txt({ c: ["on"], w: ["on"], pl: ["AABB011", at(-12)] }), "Autó áll a kapu előtt – AABB-011");
+    assert.equal(txt({ p: ["on"], c: ["on"] }), "Személy · autó");
+    assert.equal(txt({ p: ["on"], s: ["on"] }), "Füstjelző szól · személy");
+    assert.equal(txt({ g: ["on"] }), "Üvegtörés hangja");
+    assert.equal(txt({ c: ["on"] }, { cars: ["c"] }), "Autó"); // rendszám, hang nélküli beállítás
+    assert.deepEqual(D.camSees(h({}), undefined).alarms, []);
+  });
   it("logGroups: az átfedő, azonos fajtájú események egy sor", () => {
     const g = D.logGroups([
       { id: 1, label: "person", start_time: 0, end_time: 10 }, { id: 2, label: "person", start_time: 12, end_time: 30 },

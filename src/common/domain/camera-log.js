@@ -1,17 +1,32 @@
 // common/domain/camera-log.js – a kameranapló logikája: címkék, időszakok, csoportosítás.
 import { escapeHtml, ymd, ymdDate } from "../core/format.js";
+import { isOwnCar, plateText } from "./plate.js";
 
 // ---- Kameranapló: a Frigate eseményei a kamera képén (az útvonal a Frigate path_data-jából, a kép arányában 0…1) ----
 // címke → név, ikon, szín – minden fajta saját színnel (személy: pezsgő, autó: kék, motor: zöld, bicikli: lila, kutya:
 // narancs, macska: rózsaszín)
-export const LOG_LABELS = { person: ["Személy", "mdi:account", "230,194,122"], car: ["Autó", "mdi:car", "126,196,230"], motorcycle: ["Motor", "mdi:motorbike", "140,197,154"],
+export const LOG_LABELS = { person: ["Személy", "mdi:account", "230,194,122"], car: ["Autó", "mdi:car", "126,196,230"], own_car: ["Saját autó", "mdi:car", "94,214,200"], // own_car: saját fajta (logKind), a rendszámról felismert saját autó
+  motorcycle: ["Motor", "mdi:motorbike", "140,197,154"],
   bicycle: ["Bicikli", "mdi:bicycle", "169,155,214"], dog: ["Kutya", "mdi:dog", "232,161,90"], cat: ["Macska", "mdi:cat", "230,140,175"],
   // kézi (HA-automatizmus által indított) Frigate-események: csengetés a kaputelefonon, riasztás a bejelzett oldal kameráján
-  csengetes: ["Csengetés", "mdi:doorbell", "230,194,122"], riasztas: ["Riasztás", "mdi:shield-alert", "239,107,94"] };
-// a kézi események zóna nélküliek: a helyük a kamerából jön (nem „Utca”, így alapból látszanak a naplóban és számítanak a
-// jelvényen)
+  csengetes: ["Csengetés", "mdi:doorbell", "230,194,122"], riasztas: ["Riasztás", "mdi:shield-alert", "239,107,94"],
+  // hangok (Frigate audio)
+  bark: ["Ugatás", "mdi:volume-medium", "200,160,120"], yell: ["Kiabálás", "mdi:account-voice", "242,184,75"], smoke_detector: ["Füstjelző", "mdi:alarm-light-outline", "239,107,94"],
+  fire_alarm: ["Tűzjelző", "mdi:fire-alert", "239,107,94"], shatter: ["Üvegtörés", "mdi:window-open-variant", "239,107,94"] };
+// veszélyt jelző hangok: a jelölőn, az értesítésben és a jelvényen is jeleznek
+export const LOG_ALARM_SOUNDS = ["smoke_detector", "fire_alarm", "shatter"];
+// túl gyakori ahhoz, hogy alapból látsszon (két hét alatt több száz ugatás): csak a szűrőben kiválasztva jelenik meg, a jelvény nem számolja
+export const LOG_QUIET = new Set(["bark"]);
+// a hangok: a szűrőben csak akkor van gombjuk, ha az időszakban volt ilyen (telefonon a többi fajta mellett nem férnének el)
+export const LOG_RARE = new Set(["bark", "yell", ...LOG_ALARM_SOUNDS]);
+// az esemény fajtája a naplóban: a címke, de a saját autó külön
+export const logKind = (ev) => (ev.label === "car" && isOwnCar(ev.sub_label) ? "own_car" : ev.label);
+// az autók neve mellé: az ismert autó neve, különben a rendszám (több autónál felsorolva)
+export const logCarInfo = (evs) => [...new Set(evs.filter((e) => logKind(e) === "car").map((e) => (e.sub_label ? escapeHtml(e.sub_label) : plateText(e.plate))).filter(Boolean))].join(", ");
+// a kézi események és a hangok zóna nélküliek: a helyük a kamerából (nem „Utca”, így alapból látszanak a naplóban és számítanak a jelvényen)
 const LOG_MANUAL_PLACE = { cam_3: "Kapu előtt", cam_1: "Első udvar", cam_2: "Hátsó kert" };
-const logManual = (ev) => ev.label === "csengetes" || ev.label === "riasztas";
+const LOG_ZONELESS = new Set(["csengetes", "riasztas", ...LOG_RARE]);
+const logManual = (ev) => LOG_ZONELESS.has(ev.label);
 export const logLabel = (l) => LOG_LABELS[l] || [escapeHtml(l), "mdi:motion-sensor", "170,180,200"]; // ismeretlen Frigate-címke: escape-elve
 // Frigate-zónák (addon config) olvasható néven; az *_utca zóna = utca (alapból rejtve)
 export const LOG_ZONE = { kapu_elott: "Kapu előtt", elso_udvar: "Első udvar", hatso_kert: "Hátsó kert", elso_utca: "Utca", kaputelefon_utca: "Utca" };
@@ -29,9 +44,10 @@ export const logGroups = (evs) => {
   /** @type {any[]} */
   const grps = [];
   for (const e of evs) {
+    const kind = logKind(e);
     let g = null;
-    for (let i = grps.length - 1; i >= 0 && !g; i--) if (grps[i].label === e.label) g = grps[i];
-    if (g && e.start_time <= g.end + 5) { g.evs.push(e); g.end = Math.max(g.end, e.end_time ?? Infinity); } else grps.push({ label: e.label, evs: [e], end: e.end_time ?? Infinity });
+    for (let i = grps.length - 1; i >= 0 && !g; i--) if (grps[i].label === kind) g = grps[i];
+    if (g && e.start_time <= g.end + 5) { g.evs.push(e); g.end = Math.max(g.end, e.end_time ?? Infinity); } else grps.push({ label: kind, evs: [e], end: e.end_time ?? Infinity });
   }
   for (const g of grps) {
     g.rep = g.evs.reduce((x, y) => ((y.end_time ?? Infinity) - y.start_time > (x.end_time ?? Infinity) - x.start_time ? y : x));

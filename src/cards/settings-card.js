@@ -1,29 +1,25 @@
 import { HouseCard } from "../common/core/card.js";
-import { on, lightLayer } from "../common/data.js";
-import { escapeHtml, agoText, minutesSince } from "../common/core/format.js";
+import { escapeHtml, agoText, minutesSince, offsetText } from "../common/core/format.js";
 import { defineElement, fmtState, callService } from "../common/ha-compat.js";
 import { openMenu, closeMenu } from "../common/menu.js";
 import * as fx from "../common/animations.js";
 import { PANEL_CSS } from "../common/glass.js";
 import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 
-// =====================================================================================================================
-// house-settings-card – a Beállítások oldal blokkjai (Kijelző, Automatizmusok), az Eszközök oldal kártyáinak stílusában. A sorok szerkezete egyszer épül
-// fel; állapotváltozáskor csak az érintett sor frissül (a húzott csúszkát nem írja felül). Beállítás: { type: custom:house-settings-card, title, icon,
-// rows: [
-//   { type: head, name }                                       – alcím
-//   { e: switch.* | automation.* | input_boolean.*, name, sub?, icon }   – kapcsoló (automatizmusnál: „utoljára …” is)
+// house-settings-card – a Beállítások oldal blokkjai (Kijelző, Automatizmusok), az Eszközök oldal kártyáinak stílusában.
+// A sorok szerkezete egyszer épül fel; állapotváltozáskor csak az érintett sor frissül (a húzott csúszkát nem írja felül).
+// Beállítás: { type: custom:house-settings-card, title, icon, rows: [
+//   { type: head, name } – alcím
+//   { e: switch.* | automation.* | input_boolean.*, name, sub?, icon } – kapcsoló (automatizmusnál: „utoljára …” is)
 //   { e: number.* | input_number.*, type: slider, name, sub?, icon, pct?: true, unit? } – csúszka (pct: a 0…max értéket %-ban mutatja)
-//   { e: input_datetime.*, type: time, name, sub?, icon }      – időpont (óó:pp)
-//   csúszkán fmt: "offset" → előjeles óra („pontosan”, „+0,5 óra”, „−1 óra”); time_of: sensor.* (timestamp) → a leírásban „ma óó:pp”
+//   { e: input_datetime.*, type: time, name, sub?, icon } – időpont (óó:pp)
+//   csúszkán fmt: "offset" → órában tárolt eltolás szövegesen („pontosan”, „+15 perc”, „−1 óra 30 perc”); time_of: sensor.* (timestamp) → a leírásban „ma óó:pp”
 //   paramétersor (az automatizmus alatt, behúzva): nest: true, dep: automation.* (ha az ki van kapcsolva, a sor halványabb)
-//   { e: select.* | input_select.*, type: select, name, sub?, icon }   – választó (saját lenyíló lista: nu-menu.js)
+//   { e: select.* | input_select.*, type: select, name, sub?, icon } – választó (saját lenyíló lista: nu-menu.js)
 //   { e: select.* | input_select.*, type: segment, name, sub?, icon, labels?: { opció: felirat }, icons?: { opció: mdi:… }, options?: [...] }
-//                                                                      – lencsés választó a név alatt (kevés opcióhoz, pl. Fűtés | Hűtés | Ki)
-//   { e: sensor.*, type: info, name, icon }                            – csak olvasható érték a név alatt
+//                                                                      lencsés választó a név alatt
+//   { e: sensor.*, type: info, name, icon } – csak olvasható érték a név alatt
 //   { type: buttons, items: [{ e: button.*, name, icon, confirm?: true }] } – gombsor (confirm: második koppintásra fut)
-// ] }
-// =====================================================================================================================
 export class HouseSettingsCard extends HouseCard {
   // csak a saját nyitott listáját zárja be (a közös closeMenu bármelyik kártyáét bezárná)
   disconnectedCallback() { super.disconnectedCallback(); if (this._menuAnchor?.classList.contains("open")) closeMenu(); this._menuAnchor = null; }
@@ -36,8 +32,19 @@ export class HouseSettingsCard extends HouseCard {
 
   set hass(h) {
     this._hass = h;
-    if (!this._built) this._build();
+    if (!this._built || this._optionsChanged()) { this._built = false; this._seen = {}; this._build(); }
     this._update();
+  }
+
+  // a lencsés választó gombjai az entitás opcióiból épülnek: ha az entitás csak később érkezik meg (HA-indulás), vagy más lett az opciólistája, a
+  // sor gomb nélkül (vagy a régi gombokkal) maradna
+  _optionsChanged() {
+    return this._c.rows.some((r, i) => {
+      const s = r.type === "segment" && !r.options && this._hass?.states[r.e], opts = s?.attributes?.options;
+      if (!opts || this._seen[i] === s) return false; // ugyanaz az állapot-objektum: nem változhatott az opciólista
+      const now = [...this.shadowRoot.querySelectorAll(`[data-r="${i}"] .seg button`)].map((b) => b.dataset.o);
+      return now.length !== opts.length || now.some((o, k) => o !== String(opts[k]));
+    });
   }
 
   getCardSize() { return 2 + (this._c?.rows.length || 0); }
@@ -118,7 +125,7 @@ export class HouseSettingsCard extends HouseCard {
         border-radius: 13px; background: none; color: rgba(255,255,255,.72); font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer;
         --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; transition: color .25s; }
       .seg button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-      .seg button.house_button_25 { color: #fff; }
+      .seg button.on { color: #fff; }
       .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n)); transform: translateX(calc(var(--i) * (100% + 3px)));
         border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 0; background: var(--d-sel-bg, rgba(255,255,255,.14)); box-shadow: var(--d-sel-sh, none); }
       .seg .ind.off { opacity: 0; }
@@ -137,7 +144,7 @@ export class HouseSettingsCard extends HouseCard {
       .hd + .sh { margin-top: 0; }
       .r + .r { border-top: 0; margin-top: 6px; }
       ${iconOnCss(".r.on .ri", c.rows.map((x) => String(x.icon || "").replace(/^mdi:/, "")))}
-      ${iconOnCss(".seg button.house_button_25", c.rows.flatMap((x) => Object.values(x.icons || {})).map((x) => String(x).replace(/^mdi:/, "")))} /* a választó kijelölt ikonja telt */
+      ${iconOnCss(".seg button.on", c.rows.flatMap((x) => Object.values(x.icons || {})).map((x) => String(x).replace(/^mdi:/, "")))} /* a választó kijelölt ikonja telt */
       .tx b { font-size: 15px; font-weight: 600; }
       /* a paramétersor az automatizmusa csempéjéhez tapad (egy blokk, 2 px-es réssel; :has nélküli böngészőben külön csempék) */
       .r.ns { margin-top: 2px; border-radius: 6px; }
@@ -145,8 +152,8 @@ export class HouseSettingsCard extends HouseCard {
       .r.ns:not(:has(+ .r.ns)) { border-bottom-left-radius: var(--d-r-block); border-bottom-right-radius: var(--d-r-block); }
       /* a nyitott lenyíló gombja semleges (lenyomott felület), mint a lista kijelölése (common/menu.js) */
       .pick.open { background: var(--d-pressed); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-      .bt button.house_button_2 { background: rgba(var(--d-warn), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-warn), .5); }
-      .bt button.house_button_24 { background: rgba(var(--d-ok), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-ok), .5); }
+      .bt button.ask { background: rgba(var(--d-warn), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-warn), .5); }
+      .bt button.ok { background: rgba(var(--d-ok), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-ok), .5); }
     </style><ha-card><div class="hd">${ic(c.icon)}${escapeHtml(c.title)}</div>${rows}</ha-card>`;
     const r = this.shadowRoot;
     r.querySelector("ha-card").addEventListener("click", (ev) => {
@@ -239,7 +246,7 @@ export class HouseSettingsCard extends HouseCard {
     inp.style.setProperty("--p", `${((v - min) / (max - min)) * 100}%`);
     const em = inp.closest(".r").querySelector("em");
     em.textContent = row.pct ? `${Math.round(((v - min) / (max - min)) * 100)}%`
-      : row.fmt === "offset" ? (v === 0 ? "pontosan" : `${v > 0 ? "+" : "−"}${Math.abs(v).toLocaleString("hu-HU")} óra`)
+      : row.fmt === "offset" ? offsetText(v)
       : `${v.toLocaleString("hu-HU")}${row.unit ?? ""}`;
   }
 

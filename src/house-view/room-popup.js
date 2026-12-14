@@ -19,8 +19,8 @@ const CLIMATE_MODE_LABELS = { heat: "Fűtés", cool: "Hűtés", dry: "Szárítá
  *   lights: () => import("./lights.js").Lights, covers: () => import("./covers.js").Covers, climate: () => import("./climate.js").Climate,
  *   alarms: () => import("./alarms.js").Alarms, tv: () => import("./tv.js").Tv, vacPop: () => import("./vacuum-popup.js").VacuumPopup,
  *   vac: () => import("./vacuum.js").Vacuum, calm: () => boolean, compact: () => boolean, climateState: (r: any) => any,
- *   cameraName: (e: string) => string, cameraFullscreen: (slot: any) => void, mountCameraCard: (slot: any, e: string) => Promise<boolean>,
- *   cameraFallbackHtml: (e: string) => string, realHass: () => any, toggle: (e: string, what: string) => void, moreInfo: (e: string) => void,
+ *   cameraName: (e: string) => string, cameraFullscreen: (slot: any) => void, realHass: () => any, toggle: (e: string, what: string) => void,
+ *   moreInfo: (e: string) => void,
  *   navBack: (p: any, roomId: string) => any, navReturn: (p: any) => void }} RoomPopupHost
  */
 export class RoomPopup {
@@ -43,7 +43,6 @@ export class RoomPopup {
         p = Pk.wake(kept);
         p._quiet = true; // a rejtve töltött idő alatti változások azonnal látszanak, utólagos mozdulat nélkül (_fill)
         woke = true;
-        this._mountCameras(p, r);
       }
     }
     if (!p || p.dataset.r !== r.id) {
@@ -54,8 +53,9 @@ export class RoomPopup {
       p.addEventListener("click", (ev) => {
         ev.stopPropagation();
         if (ev.target.closest("[data-close]")) { Pk.open(null); return; }
+        // kamera: a szobaablakban csak névtábla van (az élőkép lassította a felugrást); koppintásra a teljes képernyős élőkép
         const cs = ev.target.closest(".rp-cam")?.querySelector(".slot.cam");
-        if (cs?._card) { H.cameraFullscreen(cs); return; } // kamerakép: teljes képernyő
+        if (cs) { cs._entity = cs.dataset.e; H.cameraFullscreen(cs); return; }
         // Fűtés −/+: lépésköz és határ az entitásból; gyors koppintásnál a helyben léptetett értékről folytatja.
         const tb = ev.target.closest("[data-tset]");
         if (tb) {
@@ -91,6 +91,9 @@ export class RoomPopup {
         const vb = ev.target.closest("[data-vseg],[data-vcmd],[data-vpop]");
         if (vb) { if (!H.vacPop().action(vb.dataset, p)) this._fill(p, r); return; }
         if (ev.target.closest(".rp-range")) return;
+        // az esti fény módjának gombja a lámpacsempén – a lista nyílik, a lámpa nem kapcsol
+        const ms = ev.target.closest("[data-mdsel]");
+        if (ms) { H.lights().pickMood(ms, r); return; }
         // Hosszú nyomás után ne kapcsolja a lámpát is. Időkorlát nélkül, különben 1,25 mp-nél tovább nyomva a hangulatfény mellett a fő lámpa
         // is kapcsolhatna; a jelzőt a következő lenyomás törli.
         if (p._swallowClick) { p._swallowClick = false; return; }
@@ -130,7 +133,7 @@ export class RoomPopup {
         const rg = ev.target.closest(".rp-range");
         if (rg) rg.closest(".rs")._dragging = true;
         const t = ev.target.closest("[data-mood]");
-        if (!t) return;
+        if (!t || ev.target.closest("[data-mdsel]")) return; // a módválasztó gombon nincs hosszú nyomás
         const md = t.dataset.mood, x0 = ev.clientX, y0 = ev.clientY;
         const stop = () => { clearTimeout(p._longPressTimer); p.removeEventListener("pointerup", stop); p.removeEventListener("pointercancel", stop); p.removeEventListener("pointermove", mv); };
         const mv = (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); };
@@ -159,14 +162,10 @@ export class RoomPopup {
       p._estimatedHeight = p.scrollHeight;
       p._room = r; p._shape = shape.key; // a rejtve megtartott ablak csak ugyanerre a szobára és rétegméretre használható újra
       built = true;
-      this._mountCameras(p, r);
     }
     const h = H.hass();
     if (!built) this._fill(p, r); // a most felépített ablakot a _build már kitöltötte
-    for (const slot of p.querySelectorAll(".slot.cam")) {
-      if (slot._card) slot._card.hass = H.realHass() || h;
-      else if (!slot.firstChild) slot.innerHTML = H.cameraFallbackHtml(slot._entity);
-    }
+    for (const slot of p.querySelectorAll(".slot.cam")) if (slot._card) slot._card.hass = H.realHass() || h; // a teljes képernyőn futó élőkép
     Pk.place(p, r);
     if (back) H.navReturn(p);
     if (woke) this._host.later(() => this._updateMarquees(p), 0); // a rejtve töltött idő alatt átírt csempenevek úszása
@@ -182,15 +181,6 @@ export class RoomPopup {
     const nL = [r.climate && !r.fixed, r.cover, this._host.vacPop().segment(r)].filter(Boolean).length, nR = [r.lights?.length, ex].filter(Boolean).length;
     const many = !!(nL && nR && nL + nR + (r.cams?.length ? 1 : 0) >= 3), wideOk = layerW >= 600;
     return { layerW, layerH, many, wideOk, key: `${layerW}x${layerH}|${nL}|${nR}|${ex}|${r.cams?.length || 0}|${many}` };
-  }
-
-  // A szobaablak kameraképei (felépítéskor és a rejtve megtartott ablak újranyitásakor – parkolás alatt a kártya kikerül).
-  _mountCameras(p, r) {
-    const H = this._host, Pk = H.popups;
-    for (const slot of p.querySelectorAll(".slot.cam")) {
-      slot._entity = slot.dataset.e;
-      H.mountCameraCard(slot, slot._entity).then((ok) => ok && p.isConnected && !p.classList.contains("out") && requestAnimationFrame(() => Pk.place(p, r)));
-    }
   }
 
   // Csempe állapotváltása (az új elemen, a régi állapothoz képest): lámpa felgyúl / kialszik, eszköz (TV) képcsőszerűen be / ki.
@@ -268,9 +258,10 @@ export class RoomPopup {
 
   _camerasHtml(r) {
     return `<div class="rs-t">Kamerák</div><div class="rp-cams ${r.cams.length === 1 ? "one" : ""}">${r.cams.map((e) =>
+      // a slot üres: csak a teljes képernyő élőképe indul benne (a névtábla takarja), bezáráskor kiürül (camera-fullscreen.js popupFullscreen)
       `<div class="rp-cam" data-cam="${e}"><div class="slot cam" data-k="cam" data-e="${e}"></div>` +
-      `<span class="live">ÉLŐ</span><span class="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></span>` +
-      `<div class="nm"><span>${this._host.cameraName(e)}</span><span class="who"></span></div></div>`).join("")}</div>`;
+      `<div class="camph"><ha-icon icon="mdi:cctv"></ha-icon><span>${this._host.cameraName(e)}</span><small>Koppints az élőképért</small></div>` +
+      `<span class="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></span><div class="nm"><span class="who"></span></div></div>`).join("")}</div>`;
   }
 
   // A fejléc egysoros összképe – [osztály, szöveg] párok: hőfok, fűtés / pára, redőny, lámpák, eszközök, Poros. Ami éppen

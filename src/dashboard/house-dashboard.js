@@ -32,7 +32,7 @@
 import { flightRecorderReport, flightRecorderInit, flightRecorderMark } from "../common/flight-recorder.js";
 import { setErrorReportHass, installGlobalErrorReport } from "../common/error-report.js";
 import { loadFonts } from "../common/fonts.js";
-import { withPopupStyle, setHass, cardHelpers, createCard, handleAction, callService, serviceFailText, warnOnce } from "../common/ha-compat.js";
+import { defineElement, withPopupStyle, setHass, cardHelpers, createCard, handleAction, callService, serviceFailText, warnOnce } from "../common/ha-compat.js";
 import { hassChanged, trackStates } from "../common/helpers.js";
 import { gatePos, noteHassClock } from "../common/gate.js";
 import { applyMixins } from "../common/mixins.js";
@@ -54,6 +54,7 @@ import { PerfOverlay } from "./perf-overlay.js";
 import { FramePopups } from "./popups.js";
 import { installPopupGrow } from "./popup-grow.js"; // a browser_mod ablakok is a megérintett elemből nőnek ki
 import { FrameDialogs } from "./dialogs.js"; // a keret saját felugró ablaka
+import { Reminders } from "./reminders.js";
 import { StateRender } from "./state-render.js";
 import { DASHBOARD_CSS } from "./styles.js";
 import { adoptSharedStyles, setGlass } from "../common/design.js";
@@ -95,9 +96,10 @@ export class HouseDashboard extends HTMLElement {
   // a Több panel és az oldalak, közvetlen cím (?oldal=), automatikus bezárás (pages.js)
   get _pages() {
     return (this._pagesPart ||= new Pages({ hass: () => this._hass, config: () => this._config, frame: () => this._frame, icon: (name) => this._icon(name),
-      countLightsOn: () => this._dock.countLightsOn(), isNarrow: () => this._isNarrow(), askPin: (page, opts) => this._popups.askPin(page, opts),
+      countLightsOn: () => this._dock.countLightsOn(), isNarrow: () => this._isNarrow(), askPin: (page, opts, pageOpts) => this._popups.askPin(page, opts, pageOpts),
       syncFloorPrecip: () => this._bg.syncFloorPrecip(), closeFloors: () => this._closeFloors(), mountCards: (grid, cards, key) => this._mountCards(grid, cards, key),
-      applyLogLink: () => this._camLink.apply(), applyDeviceLink: () => this._deviceLink.apply(), clearPageCards: () => { this._cards.page = []; } }));
+      applyLogLink: () => this._camLink.apply(), applyDeviceLink: () => this._deviceLink.apply(), clearPageCards: () => { this._cards.page = []; },
+      showToast: (text) => this._popups.showToast(text) }));
   }
   // a kameranapló megnyitása kívülről: browser_mod ablak (fire-dom-event) és ?naplo= cím (camera-link.js)
   get _camLink() {
@@ -132,7 +134,7 @@ export class HouseDashboard extends HTMLElement {
   }
   // a fejléc: óra, az üveg napszak szerinti sötétsége, a szél helye, a zene-chip, a chipek futószövege (header.js)
   get _header() {
-    return (this._headerPart ||= new Header({ frame: () => this._frame, hass: () => this._hass, layout: () => this._layout(),
+    return (this._headerPart ||= new Header({ frame: () => this._frame, hass: () => this._hass, layout: () => this._layout(), opensDay: () => !!this._config.actions?.day,
       setClockCard: (el) => { this._cards.clock = [el]; }, setStyle: (prop, value) => this.style.setProperty(prop, value) }));
   }
   // a háttér: dinamikus égbolt, álüveg, teljes képernyős csapadék és villám (weather-background.js)
@@ -155,9 +157,11 @@ export class HouseDashboard extends HTMLElement {
   // az állapotrajz: csengő, chipek, zene-chip, kapucsempe, jelvények, redőnygombok, oldalcímek, a kapu élő állása (state-render.js)
   get _stateRender() {
     return (this._stateRenderPart ||= new StateRender({ config: () => this._config, frame: () => this._frame, hass: () => this._hass, header: () => this._header,
-      pages: () => this._pages, dock: () => this._dock, layout: () => this._layout(), infoFitSoon: () => this._infoFitSoon?.(), icon: (name) => this._icon(name),
+      pages: () => this._pages, dock: () => this._dock, reminders: () => this._reminders, layout: () => this._layout(), infoFitSoon: () => this._infoFitSoon?.(), icon: (name) => this._icon(name),
       isConnected: () => this.isConnected }));
   }
+  // az emlékeztetők és az időzítők chipjeinek élő adata (reminders.js)
+  get _reminders() { return (this._remindersPart ||= new Reminders({ hass: () => this._hass, config: () => this._config, changed: () => this._renderState() })); }
   // a riasztó: a dokk gombja, élesítés, kikapcsolás PIN-nel (alarm.js)
   get _alarm() {
     return (this._alarmPart ||= new AlarmControl({ hass: () => this._hass, config: () => this._config, frame: () => this._frame,
@@ -168,17 +172,18 @@ export class HouseDashboard extends HTMLElement {
   setConfig(config) {
     this._config = {
       path: "/local/render",
-      notify: "sensor.house_sensor",
+      reminders: E.reminders, // az emlékeztetők listája és az időzítők (reminders.js) – a fejléc chipjei; null = nincs
+      timers: E.echoTimers,
       // model = a kapumodell-szenzor (élő állás, common/gate.js); position = tartalék, ha az nincs (a kamera-osztályozó)
       gate: { script: E.gateOpenScript, state: E.gateState, position: E.gatePositionCamera, model: E.gatePosition },
       shopping: "todo.house_todo_2",
-      covers: "cover.unit_11_shutter",
+      covers: "cover.unit_10_shutter",
       lights_off: ["switch.house_switch_19", "light.house_light_5"],
-      guest: "input_boolean.house_flag_8",
+      guest: "input_boolean.house_flag_5",
       sleep: null, // az „alszik” chip: { entity, name } – az entitás „on” állapotában látszik; null = nincs (a valódi érték a beállításban van: a név nem kerülhet a nyilvános csomagba)
       guest_wifi: E.guestWifiDevices, // a vendég wifi eszközei (Deco X50, egy külön szkript) – a Vendég mód chip második sora; null = nincs
-      alarm: "alarm_control_panel.house_alarm", // riasztó (Alarmo) – a dokk gombja; null = nincs (akkor a „Lámpák ki” gomb marad a dokkban)
-      alarm_pin_len: 4, // a riasztó PIN-kódjának hossza (a kódot az Alarmo ellenőrzi, a dashboard nem tárolja)
+      alarm: "alarm_control_panel.alarm", // riasztó (Alarmo) – a dokk gombja; null = nincs (akkor a „Lámpák ki” gomb marad a dokkban)
+      alarm_pin_len: 4, // a riasztó PIN-kódjának hossza (4–8) – csak tartalék: a hosszt a HA szkriptje adja (script.dashboard_alarm_pin_length, a secrets.yaml riasztókódjából; alarm.js)
       music: "media_player.house_speaker", // a zene-chip (a fejlécben a személyek után, telefonon a chipek között) – koppintásra az actions.music; null = nincs
       people: [], // a fejléc személy-jelzői (cards/person-card.js): [{ entity, device, tap_action?, hold_action? }]
       glass: "", // "pre" = előre elmosott háttér az élő elmosás helyett (common/design.js, weather-background.js _preblur)
@@ -190,7 +195,7 @@ export class HouseDashboard extends HTMLElement {
       background_dim: 0, // a háttérkép sötétítése 0…1 (a ház és a feliratok olvashatóságához)
       background_sky: null, // dinamikus háttér – sablon SVG {token}-ekkel; a /local/render/house-sky.js modul (<house-sky>) színezi a nap állása
       // szerint; a background a tartalék, amíg betölt (tesztelés: …/fooldal?egbolt=-8 → adott napmagasság; ?egbolt=demo → végigfut)
-      actions: {}, // bell, shopping, wifi, music – a dokk és a chipek felugró ablakai (browser_mod)
+      actions: {}, // bell, day (az óra), reminders, bills, shopping, wifi, music – a dokk és a chipek felugró ablakai (browser_mod)
       card: {}, // a 3D kártya saját beállításai (pl. rooms), minden szint ezt kapja
       info: [], // HA-kártyák az infó-oszlopban (időjárás, naptár …)
       // a Több lap oldalai: { id, title, icon, columns?, cards: [...], state_title?: { entity, map: { állapot: [cím, ikon] }, default: [cím, ikon] } }
@@ -239,6 +244,7 @@ export class HouseDashboard extends HTMLElement {
     for (const f of this._shownFloors()) setHass(this._floorView(f), h);
     for (const slot of ["info", "page", "clock", "people"]) for (const c of this._cards[slot] || []) setHass(c, h);
     this._dialogsPart?.setHass(h); // a nyitott saját ablak kártyája
+    this._reminders.setHass(h);
     this._bg.updateSky();
     this._header.glassByDaylight(); // az üveg sötétsége a nap magasságából (csak változáskor ír)
     // a keret állapotrajza csak akkor fut, ha a legutóbb olvasott entitások valamelyike változott (vagy 20 mp telt el)
@@ -292,6 +298,7 @@ export class HouseDashboard extends HTMLElement {
     this._bg.reattach();
     this._camLink.init(); // a kameranapló megnyitása a browser_mod ablakokból (camera-link.js)
     this._dialogs.init(); // a saját ablak bezárási kérésének figyelője (dialogs.js)
+    this._reminders.init(); // feliratkozás az emlékeztetők listájára (reminders.js)
     // Nézetváltás után mozgó kapunál az élő állás újra fusson (a leválasztás leállította; a set hass mozgás közben nem rajzol,
     // mert a kapu entitásai ilyenkor nem változnak).
     if (this._hass && this._frame && this._config?.gate) { const p = gatePos(this._hass, this._config.gate); this._stateRender.gateLive(p.moving || !!p.settle); }
@@ -299,6 +306,7 @@ export class HouseDashboard extends HTMLElement {
 
   disconnectedCallback() {
     this._camLinkPart?.drop();
+    this._remindersPart?.drop(); // leiratkozás az emlékeztetők listájáról
     this._dialogsPart?.drop(); // a nyitott saját ablak azonnal zárul (a tartalma ehhez a dashboardhoz tartozik)
     for (const t of ["pointerdown", "wheel", "keydown"]) document.removeEventListener(t, this._camPoke, { capture: true });
     this._idlePart?.dispose(); // a visszaváltás és a kamerakép időkorlátja (idle.js)
@@ -325,8 +333,7 @@ export class HouseDashboard extends HTMLElement {
     this._stateRenderPart?.dispose(); // a mozgó kapu élő állása (state-render.js gateLive)
     this._popupsPart?.dispose(); // az értesítő és a „Poros végzett” buborék időzítője
     this._mapPart?.dispose();
-    // a visszaváltás időzítője, a chipek megfigyelője (bal felső szabad hely), a kameracsempék frissítése
-    this._idlePart?.dispose();
+    // a chipek megfigyelője (bal felső szabad hely), a kameracsempék frissítése
     this._chipsResizeObserver?.disconnect();
     this._chipsResizeObserver = null;
     this._headerResizeObserver?.disconnect(); // a fejléc figyelője (személy-kapszula); visszacsatoláskor újra figyel (connectedCallback)
@@ -439,7 +446,7 @@ export class HouseDashboard extends HTMLElement {
       // a kapszula nyílásakor / csukódásakor a fejléc jobb oldala szélesebb / keskenyebb lesz: a zene-chip újra megmérődik, és a helyére csúszik
       // (header.js)
       this._headerResizeObserver?.disconnect();
-      this._headerResizeObserver = new ResizeObserver(() => { this._header.markMoved(); this._header.measureEdge(); });
+      this._headerResizeObserver = new ResizeObserver(() => { this._header.markMoved(); this._header.measureEdge(); if (this._frame?.classList.contains("narrow")) this._layout(); }); // telefonon a felirat a sor magasságát változtatja: alatta a chipek
       this._headerResizeObserver.observe(r.querySelector(".hdrc"));
     }
     // Minden érintés, görgetés, billentyű újraindítja a visszaváltás idejét (idle.js armReturn); a nyitott Több panel zárási
@@ -504,6 +511,5 @@ export class HouseDashboard extends HTMLElement {
 applyMixins(HouseDashboard, FloorsMixin, LevelSwitchMixin, LayoutMixin);
 
 // a két elem regisztrálása (a 3D-s ház előbb); ha a csomag kétszer töltődne be, a második már nem regisztrál
-const defineElement = (t, c) => { if (!customElements.get(t)) customElements.define(t, c); };
 defineElement("house-3d-view", HouseView);
 defineElement("house-dashboard-impl", HouseDashboard);

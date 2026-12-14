@@ -182,7 +182,7 @@ export class HouseShoppingCard extends HouseCard {
       :host([store]:not([adding])) .addb { display: inline-flex; }
       :host([store][adding]) .addk { display: inline-flex; }
       :host([store]:not([adding])) .in, :host([store]:not([adding])) .t, :host([store]:not([adding])) .chips { display: none; }
-      :host([store]) button.house_button_3 { display: none; }
+      :host([store]) button.eb { display: none; }
       :host([store]) .row:not(.ed) { padding-right: 16px; }
       :host([store]:not([adding])) .lh { margin-top: 18px; }
       .row:focus-visible, .eb:focus-visible, .ctl button:focus-visible, .cats button:focus-visible, .addb:focus-visible, .addk:focus-visible, .toast button:focus-visible {
@@ -193,7 +193,7 @@ export class HouseShoppingCard extends HouseCard {
         background: var(--d-raised); color: var(--d-t2); -webkit-tap-highlight-color: transparent; transition: transform .12s; }
       .cats button::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; }
       .cats button:active { transform: scale(.9); }
-      .cats button.house_button_25 { background: rgba(var(--d-accent), .22); color: rgb(var(--d-accent)); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .55); }
+      .cats button.on { background: rgba(var(--d-accent), .22); color: rgb(var(--d-accent)); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .55); }
       .cn { font-size: 13px; color: var(--d-t2); margin: -2px 2px 0; }
       .lh { display: flex; align-items: baseline; gap: 10px; margin: 24px 4px 0; }
       .lh .lt { text-transform: uppercase; font-size: var(--d-label-size); font-weight: var(--d-label-weight); letter-spacing: var(--d-label-track); color: var(--d-t3); }
@@ -288,7 +288,7 @@ export class HouseShoppingCard extends HouseCard {
       const ch = r.querySelector(".chips");
       bindScrollFade(ch, true);
       // a browser_mod ablak rejtve épül: a széle-halványítás a valódi szélességnél (megnyitáskor) számolódik újra
-      if (window.ResizeObserver) new ResizeObserver(() => ch.dispatchEvent(new Event("scroll"))).observe(ch);
+      this.observeResize("chips", ch, () => ch.dispatchEvent(new Event("scroll")));
       const lst = r.querySelector(".lst");
       lst.addEventListener("click", (e) => this._onListClick(e));
       lst.addEventListener("input", (e) => { if (e.target.matches(".en") && this._edit) this._edit.name = e.target.value; });
@@ -315,7 +315,7 @@ export class HouseShoppingCard extends HouseCard {
       for (const t of ["pointerup", "pointercancel", "pointerleave"]) lst.addEventListener(t, drop);
       lst.addEventListener("contextmenu", (e) => { if (e.target.closest(".row:not(.ed)")) e.preventDefault(); });
       // széles / keskeny (a browser_mod ablak rejtve épül: a valódi szélesség megnyitáskor derül ki)
-      if (window.ResizeObserver) new ResizeObserver(() => { const w = this.getBoundingClientRect().width; if (w) this.toggleAttribute("wide", w >= WIDE_PX); ch.dispatchEvent(new Event("scroll")); }).observe(this);
+      this.observeResize("wide", this, () => { const w = this.getBoundingClientRect().width; if (w) this.toggleAttribute("wide", w >= WIDE_PX); ch.dispatchEvent(new Event("scroll")); });
       if (S) {
         r.querySelector(".addb").addEventListener("click", () => { this.setAttribute("adding", ""); this._renderChips(); inp.focus(); });
         r.querySelector(".addk").addEventListener("click", () => { this.removeAttribute("adding"); this._clear(); });

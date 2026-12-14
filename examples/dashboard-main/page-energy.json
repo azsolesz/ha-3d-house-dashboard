@@ -1,0 +1,120 @@
+{
+  "id": "energia",
+  "title": "Energia",
+  "icon": "mdi:lightning-bolt",
+  "columns": 1,
+  "cards": [
+    {
+      "type": "custom:house-energy-card",
+      "groups": [
+        {
+          "kind": "electricity",
+          "name": "Villany",
+          "price": "sensor.house_sensor_8",
+          "base": "sensor.house_monetary",
+          "bill": {
+            "cost": "sensor.house_monetary",
+            "expected": "sensor.house_monetary_2",
+            "allowance": "sensor.house_sensor"
+          },
+          "items": [
+            {
+              "name": "Mosógép",
+              "icon": "mdi:washing-machine",
+              "energy": "sensor.mosokonyha_energy",
+              "power": "sensor.mosokonyha_power"
+            },
+            {
+              "name": "Szárítógép",
+              "icon": "mdi:tumble-dryer",
+              "energy": "sensor.mosokonyha_energy_4",
+              "power": "sensor.mosokonyha_power_2"
+            },
+            {
+              "name": "Karácsonyi fények",
+              "icon": "mdi:string-lights",
+              "energy": "sensor.house_energy_2",
+              "power": "sensor.house_power"
+            }
+          ]
+        },
+        {
+          "kind": "ac",
+          "name": "Klíma áram",
+          "price": "sensor.house_sensor_6",
+          "base": "sensor.house_monetary_5",
+          "bill": {
+            "cost": "sensor.house_monetary_5",
+            "expected": "sensor.house_monetary_6"
+          },
+          "items": [
+            {
+              "name": "Nappali klíma (Gree)",
+              "icon": "mdi:air-conditioner",
+              "energy": "sensor.house_energy",
+              "runtime": "sensor.house_duration_4",
+              "watts": 1432
+            },
+            {
+              "name": "Földszinti klíma",
+              "icon": "mdi:air-conditioner",
+              "runtime": "sensor.house_duration_2",
+              "watts": 970
+            },
+            {
+              "name": "Emeleti klíma",
+              "icon": "mdi:air-conditioner",
+              "runtime": "sensor.house_duration",
+              "watts": 970
+            }
+          ]
+        },
+        {
+          "kind": "boiler",
+          "name": "Bojler áram",
+          "price": "sensor.house_sensor_7",
+          "base": "sensor.house_monetary_7",
+          "bill": {
+            "cost": "sensor.house_monetary_7",
+            "expected": "sensor.house_monetary_8",
+            "allowance": "sensor.house_sensor_14"
+          },
+          "empty": "A bojlernek még nincs mérése",
+          "items": []
+        },
+        {
+          "kind": "gas",
+          "name": "Gáz",
+          "unit": "m³",
+          "price": "sensor.house_sensor_9",
+          "base": "sensor.house_monetary_3",
+          "bill": {
+            "cost": "sensor.house_monetary_3",
+            "expected": "sensor.house_monetary_4"
+          },
+          "items": [
+            {
+              "name": "Gázkazán",
+              "icon": "mdi:gas-burner",
+              "runtime": "sensor.house_duration_3",
+              "rate": "input_number.house_value_2"
+            }
+          ]
+        },
+        {
+          "kind": "wood",
+          "name": "Fa (vegyes kazán)",
+          "sub": "nincs fogyasztásmérés, csak üzemidő",
+          "items": [
+            {
+              "name": "Vegyes kazán",
+              "icon": "mdi:fireplace",
+              "runtime": "sensor.house_duration_5",
+              "time_only": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

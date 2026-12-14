@@ -173,13 +173,11 @@ export class RoomCameras {
     const first = /** @type {any} */ (small || Object.assign(document.createElement("img"), { src: el.querySelector("img").src }));
     if (!small) first.style.objectFit = "contain";
     const slot = /** @type {any} */ ({ _entity: rc.camera, _card: first, get isConnected() { return lv.isConnected; }, replaceChildren() {} });
-    el._inFullscreen = true; // Amíg teljes képernyőn van, a képernyővédő nem állítja le (és ébredéskor nem jön létre új kis lejátszó).
     H.camFs().open({ name: H.cams().name(rc.camera), camera: rc.camera }, slot, null, () => {
-      el._inFullscreen = false;
       if (!lv.isConnected) return;
       if (small && el._shown) lv.replaceChildren(small);
       else lv.replaceChildren();
-      this.update(); // ha közben elindult a képernyővédő, most áll le
+      this.update(); // ha közben megszűnt a feltétel, most áll le
     });
     const mount = (big) => {
       if (!slot._fullscreenView) return;
@@ -225,7 +223,6 @@ export class RoomCameras {
       const box = `left:${bb[0].toFixed(2)}%;top:${bb[1].toFixed(2)}%;width:${(bb[2] - bb[0]).toFixed(2)}%;height:${(bb[3] - bb[1]).toFixed(2)}%`;
       for (const ch of el.children) ch.style.cssText = box;
       el.style.clipPath = `polygon(${P.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
-      el._bounds = bb;
       el._poly = P; // a ✕ helyéhez (_placeClose)
       el.classList.remove("n3");
       if (el.classList.contains("on")) this._placeClose(el);

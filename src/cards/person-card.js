@@ -159,6 +159,8 @@ export class HousePersonCard extends HouseCard {
       :host([compact]) .p.open { padding-left: 0; gap: 0; }
       :host([compact]) .tx { position: absolute; top: calc(100% + 5px); left: -3px; right: -3px; gap: 2px; align-items: center; text-align: center;
         padding: 4px 3px; border-radius: 10px; background: rgba(17,21,27,.62); }
+      /* a keret bal oszlopában (mirror) a felirat helyet foglal: alatta a fejléc chipjei jönnek */
+      :host([compact][mirror]) .row:has(.p.open) { margin-bottom: 41px; }
       :host([compact]) .tx b { max-width: 100%; font-size: 12px; }
       :host([compact]) .tx small { font-size: 11px; }
       :host([compact]) .pic { inset: 5px; }
@@ -178,7 +180,7 @@ export class HousePersonCard extends HouseCard {
     const run = (p, hold) => handleAction(this, this._hass, (hold ? p.hold_action : p.tap_action) || { action: "more-info" }, p.entity);
     row.addEventListener("pointerdown", (ev) => {
       const p = person(ev);
-      if (!p) return;
+      if (!p || ev.button > 0) return; // a jobb egérgomb nem hosszú nyomás
       this._held = false;
       clearTimeout(this._holdTimer);
       this._holdTimer = setTimeout(() => { this._held = true; run(p, true); }, HOLD_MS);

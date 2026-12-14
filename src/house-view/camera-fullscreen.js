@@ -42,12 +42,12 @@ export class CameraFullscreen {
     wait();
   }
 
-  // szoba felugró ablakának kameraképe koppintásra: teljes képernyő élőképpel (addig a pillanatkép látszik), bezáráskor
-  // vissza a pillanatképre
+  // a szoba felugró ablakának kamera-névtáblája koppintásra: teljes képernyő élőképpel (addig a pillanatkép látszik);
+  // bezáráskor az élőkép leáll – a szobaablakban nincs kamerakép, csak névtábla
   popupFullscreen(slot) {
     const H = this._host, e = slot._entity;
     const name = H.cams().name(e); // a közös névtisztítóval
-    this.open({ name, camera: e }, slot, null, () => slot.isConnected && H.cams().mountCard(slot, e));
+    this.open({ name, camera: e }, slot, null, () => { slot._card = null; slot.replaceChildren(); });
     const mount = (el) => {
       if (!slot._fullscreenView) return;
       slot.replaceChildren(el);

@@ -6,18 +6,18 @@ export const VIEW3D_CAMERA_LOG_CSS = `
         /* időszak-sáv: kitöltött kapszulák; a nyitott / szűrt arany kitöltést és gyűrűt kap */
         .pop .lgbar button { height: 44px; padding: 0 16px; border: 0; border-radius: var(--d-r-pill); background: var(--d-raised); font-size: 15px; color: #fff; }
         .pop .lgbar button:disabled { opacity: 1; color: rgba(255,255,255,.28); }
-        .pop .lgbar button.house_button_25 { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
+        .pop .lgbar button.on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
         .pop .lgbar .lgnav { width: 44px; padding: 0; }
         .pop .lgdate small { font-size: 13px; }
         .pop .lgfb b { color: #1a1d22; font-weight: 700; background: rgb(var(--d-accent)); }
         /* lebegő szűrőpanel: sötétebb üveg (a kép fölött olvasható maradjon), de áttetsző és elmosott */
         .pop .lgchips button { height: 36px; padding: 0 14px; border: 0; border-radius: var(--d-r-pill); background: var(--d-raised); font-size: 13px; color: rgba(255,255,255,.9); }
         .pop .lgchips button b { color: var(--d-t3); font-variant-numeric: tabular-nums; }
-        .pop .lgchips button.house_button_25 { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
+        .pop .lgchips button.on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
         .pop .lgdin { height: 40px; padding: 0 14px; border: 0; border-radius: var(--d-r-pill); background: var(--d-track); font-size: 15px; }
         .pop .lgpf button { height: 40px; padding: 0 16px; border: 0; border-radius: var(--d-r-pill); background: var(--d-raised); font-size: 13px; color: #fff; }
         .pop .lgpf button:disabled { opacity: 1; color: rgba(255,255,255,.28); }
-        .pop .lgpf button.house_button_24 { padding: 0 24px; background: rgba(var(--d-accent), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .5); font-weight: 600; }
+        .pop .lgpf button.ok { padding: 0 24px; background: rgba(var(--d-accent), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .5); font-weight: 600; }
         /* kép, idősáv, eseménylista */
         .pop .lgback { height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: var(--d-r-pill); background: rgba(0,0,0,.5); font-size: 13px; }
         .pop .lgrow small { font-size: 13px; }

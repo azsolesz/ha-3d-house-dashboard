@@ -43,9 +43,11 @@ export class HouseEngine { // export: csak a típusellenőrzésnek (tools/typech
     const mk = () => ({ az: 0, pol: 0, zoom: 1, vel: { az: 0, pol: 0 }, drag: false, ret: null, last: 0 });
     this.orbits = { in: mk(), out: mk() }; // in: a szintek (együtt), out: a Kívül nézet
     this.nodes = []; this.covers = []; this.fixtures = []; this.openings = [];
+    this.heatNodes = []; this._heatPanels = null; // a radiátorok (nem rajzolt) jelzőlapjai és a belőlük számolt lapok (heatPanels)
     this.lamps = new Map(); this.indicators = new Map(); this.sunLayerSlots = {}; this.viewLayers = {};
     this.coverClosed = new Map(); this.glassMaterial = null;
     this.coverShown = new Map(); // a redőnyök most látszó állása
+    this.coverOpenings = new Map(); // redőny → az ablaknyílása a manifestből: { top: a felső él közepe [x, y, z] (ház-JSON, m), h: magasság (m) }
     this.loaded = false; this.failed = null;
     this._dirty = true; this._lampsDirty = false; this._frameRequest = 0; this._bufferWidth = 0; this._bufferHeight = 0;
     this._tick = this._tick.bind(this);
@@ -86,7 +88,28 @@ export class HouseEngine { // export: csak a típusellenőrzésnek (tools/typech
   setNightMul(f) { if (this.nightMultiplier && Math.abs(this.nightMultiplier.value - f) > 1e-4) { this.nightMultiplier.value = f; this._dirty = true; this._requestFrame(); } this._nightMultiplierValue = f; }
   circuits() { return [...this.lamps.keys()]; }
   coverEntities() { return this.covers.map((o) => o.userData.cover); }
+  // a redőny ablaknyílása ({ top, h }); null, ha a modellben nincs ilyen redőny (vagy még nem töltődött be)
+  coverOpening(e) { return this.coverOpenings.get(e) || null; }
   indicatorList() { return [...this.indicators.values()].map((J) => [J.c, J.kind]); }
+  // a radiátorok helye a modell jelzőlapjaiból (laponként 4 csúcs; egy csomópontban több radiátor is lehet): a lap felső élének közepe
+  // (top, ház-JSON, m), a lap síkjának vízszintes iránya (along: [x, z]) és szélessége (w, m), a kör (c: a fűtés érzékelője) és a szint
+  // (floor: a modell szintneve) – a hőfodor-réteg (house-view/radiator-heat.js) ebből rakja ki a fonalakat; betöltés előtt üres
+  heatPanels() {
+    if (!this.loaded) return [];
+    if (this._heatPanels) return this._heatPanels;
+    const out = [];
+    for (const o of this.heatNodes) {
+      o.updateWorldMatrix(true, false);
+      const p = o.geometry.attributes.position;
+      for (let q = 0; q + 3 < p.count; q += 4) {
+        const B = new THREE.Box3();
+        for (let k = 0; k < 4; k++) B.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, q + k).applyMatrix4(o.matrixWorld));
+        const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), alongX = s.x >= s.z;
+        out.push({ c: o.userData.circuit, floor: o.userData.floor, top: new THREE.Vector3(c.x, B.max.y, c.z), along: alongX ? [1, 0] : [0, 1], w: alongX ? s.x : s.z });
+      }
+    }
+    return (this._heatPanels = out);
+  }
   setIndicators(m) {
     let ch = false;
     for (const [c, s] of m) { const J = this.indicators.get(c); if (!J || J.state === (s || 0)) continue; J.state = s || 0; this._applyIndicator(J); ch = true; }
@@ -146,8 +169,8 @@ export class HouseEngine { // export: csak a típusellenőrzésnek (tools/typech
   }
   _applyIndicator(J) {
     for (const { m, e } of J.mats) {
-      if (J.kind === "klima") m.uniforms.uColor.value.setRGB(...((J.state === "hutes" ? e.szin_hutes : e.szin_futes) || [1, 0.45, 0.1]));
-      m.uniforms.uStr.value = J.state ? (J.kind === "klima" ? 1.3 : 1.0) : 0;
+      m.uniforms.uColor.value.setRGB(...((J.state === "hutes" ? e.szin_hutes : e.szin_futes) || [1, 0.45, 0.1]));
+      m.uniforms.uStr.value = J.state ? 1.3 : 0;
     }
   }
   // ---- egy nézet beállítása és rajzolása ----

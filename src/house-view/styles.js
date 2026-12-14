@@ -31,9 +31,10 @@ import { SHELL_FRAME_CSS } from "./styles/shell-frame.js";
 import { FULLSCREEN_BASE_CSS } from "./styles/fullscreen-base.js";
 import { FULLSCREEN_CONTROLS_CSS } from "./styles/fullscreen-controls.js";
 
-// Koppintás-visszajelzést kapó elemek az ablakokban és a teljes képernyőn (bindTapFx). A TV-alkalmazás, a Mozi mód, a szobaablak Poros-ikonja és a
-// napló gombjai (sáv, lapkák, Élőkép, panel alja, Mind megnézve) is kapnak hullámot; a HD / 4K váltó gombokból áll (.hq button).
-export const TAP_FX_SELECTOR = ".rp-btn, .rp-pill, .rp-tile, .vseg button, .vrooms button, .ccb, .pb, .fsb, .lgb2, .hq span, .hq button, " +
+// koppintás-visszajelzést kapó elemek az ablakokban és a teljes képernyőn (bindTapFx): a TV-alkalmazás, a Mozi mód, a szobaablak Poros-ikonja és a
+// napló gombjai (sáv, lapkák, Élőkép, panel alja, Mind megnézve) is kapnak hullámot; a 2026-os HD / 4K váltó gombokból áll (.hq button); a
+// lámpacsempe esti fény-módgombja (.mdsel) a sajátját kapja, nem a csempéét
+export const TAP_FX_SELECTOR = ".rp-btn, .rp-pill, .rp-tile .mdsel, .rp-tile, .vseg button, .vrooms button, .ccb, .pb, .fsb, .lgb2, .hq span, .hq button, " +
   ".tvap button, .tvmz, .rp-ico.vc[data-vpop], .lgbar button, .lgchips button, .lgcb, .lgpf button, .lgall"; // a bezáró (.x) és a vissza (.bk) mozgása a közös keretből (common/popup-chrome.js)
 // A 3D-s nézet saját stílusa: a _renderShell a kártya alapstílusa után teszi be (azonos erősségnél ez dönt).
 export const VIEW_3D_CSS = VIEW3D_BASE_CSS +

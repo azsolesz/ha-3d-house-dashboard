@@ -32,7 +32,7 @@ export const VAC_ROOMS = [
 // nagyítása (1 = valódi 35 cm – a falitableten túl kicsi); trail_hold: a takarított sáv ennyi percig látszik a dokkolás után;
 // path_color: a térképen a nyomvonal színe (a kivonó beállítása, color_path); angle_offset: a robot irányának javítása (°), ha áll.
 export const VAC_DEF = {
-  floor: "foldszint", entity: E.vacuum, position: "sensor.house_sensor_13", map: "image.house_image_2",
+  floor: "foldszint", entity: E.vacuum, position: "sensor.house_sensor_17", map: "image.house_image_2",
   battery: E.vacuumBattery, name: "Poros", dock: [25390, 25621], show_docked: false, scale: 1.4, trail: true, trail_hold: 15, path_color: [147, 194, 238],
   angle_offset: 0, color: "white",
   // szobatakarítás: kártyaszoba → a robot szobaazonosítója (a dashboard térképkártyájának predefined_selections-e szerint);
@@ -42,9 +42,9 @@ export const VAC_DEF = {
   // a Poros-ablak adatai (mint a dashboard Poros-ablakában)
   fan: "select.house_select_15", mop: "select.house_select_16", water: "select.house_select_17",
   // a felmosó indítógombok a Mód szakasz alján, a Poros-ablak Mód része alatt
-  mop_buttons: [["button.house_button_27", "Csak felmosás", "mdi:water-outline"], ["button.house_button_28", "Porszívózás + felmosás", "mdi:robot-vacuum-variant"]],
-  wear: [[E.vacuumFilterLife, "Szűrő", "mdi:air-filter"], ["sensor.house_sensor_11", "Főkefe", "mdi:brush"],
-    ["sensor.house_sensor_12", "Oldalkefe", "mdi:broom"]],
+  mop_buttons: [["button.house_button_16", "Csak felmosás", "mdi:water-outline"], ["button.house_button_17", "Porszívózás + felmosás", "mdi:robot-vacuum-variant"]],
+  wear: [[E.vacuumFilterLife, "Szűrő", "mdi:air-filter"], ["sensor.house_sensor_15", "Főkefe", "mdi:brush"],
+    ["sensor.house_sensor_16", "Oldalkefe", "mdi:broom"]],
   done_toast: true, // dokkoláskor „Poros végzett” buborék (a takarított szobákkal, területtel, idővel)
 };
 // a módok közös feliratai és a hibakódok magyarul: common/vacuum-text.js (a kártyák és a szobapanel is onnan veszi)

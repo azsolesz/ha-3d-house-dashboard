@@ -72,16 +72,18 @@ const HVAC_STATE_ICONS = { SAFETY_DUMP: "mdi:alert-decagram", HEAT_WOOD: "mdi:fi
   COOLING: "mdi:fan", IDLE_HEAT: "mdi:power-sleep", IDLE_COOL: "mdi:power-sleep", OFF: "mdi:power" };
 const HVAC_STATE_COLORS = { SAFETY_DUMP: "dump", HEAT_WOOD: "wood", HEAT_HYBRID: "gas", HEAT_GAS: "gas", HEAT_AIR: "heat", COOLING: "cool" };
 
-const ENT = [Ent.houseMode, Ent.hvacCentral, "sensor.house_enum", "binary_sensor.house_state", "binary_sensor.house_state_11",
-  Ent.outdoorTemp, "binary_sensor.house_state_8", "binary_sensor.house_state_13", "binary_sensor.house_state_10",
+const ENT = [Ent.houseMode, Ent.hvacCentral, "sensor.house_enum", "binary_sensor.house_state", "binary_sensor.house_state_10",
+  Ent.outdoorTemp, "binary_sensor.house_state_7", "binary_sensor.house_state_11", "binary_sensor.house_state_9",
   "binary_sensor.house_state_3", Ent.mixedStoveTemp, Ent.heatingBoilerProbeValid, Ent.heatingMixedActive,
   Ent.heatingWoodBurnout, "binary_sensor.house_state_2", Ent.gasBoiler, "timer.kazan_timer_2", "timer.kazan_timer", "binary_sensor.house_state_4",
-  "binary_sensor.house_state_5", "binary_sensor.house_state_7", "binary_sensor.house_state_9", "binary_sensor.house_state_14",
-  "sensor.house_sensor_5", Ent.heatingFault, "sensor.house_sensor_18", Ent.heatingNightLimit,
+  "binary_sensor.house_state_5", "binary_sensor.house_state_6", "binary_sensor.house_state_8", "binary_sensor.house_state_12",
+  "sensor.house_sensor_10", Ent.heatingFault, "sensor.house_sensor_21", Ent.heatingNightLimit, Ent.heatingWoodRaise,
   ...AC.flatMap((a) => [a.e, a.zf, a.zh]), ...ROOMS.flatMap((r) => [r.demand, r.rad].filter(Boolean))];
 
 const NA = (s) => s == null || s === "" || s === "unavailable" || s === "unknown"; // nincs / elérhetetlen / ismeretlen állapot
 const num = (v, d = 1) => (v == null || v === "" || isNaN(+v) ? "–" : (+v).toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }));
+// A fa-üzem célemelése úgy, ahogy a HA számolja (futes.jinja fa_emeles): hiányzó / hibás segédnél 1,5, a 0,5–3 fokos sávba húzva – a felirat azt mutassa, ami a fejekre megy
+const woodRaise = (v) => { const x = parseFloat(v); return isFinite(x) ? Math.min(3, Math.max(0.5, x)) : 1.5; };
 const minsLeft = (iso) => { const t = Date.parse(iso); return isFinite(t) ? Math.max(0, Math.ceil((t - Date.now()) / 60000)) : null; };
 const icon = (i) => `<ha-icon icon="${i}"></ha-icon>`;
 const E = escapeHtml;
@@ -168,7 +170,7 @@ const CSS = `
   @keyframes chrp { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
   .ht { min-width: 0; } .ht h2 { margin: 0; font-size: 34px; font-weight: 300; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  letter-spacing: -.02em; }
   .ht .hs { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  font-size: 13px; color: var(--d-t2); }
-  /* fűtéshibánál az alcím legfeljebb két sorban, és koppintásra a binary_sensor.unit_6 ablaka nyílik (benne a teljes hibalista); a két sor a cím alatt a hős sáv 152 px-ében elfér */
+  /* fűtéshibánál az alcím legfeljebb két sorban, és koppintásra a binary_sensor.unit_5 ablaka nyílik (benne a teljes hibalista); a két sor a cím alatt a hős sáv 152 px-ében elfér */
   .ht .hs.crit { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; cursor: pointer;  color: rgb(var(--d-crit)); }
   .hero:has(.hs.crit) .ht h2 { line-height: 1; } .ht h2 + .hs.crit { margin-top: 4px; }
   /* szegmens-választó: mint a főoldal dokkjának választója – a kijelölt elem üveglencse pezsgő belső kerettel */
@@ -369,13 +371,13 @@ export class HouseHeatingFlowCard extends HouseCard {
   _flowState() {
     const h = this._hass, S = (e) => h.states[e], st = (e) => S(e)?.state, on = (e) => st(e) === "on", at = (e, a) => S(e)?.attributes?.[a];
     const mode = st(Ent.houseMode) || "–", brain = st(Ent.hvacCentral) || "unknown";
-    const heatMode = on("binary_sensor.house_state"), coolMode = on("binary_sensor.house_state_11");
+    const heatMode = on("binary_sensor.house_state"), coolMode = on("binary_sensor.house_state_10");
     const outTemp = st(Ent.outdoorTemp), stoveTemp = st(Ent.mixedStoveTemp);
     const dump = brain === "SAFETY_DUMP", wood = dump || brain === "HEAT_WOOD", afterRun = on("binary_sensor.house_state_2");
     const mixedActive = on(Ent.heatingMixedActive) || afterRun;
     // engedélyek – ugyanaz, mint a fűtés Jinja-sablonjának „szoba” makrójában
-    const tariff = on("binary_sensor.house_state_10"), frost = on("binary_sensor.house_state_3"), outdoorOk = on("binary_sensor.house_state_8");
-    const gasOk = heatMode && !mixedActive && outdoorOk, acHeatOk = heatMode && !mixedActive && tariff && !frost, acCoolOk = coolMode && on("binary_sensor.house_state_13");
+    const tariff = on("binary_sensor.house_state_9"), frost = on("binary_sensor.house_state_3"), outdoorOk = on("binary_sensor.house_state_7");
+    const gasOk = heatMode && !mixedActive && outdoorOk, acHeatOk = heatMode && !mixedActive && tariff && !frost, acCoolOk = coolMode && on("binary_sensor.house_state_11");
     const gasOn = on(Ent.gasBoiler), woodCol = dump ? COL.dump : COL.wood, radOn = wood || gasOn, radCol = wood ? woodCol : COL.gas;
 
     // klímák: megy-e, melyik szobát szolgálja ki (a zóna „szobak” listája), kizárt szobák
@@ -490,8 +492,8 @@ export class HouseHeatingFlowCard extends HouseCard {
       : coolMode ? (acCoolOk ? ["hűthet", 1] : ["tiltva · kint 24° alatt", 0]) : ["ki", 0];
     const gasChip = heatMode ? (gasOk ? ["fűthet", 1] : [`tiltva · ${mixedActive ? "fa ég" : "kint meleg"}`, 0]) : ["nem kell", 0];
     const woodChip = dump ? [`VÉSZ ${num(stoveTemp, 0)}°`, 1] : wood ? [`ég · ${num(stoveTemp, 0)}°`, 1] : afterRun ? ["utóidő", 1] : [`${num(stoveTemp, 0)}°`, 0];
-    const chips = [["Klíma", acChip, coolMode ? COL.cool : COL.heat, coolMode ? "mdi:snowflake" : "mdi:air-conditioner", "binary_sensor.house_state_10"],
-      ["Gáz", gasChip, COL.gas, "mdi:gas-burner", "binary_sensor.house_state_8"],
+    const chips = [["Klíma", acChip, coolMode ? COL.cool : COL.heat, coolMode ? "mdi:snowflake" : "mdi:air-conditioner", "binary_sensor.house_state_9"],
+      ["Gáz", gasChip, COL.gas, "mdi:gas-burner", "binary_sensor.house_state_7"],
       ["Fa", woodChip, woodCol, "mdi:pine-tree-fire", Ent.mixedStoveTemp],
       ["Kint", [`${num(outTemp, 1)} °C`, 1], COL.cover, "mdi:thermometer", Ent.outdoorTemp]];
     // éjszakai mód – amíg él a határ: „Éjjel · 21,0 °C” (a reggeli felfutás alatt „Reggel · 21,5 °C”); fa-üzemben és ha ma szünetel: halvány
@@ -501,14 +503,14 @@ export class HouseHeatingFlowCard extends HouseCard {
     const PRB = { ablak_nyitva: ["Ablak", "mdi:window-open-variant"], nincs_adat: ["Nincs adat", "mdi:thermometer-off"], tiltva: ["Tiltva", "mdi:cancel"] };
     const problems = ROOMS.filter((r) => r.demand && PRB[st(r.demand)]);
     if (problems.length) { const [l, i] = PRB[st(problems[0].demand)];
-      chips.push([problems.length > 1 ? "Figyelem" : l, [problems.length > 1 ? `${problems.length} szoba` : problems[0].n, 1], COL.warn, i, "sensor.house_sensor_18", "warn"]); }
+      chips.push([problems.length > 1 ? "Figyelem" : l, [problems.length > 1 ? `${problems.length} szoba` : problems[0].n, 1], COL.warn, i, "sensor.house_sensor_21", "warn"]); }
     const heroOn = !!brainColor || fault, heroChg = prev && "hero" in prev && prev.hero !== heroOn;
     nowOn.hero = heroOn;
     out.push(`<div class="t hero${heroOn ? " on" : ""}${heroChg ? " chg" : ""}" style="--cc:${rgb(hc)};--d:0ms">` +
       `<div class="orb ${heroAnim}" data-e="sensor.hvac_central">${icon(iconHero)}</div>` +
       // elérhetetlen döntésnél „Nem elérhető” a nyers „unavailable” / „unknown” helyett; a hiba alcíme koppintható (teljes lista)
       `<div class="ht"><h2>${E(NA(st("sensor.house_enum")) ? "Nem elérhető" : st("sensor.house_enum"))}</h2>` +
-      `<div class="hs${fault ? " crit" : ""}"${fault ? ` data-e="binary_sensor.unit_6" title="${E(sub)}"` : ""}>${E(sub)}</div></div>` +
+      `<div class="hs${fault ? " crit" : ""}"${fault ? ` data-e="binary_sensor.unit_5" title="${E(sub)}"` : ""}>${E(sub)}</div></div>` +
       // mode_select: false → a sáv elmarad (a választó a Beállítások oldalon van)
       (this._c.mode_select === false ? "" : `<div class="seg" data-e="input_select.house_mode">${segs.map(([v, l, i]) => `<span class="${mode === v ? "on" : ""}">${icon(i)}${l}</span>`).join("")}</div>`) +
       `<div class="chips">${chips.map(([l, [v, a], c, i, e, x]) => `<div class="chip${a ? "" : " off"}${x ? " " + x : ""}" data-e="${e}" style="--cc:${rgb(c)}"><span class="ci">${icon(i)}</span>` +
@@ -526,12 +528,12 @@ export class HouseHeatingFlowCard extends HouseCard {
 
   // ---- hőforrások: vegyes kazán, gázkazán, a klímák (bennük a döntés: zóna szobái, kizárás, 30 perces várakozás, rásegítés oka) ----
   _renderSources(c, g) {
-    const { st, on, at, brain, coolMode, stoveTemp, dump, wood, afterRun, gasOn, woodCol, acs } = c;
+    const { st, on, at, brain, heatMode, coolMode, stoveTemp, dump, wood, afterRun, gasOn, woodCol, acs } = c;
     const { narrow, tile, put } = g;
     // ---- hőforrások ----
     const assist = on("binary_sensor.house_state_5"), gasDemand = on("binary_sensor.house_state_4");
     const assistWhy = ROOMS.some((r) => r.demand && at(r.demand, "rasegites") === true) ? "nagy hiány" : (at("binary_sensor.house_state_5", "lassu_szobak") || []).length
-      ? "60 perc alatt sem ért célba" : on("binary_sensor.house_state_7") ? "a klíma nem éri el" : "";
+      ? "60 perc alatt sem ért célba" : on("binary_sensor.house_state_6") ? "a klíma nem éri el" : "";
     const tMin = minsLeft(at("timer.kazan_timer_2", "finishes_at")), tBl = minsLeft(at("timer.kazan_timer", "finishes_at"));
     const gasAskers = ROOMS.filter((r) => r.demand && at(r.demand, "gaz_futes") === true).map((r) => r.n);
     (narrow ? ["wood", "gas", "unit_4", "foldszint", "emelet"] : ["unit_4", "foldszint", "wood", "gas", "emelet"]).forEach((k, i) => {
@@ -541,7 +543,7 @@ export class HouseHeatingFlowCard extends HouseCard {
         put(tile(k, "src", wood || afterRun, woodCol, Ent.mixedStoveTemp, 0, y, SW, SH, d,
           disk(`<span class="nm">${num(stoveTemp, 0)}°</span>`, { p: isFinite(t) ? t / 90 : 0, ticks: [45 / 90, 85 / 90] }) +
           txt("Vegyes kazán", dump ? "vészhőelvezetés" : wood ? "ég · hőelvezetés" : afterRun ? "utóidő · célhők vissza" : "nem ég",
-            dump ? ["minden radiátor max. célhőn", "crit"] : wood ? ["célhőfokok +2 °C · radiátorkör", "c"] : on(Ent.heatingWoodBurnout) ? ["elhaló tűz – a fa-üzem véget ért"]
+            dump ? ["minden radiátor max. célhőn", "crit"] : wood ? [heatMode ? `célhőfokok +${num(woodRaise(st(Ent.heatingWoodRaise)))} °C · radiátorkör` : "célok változatlanok · radiátorkör", "c"] : on(Ent.heatingWoodBurnout) ? ["elhaló tűz – a fa-üzem véget ért"]
               : !on(Ent.heatingBoilerProbeValid) ? ["szonda: nincs érvényes adat", "warn"] : ["fa-üzem 45 °C-tól · vész 85-től"])), wood && woodCol, null, true);
       } else if (k === "gas") {
         const gs = st(Ent.gasBoiler), blk = st("timer.kazan_timer") === "active", minF = st("timer.kazan_timer_2") === "active";
@@ -557,8 +559,8 @@ export class HouseHeatingFlowCard extends HouseCard {
         let l3 = excludedNames.length ? [`${excludedNames.join(", ")}: nem éri el → gáz`, "warn"] : a.zoneOn && !a.run ? ["igény van – az Agy most nem indítja", "warn"]
           : names.length ? [`→ ${names.join(", ")}`, "c"] : [a.sub];
         if (k === "foldszint") {
-          const boostOn = on(coolMode ? "binary_sensor.house_state_14" : "binary_sensor.house_state_9");
-          const ota = Date.parse(at("sensor.house_sensor_5", coolMode ? "nappali_hutes_ota" : "nappali_futes_ota"));
+          const boostOn = on(coolMode ? "binary_sensor.house_state_12" : "binary_sensor.house_state_8");
+          const ota = Date.parse(at("sensor.house_sensor_10", coolMode ? "nappali_hutes_ota" : "nappali_futes_ota"));
           // Csak akkor ígér indulást, ha a hiány el is indítaná, és a 30 perc még nem telt le
           const minutesLeft = 30 - Math.floor((Date.now() - ota) / 60000);
           const wouldStart = coolMode || +at("sensor.room_demand_nappali", "hiany") >= 0.3;

@@ -1,5 +1,5 @@
 // A három kültéri kamera élőképe csempéken a Kívül nézetben, a bal felső szabad helyen; koppintásra megnyílik a kamera ablaka.
-import { CAMS, frigateLive } from "../common/data.js";
+import { CAMS, escapeHtml, frigateLive } from "../common/data.js";
 import { cardHelpers, createCard } from "../common/ha-compat.js";
 
 // Önálló rész: a saját állapota a csempék kártyái, az ürítés és a frissítés időzítője, valamint a szabadon hagyandó terület számolója; a
@@ -27,7 +27,7 @@ export class CameraTiles {
     if (!box) {
       box = document.createElement("div");
       box.className = "ct3box";
-      box.innerHTML = cams.map((c) => `<div class="ct3" data-cam="${c.id}"><div class="sl"></div><span class="lb"><i></i>${c.name}</span></div>`).join("");
+      box.innerHTML = cams.map((c) => `<div class="ct3" data-cam="${c.id}"><div class="sl"></div><span class="lb"><i></i>${escapeHtml(c.name)}</span></div>`).join("");
       box.addEventListener("click", (ev) => {
         const t = ev.target.closest(".ct3");
         const outsideView = this._host.floors().k3?.el;

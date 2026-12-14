@@ -3,14 +3,14 @@ export const VIEW3D_VACUUM_TV_CSS = `
         /* =========================== Poros-ablak, TV-ablak =========================== */
         /* választó: halvány sín, kapszula gombok; a kiválasztott színes kitöltést és gyűrűt kap */
         .pop .vseg button { height: 34px; border-radius: var(--d-r-pill); font-size: 13px; font-weight: 500; color: var(--d-t2); }
-        .pop .vseg button.house_button_25 { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
+        .pop .vseg button.on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
         .pop .vseg button:active { background: var(--d-pressed); }
         .pop .vmd > span { font-size: 13px; }
         /* csúszó lencsés választó (.seg +.ind +.sh, mint a szintválasztó / person-detail-card): a Poros módjai, a napló Egész nap | Éjszaka, a kameraablak HD | 4K. A gombok egyforma szélesek (a lencse helye: --n gomb, --i kijelölt; a mozgás: lens()) a kiválasztott gombnak nincs saját kitöltése – a semleges fehér lencse alatta van. A szikrák színe fehér (--fx) */
         .pop .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; --fx: rgba(255,255,255,.9); }
         .pop .seg > button { position: relative; z-index: 1; transition: color .25s; }
         .pop .vseg.seg > button { padding: 0 2px; }
-        .pop .seg > button.house_button_25, .pop .seg > button.house_button_25:active { background: none; box-shadow: none; color: #fff; }
+        .pop .seg > button.on, .pop .seg > button.on:active { background: none; box-shadow: none; color: #fff; }
         .pop .seg > .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n));
           transform: translateX(calc(var(--i) * (100% + 3px))); border-radius: var(--d-r-pill); overflow: hidden; pointer-events: none; z-index: 0;
           background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
@@ -21,7 +21,7 @@ export const VIEW3D_VACUUM_TV_CSS = `
         @container (max-width: 380px) { .pop .vmd { grid-template-columns: minmax(0, 1fr); } } /* keskenyen a cím a gombsor fölött */
         /* szobaválasztó lapkák */
         .pop .vrooms button { height: 44px; padding: 0 10px; border: 0; border-radius: var(--d-r-pill); background: var(--d-raised); font-size: 15px; font-weight: 500; color: rgba(255,255,255,.9); }
-        .pop .vrooms button.house_button_25 { background: rgba(var(--vr, var(--d-hum)), .22); box-shadow: inset 0 0 0 1px rgba(var(--vr, var(--d-hum)), .5); color: #fff; }
+        .pop .vrooms button.on { background: rgba(var(--vr, var(--d-hum)), .22); box-shadow: inset 0 0 0 1px rgba(var(--vr, var(--d-hum)), .5); color: #fff; }
         .pop .vrooms button:active { background: var(--d-pressed); }
         /* kopóalkatrészek */
         .pop .vwr .bar { height: 5px; border-radius: 3px; background: var(--d-track); }
@@ -51,8 +51,8 @@ export const VIEW3D_VACUUM_TV_CSS = `
         .pop .vcols.v26 .vrooms button > .ord { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
           font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: #11161b; background: rgb(var(--vr, var(--d-hum))); }
         .pop .vcols.v26 .vrooms button > .ord:empty { display: none; }
-        .pop .vcols.v26 .vrooms button.house_button_25 { background: rgba(var(--vr, var(--d-hum)), .16); box-shadow: inset 0 0 0 1px rgba(var(--vr, var(--d-hum)), .5); }
-        .pop .vcols.v26 .vrooms button.house_button_25 > ha-icon { color: rgb(var(--vr, var(--d-hum))); }
+        .pop .vcols.v26 .vrooms button.on { background: rgba(var(--vr, var(--d-hum)), .16); box-shadow: inset 0 0 0 1px rgba(var(--vr, var(--d-hum)), .5); }
+        .pop .vcols.v26 .vrooms button.on > ha-icon { color: rgb(var(--vr, var(--d-hum))); }
         /* keskeny helyen (telefon, keskeny széles ablak) az ikon nélkül, a név középen, a sorszám a gomb jobb szélén – a név így nem vágódik le */
         .pop .rs[data-k="seg"] { container-type: inline-size; }
         @container (max-width: 399px) {

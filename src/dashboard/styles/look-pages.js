@@ -36,7 +36,7 @@ export const LOOK_PAGES_CSS = `
 
       /* ---- a Kívül nézet kameracsempéi: blokk-sarok (18 px), keret nélkül; a név sötét üveglapkán ---- */
       .ct3 .lb i { background: rgb(var(--d-ok)); box-shadow: 0 0 6px rgba(var(--d-ok), .8); }
-      /* értesítés nélkül nincs csengő (state-render.js:.bell.none) – mindkét kinézetben */
+      /* értesítés nélkül nincs csengő (state-render.js: .bell.none) */
       .hb.bell.none { display: none; }
 
       /* a Több oldalain (.pg-b) a HA- és HACS-kártyák (stack-in, mini-graph, better-thermostat, HA tile, entities, Mushroom) a 2026-os dizájnhoz igazodnak – card_mod nélkül, csak a nyilvános témaváltozókkal. A.hac szabálya (styles.js) ugyanezeket a változókat a rács elemén állítja, ezért itt is a rácson (.pg-b.hac, erősebb választó) – a leszármazottak innen öröklik. A meglévő card_mod stílusok a house-* változókat olvassák, azok a.hac-é maradnak (üveg, keret, sarok, árnyék). */

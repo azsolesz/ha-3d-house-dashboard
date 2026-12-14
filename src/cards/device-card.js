@@ -153,14 +153,14 @@ const CSS = `
   .sel { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); --mdc-icon-size: 20px; color: var(--txt-2); min-width: 0;  border-color: transparent; background: var(--d-raised); }
   .sel span { flex: none; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
   .sel b { flex: 1; min-width: 0; text-align: left; color: #fff; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  button.house_button_30 { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .2s, border-color .2s; }
-  button.house_button_30:active { transform: scale(.97);  background: var(--d-pressed); }
+  button.sel { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .2s, border-color .2s; }
+  button.sel:active { transform: scale(.97);  background: var(--d-pressed); }
   .sel.open::after { transform: rotate(-135deg); margin-top: 4px; }
   .sel::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 0; border-right: 1.5px solid var(--txt-2); border-bottom: 1.5px solid var(--txt-2); transform: rotate(45deg); pointer-events: none; transition: transform .2s, margin .2s; }
   /* csúszka */
   .rng { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; column-gap: 10px; --mdc-icon-size: 22px; }
   .rng > button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--txt-2); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
-  .rng > button.house_button_25 { color: var(--c-warn); }
+  .rng > button.on { color: var(--c-warn); }
   .rng > span { width: 40px; display: grid; place-items: center; color: var(--txt-2); }
   .rng em { font-style: normal; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
   input[type=range] { width: 100%; height: 36px; margin: 0; background: none; -webkit-appearance: none; appearance: none; --p: 50%; cursor: pointer; }
@@ -180,7 +180,7 @@ const CSS = `
   .chips .sel { height: 40px; flex: 1 1 150px; }
   /* a falitableten legalább 44 px-es érintési felület, a látvány változása nélkül: a 40 px-es chipek, választók, szegmensgombok és a némítás gombja láthatatlan kiterjesztést kap (a szomszédos gombok közötti rés feléig, így nem fedik egymást). A.sel:after-je a nyíl, ezért:before a szegmensgomb nem magát vágja (overflow: hidden) – az a kiterjesztést is levágná, ezért a vágás a feliratra kerül. */
   .chip::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
-  button.house_button_30::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
+  button.sel::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
   .seg button { overflow: visible; } .seg button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .seg button::after { content: ""; position: absolute; inset: -5px -2px; border-radius: inherit; }
   .rng > button::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
@@ -244,18 +244,18 @@ const CSS = `
   .btn.sent, .chip.sent { border-color: transparent; background: rgba(var(--d-ok), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-ok), .5); }
   .seg button { font-size: 15px; }
   /* a választó lencséje semleges fehér (a szintválasztó / személy-ablak / előrejelzés mintájára), a kijelölt felirat fehér; az állapot saját színét csak a csak-ikonos gomb (klíma-mód) ikonja viszi – a lencse nem színes, a szikrák fehérek */
-  .seg button.house_button_25 { color: #fff; }
-  .seg button.house_button_25:not(:has(> span)) { color: var(--sc, #fff); }
+  .seg button.on { color: #fff; }
+  .seg button.on:not(:has(> span)) { color: var(--sc, #fff); }
   .sel b { font-size: 15px; }
   /* a nyitott lenyíló gombja semleges (lenyomott felület), mint a lista kijelölése (common/menu.js) – az arany csak hangsúly */
-  button.house_button_30.open { border-color: transparent; background: var(--d-pressed); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  button.sel.open { border-color: transparent; background: var(--d-pressed); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
   .rng em { color: #fff; font-weight: 600; }
   .chip { border-color: transparent; background: var(--d-raised); color: var(--d-t2); }
   .chip:active { background: var(--d-pressed); }
   .chip.on { border-color: transparent; color: rgb(var(--d-accent)); background: rgba(var(--d-accent), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .38); }
   .chip.ro { background: var(--d-surface); }
   .su:active { background: var(--d-pressed); }
-  ${iconOnCss(":is(.act .ico, .btn.on, .chip.on, .seg button.house_button_25)")}
+  ${iconOnCss(":is(.act .ico, .btn.on, .chip.on, .seg button.on)")}
   /* telefonon a gombsor gombjai kisebb párnázással megszűnt, a párnázás marad – a többi gombsor látványa ne változzon) */
   @media (max-width: 640px) { .ctl .btn { padding: 0 4px; } }
   /* popup mód – az eszközablak (house-view/device-popup.js) első kártyája: a csempe saját háttere, kerete, párnázása nélkül (az ablak üvege a felület, a csempe fejléce az ablak fejléce), a fejléc végén a bezáró X (a felugró ablakok.x gombjának kinézetével). A sub módú kártyák (az ablak további kártyái, pl. a kellékek) blokkok maradnak, mint az oldalon */
@@ -296,7 +296,7 @@ export class HouseDeviceCard extends HouseCard {
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="box"></div>`;
       this._bind();
       // átméretezéskor (elforgatás, rács-váltás, első megjelenés) újramérjük, mely felirat nem fér ki (futószöveg)
-      new ResizeObserver(() => this._fitMq()).observe(this.shadowRoot.querySelector(".box"));
+      this.observeResize("box", this.shadowRoot.querySelector(".box"), () => this._fitMq());
     }
   }
 
@@ -331,7 +331,7 @@ export class HouseDeviceCard extends HouseCard {
     clearTimeout(p?.t); clearTimeout(this._tempPendingTimer);
     this._tempPending = { e, v, until: Date.now() + 5000, t: setTimeout(() => {
       if (v === this._hass?.states[e]?.attributes?.temperature) return;
-      this._call("climate.house_climate_4", { entity_id: e, temperature: v }); // hibánál a csempe megrázkódik (_call)
+      this._call("climate.set_temperature", { entity_id: e, temperature: v }); // hibánál a csempe megrázkódik (_call)
     }, 600) };
     this._tempPendingTimer = setTimeout(() => { this._tempPending = null; this._html = null; this._render(); }, 5100);
     this._html = null; this._render();
@@ -402,7 +402,7 @@ export class HouseDeviceCard extends HouseCard {
 
   _bind() {
     const r = this.shadowRoot;
-    fx.bindTapFx(r, ".btn, .chip:not(.ro), .seg button, .rng > button, button.house_button_30"); // a bezáró (.dx) mozgása a közös keretből
+    fx.bindTapFx(r, ".btn, .chip:not(.ro), .seg button, .rng > button, button.sel"); // a bezáró (.dx) mozgása a közös keretből
     r.addEventListener("click", (ev) => {
       if (ev.target.closest(".db")) { this.dispatchEvent(new CustomEvent("house-device-back", { bubbles: true, composed: true })); return; } // vissza a szobaablakhoz
       if (ev.target.closest(".dx")) { this.dispatchEvent(new CustomEvent("house-device-close", { bubbles: true, composed: true })); return; } // popup mód
@@ -467,14 +467,14 @@ const FX_NUM = ".hero, .set, .st b, .chip.ro b";
 const fxBlocks = (box) => [...(box.querySelector(".t")?.children || [])].map((x) => x.className.split(" ")[0]);
 const fxKey = (b) => `${b.dataset.s}|${b.dataset.e}|${b.dataset.d || ""}`;
 function fxSnap(box) {
-  return { on: new Set([...box.querySelectorAll("button.house_button_25")].map(fxKey)), act: !!box.querySelector(".t.act"), segs: [...box.querySelectorAll(".seg")].map((g) => +g.dataset.i),
+  return { on: new Set([...box.querySelectorAll("button.on")].map(fxKey)), act: !!box.querySelector(".t.act"), segs: [...box.querySelectorAll(".seg")].map((g) => +g.dataset.i),
     nums: [...box.querySelectorAll(FX_NUM)].map((n) => parseFloat(n.textContent.replace(",", "."))), blocks: fxBlocks(box) };
 }
 // állapotváltás: a választó lencséje átúszik, az újonnan aktív gomb felpattan, a csempe be- / kikapcsol, a megváltozott szám begördül
 function fxChange(box, was) {
   if (!was) return;
   box.querySelectorAll(".seg").forEach((g, k) => { const to = +g.dataset.i, from = was.segs[k]; if (from != null && to >= 0 && to !== from) fx.lens(g, from, to); });
-  for (const b of box.querySelectorAll("button.house_button_25")) if (!b.closest(".seg") && !was.on.has(fxKey(b))) { fx.pop(b); fx.spinIn(b.querySelector("ha-icon")); }
+  for (const b of box.querySelectorAll("button.on")) if (!b.closest(".seg") && !was.on.has(fxKey(b))) { fx.pop(b); fx.spinIn(b.querySelector("ha-icon")); }
   const t = box.querySelector(".t"), ico = box.querySelector(".ico");
   if (t && ico && t.classList.contains("act") !== was.act) { if (was.act) fx.tileOff(ico.firstElementChild); else fx.tileOn(t, ico, ico.firstElementChild); }
   // új blokk a csempén (pl. a mosógép induláskor megjelenő sávja): beúszik, a gombjai sorban
@@ -597,10 +597,10 @@ const KINDS = {
       const num = (e, d = 0) => HU_NUM(parseFloat(h.states[e]?.state), d);
       return `<div class="${cls("t", on && "act", UN(s) && "un")}" style="--a:var(--c-hum)">` +
         head("mdi:air-purifier", c.name || "Légtisztító", UN(s) ? "Nem elérhető" : on ? `<i>Működik</i> · ${escapeHtml(PURIFIER_HU[s.attributes.preset_mode] || s.attributes.preset_mode || "")}` : "Kikapcsolva",
-          btn(on ? "fan.house_fan_3" : "fan.house_fan_4", c.entity, "mdi:power", "", { rnd: true, on, title: on ? "Kikapcsolás" : "Bekapcsolás" }), c.entity) +
+          btn(on ? "fan.turn_off" : "fan.turn_on", c.entity, "mdi:power", "", { rnd: true, on, title: on ? "Kikapcsolás" : "Bekapcsolás" }), c.entity) +
         `<div class="air" data-mi="${escapeHtml(c.pm25)}"><div class="hero">${num(c.pm25)}<u>µg/m³ PM2.5</u></div><span class="q" style="--qc:${qc}">${q}</span></div>` +
         stat3([["PM10", num(c.pm10), "µg/m³"], ["Hőmérséklet", num(c.temp, 1), "°C"], ["Pára", num(c.hum), "%"]]) +
-        (modes.length ? seg("fan.house_fan_2", c.entity, "preset_mode", modes, on ? s.attributes.preset_mode : null) : "") +
+        (modes.length ? seg("fan.set_preset_mode", c.entity, "preset_mode", modes, on ? s.attributes.preset_mode : null) : "") +
         chipsRow(c, h) + `</div>`;
     },
   },
@@ -616,7 +616,7 @@ const KINDS = {
       const run = on && (!a.hvac_action || !["idle", "off"].includes(a.hvac_action));
       // a +/− koppintások összeadódnak (_tempStep): a kijelzett cél azonnal lép, a hívás a sorozat végén egyszer megy ki, a klíma határai között
       const pd = this._tempPending, tt = pd && pd.e === c.entity && Date.now() < pd.until ? pd.v : t;
-      const tbtn = (d, icon) => `<button class="btn" data-s="climate.house_climate_4" data-e="${escapeHtml(c.entity)}" data-tstep="${d}"` +
+      const tbtn = (d, icon) => `<button class="btn" data-s="climate.set_temperature" data-e="${escapeHtml(c.entity)}" data-tstep="${d}"` +
         `${t == null || (d < 0 ? tt <= (a.min_temp ?? 16) : tt >= (a.max_temp ?? 30)) ? " disabled" : ""}>${ic(icon)}</button>`;
       const modes = HVAC_ORDER.filter((x) => (a.hvac_modes || []).includes(x)).map((x) => [x, "", HVAC[x][1], HVAC[x][2]]);
       const fan = (a.fan_modes || []).map((v) => [v, FAN_HU[v] || fmtAttr(h, s, "fan_mode", v)]);
@@ -626,9 +626,9 @@ const KINDS = {
           cur != null || out != null ? `<div class="hero dim two">${cur != null ? `${HU_NUM(cur, cur % 1 ? 1 : 0)}<u>° bent</u>` : ""}${out != null ? `<small>kint ${HU_NUM(out)}°</small>` : ""}</div>` : "", c.entity) +
         // tc: a −/+ egy kapszulában, középen a célérték (felirat nélkül), mint a szobaablakban és a Fűtés-csempén; cél nélkül „–” fok nélkül (na)
         `<div class="ctl tc">${tbtn(-step, "mdi:minus")}<div class="set${tt == null ? " na" : ""}"><b>${tt != null ? HU_NUM(tt, 1) : "–"}</b><u>°C</u></div>${tbtn(step, "mdi:plus")}</div>` +
-        (modes.length ? seg("climate.house_climate_2", c.entity, "hvac_mode", modes, mode) : "") +
-        (fan.length || swing.length ? `<div class="row2">${fan.length ? select("climate.house_climate", c.entity, "fan_mode", fan, a.fan_mode, "", "mdi:fan") : ""}` +
-          `${swing.length ? select("climate.house_climate_3", c.entity, "swing_mode", swing, a.swing_mode, "", "mdi:arrow-oscillating") : ""}</div>` : "") +
+        (modes.length ? seg("climate.set_hvac_mode", c.entity, "hvac_mode", modes, mode) : "") +
+        (fan.length || swing.length ? `<div class="row2">${fan.length ? select("climate.set_fan_mode", c.entity, "fan_mode", fan, a.fan_mode, "", "mdi:fan") : ""}` +
+          `${swing.length ? select("climate.set_swing_mode", c.entity, "swing_mode", swing, a.swing_mode, "", "mdi:arrow-oscillating") : ""}</div>` : "") +
         chipsRow(c, h) + `</div>`;
     },
   },
@@ -642,15 +642,15 @@ const KINDS = {
       const title = live && a.media_title ? `${escapeHtml(a.media_title)}${a.media_artist ? ` · ${escapeHtml(a.media_artist)}` : ""}` : "";
       const sub = un ? "Nem elérhető · kikapcsolva" : `${play ? `<i>${PLAYER_HU[st]}</i>` : PLAYER_HU[st] || escapeHtml(st)}${title ? ` · ${title}` : ""}`;
       const off = st === "off" || st === "standby";
-      const power = !un && f & (128 | 256) ? btn(off ? "media_player.house_media_5" : "media_player.house_media_4", c.entity, "mdi:power", "", { rnd: true, on: !off, title: off ? "Bekapcsolás" : "Kikapcsolás" }) : "";
+      const power = !un && f & (128 | 256) ? btn(off ? "media_player.turn_on" : "media_player.turn_off", c.entity, "mdi:power", "", { rnd: true, on: !off, title: off ? "Bekapcsolás" : "Kikapcsolás" }) : "";
       // nem elérhető hangszórónál a vezérlők letiltva látszanak (a csempe nem ugrál, a panel arányos marad)
       const vol = Math.round((a.volume_level ?? 0) * 100);
-      const body = `<div class="ctl">${btn("media_player.house_media_3", c.entity, "mdi:skip-previous", "", { dis: !(f & 16) || !live })}` +
-        `${btn("media_player.house_media_2", c.entity, play ? "mdi:pause" : "mdi:play", "", { on: play, dis: un || !(f & (1 | 16384)) })}` +
-        `${btn("media_player.house_media", c.entity, "mdi:skip-next", "", { dis: !(f & 32) || !live })}</div>` +
-        (f & 4 || un ? `<div class="rng">${f & 8 ? `<button class="${a.is_volume_muted ? "on" : ""}" data-s="media_player.house_media_6" data-e="${escapeHtml(c.entity)}" data-d='${JSON.stringify({ is_volume_muted: !a.is_volume_muted })}' title="Némítás">` +
+      const body = `<div class="ctl">${btn("media_player.media_previous_track", c.entity, "mdi:skip-previous", "", { dis: !(f & 16) || !live })}` +
+        `${btn("media_player.media_play_pause", c.entity, play ? "mdi:pause" : "mdi:play", "", { on: play, dis: un || !(f & (1 | 16384)) })}` +
+        `${btn("media_player.media_next_track", c.entity, "mdi:skip-next", "", { dis: !(f & 32) || !live })}</div>` +
+        (f & 4 || un ? `<div class="rng">${f & 8 ? `<button class="${a.is_volume_muted ? "on" : ""}" data-s="media_player.volume_mute" data-e="${escapeHtml(c.entity)}" data-d='${JSON.stringify({ is_volume_muted: !a.is_volume_muted })}' title="Némítás">` +
           `${ic(a.is_volume_muted ? "mdi:volume-off" : vol > 50 ? "mdi:volume-high" : "mdi:volume-medium")}</button>` : `<span>${ic("mdi:volume-high")}</span>`}` +
-          `<input type="range" min="0" max="100" step="1" value="${vol}" data-s="media_player.house_media_7" data-e="${escapeHtml(c.entity)}" data-k="volume_level" data-div="100" aria-label="Hangerő"${un ? " disabled" : ""}><em>${un ? "–" : `${vol}%`}</em></div>` : "") +
+          `<input type="range" min="0" max="100" step="1" value="${vol}" data-s="media_player.volume_set" data-e="${escapeHtml(c.entity)}" data-k="volume_level" data-div="100" aria-label="Hangerő"${un ? " disabled" : ""}><em>${un ? "–" : `${vol}%`}</em></div>` : "") +
         chipsRow(c, h);
       return `<div class="${cls("t", live && "act", play && "run", un && "un")}" style="--a:var(--c-device)">` +
         head(c.icon || "mdi:speaker", c.name, sub, power, c.entity, live && a.entity_picture ? a.entity_picture : "") + body + `</div>`;
@@ -685,8 +685,8 @@ const KINDS = {
         head(c.icon || "mdi:tablet-dashboard", c.name, sub, "", c.screen || rs[0]) +
         `<div class="ctl">` +
         (c.screen ? `<button class="btn${on ? " on" : ""}" data-s="homeassistant.toggle" data-e="${escapeHtml(c.screen)}"${un ? " disabled" : ""}>${ic(on ? "mdi:monitor" : "mdi:monitor-off")}<span>Kijelző</span></button>` : "") +
-        (scr.length ? `<button class="btn${on ? " on" : ""}" data-s="switch.house_switch_20" data-e="${escapeHtml(scr[0])}" data-d='${escapeHtml(JSON.stringify({ entity_id: scr }))}' title="Minden kijelző bekapcsolása"${scrLive.length ? "" : " disabled"}>${ic(on ? "mdi:monitor" : "mdi:monitor-multiple")}<span>Kijelzők be</span></button>` : "") +
-        `<button class="btn" data-s="button.house_button_29" data-e="${escapeHtml(rs[0] || "")}" data-d='${escapeHtml(JSON.stringify({ entity_id: rs.length > 1 ? rs : rs[0] }))}' data-cf=1${live ? "" : " disabled"}>${ic("mdi:restart")}<span>Újraindítás</span></button>` +
+        (scr.length ? `<button class="btn${on ? " on" : ""}" data-s="switch.turn_on" data-e="${escapeHtml(scr[0])}" data-d='${escapeHtml(JSON.stringify({ entity_id: scr }))}' title="Minden kijelző bekapcsolása"${scrLive.length ? "" : " disabled"}>${ic(on ? "mdi:monitor" : "mdi:monitor-multiple")}<span>Kijelzők be</span></button>` : "") +
+        `<button class="btn" data-s="button.press" data-e="${escapeHtml(rs[0] || "")}" data-d='${escapeHtml(JSON.stringify({ entity_id: rs.length > 1 ? rs : rs[0] }))}' data-cf=1${live ? "" : " disabled"}>${ic("mdi:restart")}<span>Újraindítás</span></button>` +
         `</div></div>`;
     },
   },

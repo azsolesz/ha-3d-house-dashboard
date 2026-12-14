@@ -1,5 +1,5 @@
 import { HouseCard } from "../common/core/card.js";
-import { ROOMS } from "../common/data.js";
+import { ROOMS, escapeHtml } from "../common/data.js";
 import { defineElement, handleAction, callService } from "../common/ha-compat.js";
 import { iconSvg, ICON_CSS } from "../common/icons.js";
 import { adoptSharedStyles, DESIGN_TOKENS_CSS } from "../common/design.js";
@@ -119,7 +119,7 @@ export class HouseThermostatTile extends HouseCard {
     const r = this._r, ent = this._hass.states[r.climate], c = ent && ent.state !== "unavailable" && ent.state !== "unknown" ? this._climateState(r) : null;
     const t = this.shadowRoot.querySelector(".t");
     if (!c) {
-      if (this._struct !== "na") { t.innerHTML = `<div class="hd"><div class="nm"><b>${this._config.name || r.name}</b><small>A termosztát nem érhető el</small></div></div>`; this._struct = "na"; this._key = null; }
+      if (this._struct !== "na") { t.innerHTML = `<div class="hd"><div class="nm"><b>${escapeHtml(this._config.name || r.name)}</b><small>A termosztát nem érhető el</small></div></div>`; this._struct = "na"; this._key = null; }
       return;
     }
     const set = this._pending && Date.now() - this._pending.at < 4000 ? this._pending.v : c.set;
@@ -135,7 +135,7 @@ export class HouseThermostatTile extends HouseCard {
     const step = st !== "off" && set != null, minDis = c.min != null && set <= c.min, maxDis = c.max != null && set >= c.max;
     const hdStyle = `--rgb:var(${cool ? "--d-cool" : "--d-heat"})`;
     const hd = `<span class="ico ${cool ? "cool" : ""} ${st}${c.night ? " night" : ""}">${iconSvg(icon, st === "active")}</span>
-      <div class="nm"><b>${this._config.name || r.name}</b><small>${word}</small></div>
+      <div class="nm"><b>${escapeHtml(this._config.name || r.name)}</b><small>${word}</small></div>
       <div class="val"><div class="tmp"><span class="i">${i}</span><span class="d">${d ? `,${d}` : ""}°</span></div>${c.hum != null ? `<div class="hum">${iconSvg("waterdrop", true)}${c.hum}%</div>` : ""}</div>`;
     // részleges frissítés – a szerkezet (van-e −/+ sáv, megjegyzés) változásakor íródik újra az egész, különben csak a változott rész: a fejléc, a
     // görbe, a megjegyzés szövege, a cél értéke és a gombok tiltása. Így a −/+ (és a csempe) koppintás-hulláma nem tűnik el a léptetéskor.

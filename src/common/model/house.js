@@ -86,7 +86,7 @@ export const FLOORS = {
       displayLayer(E.tvLivingOn),
       displayLayer(E.tvHallOn),
       displayLayer("binary_sensor.nappali_state"),
-      { ...displayLayer("switch.house_switch_21"), file: "switch.haloszoba_switch" },
+      { ...displayLayer("switch.house_switch_20"), file: "switch.haloszoba_switch" },
       { ...displayLayer("switch.gyerekszoba_switch_3"), file: "switch.gyerekszoba_switch" },
       ...[
         "switch.nappali_mennyezet_light",
@@ -203,10 +203,11 @@ export const AIRFLOW_UNITS = {
   emelet: [{ grp: "emelet", climate: E.acUpstairs, a: [50, 50], b: [50, 50] }], // emeleti kamera (kamerak.json)
 };
 
-// szobák a képen: hely (% a kép bal felső sarkától) = a szoba alaprajzi súlypontja belmagasságon (falak teteje), a kamerak.json kamerájával vetítve;
-// eszközök. sorrend a felugró kártyán: redőny, villany, fűtés/hűtés, egyéb. temp / hum: hőmérő és páratartalom-érzékelő a címkéhez. rad / grp: fűtés-hűtés
-// a központi agyból (lásd HVAC_GRP és roomHvac: a termosztátos szobáknál a sensor.room_demand_<id> dönt). fixed: fix (mindig menő) fűtés – nincs
-// fűtés-állítás. motion: mozgás/jelenlét -> az ikon pulzál.
+// szobák a képen: hely (% a kép bal felső sarkától) = a szoba alaprajzi súlypontja belmagasságon (falak teteje),
+// a kamerak.json kamerájával vetítve; eszközök.
+// sorrend a felugró kártyán: redőny, villany, fűtés/hűtés, egyéb.
+// temp / hum: hőmérő és páratartalom-érzékelő a címkéhez. rad / grp: fűtés-hűtés a központi agyból (lásd HVAC_GRP és roomHvac: a
+// termosztátos szobáknál a sensor.szoba_igeny_<id> dönt). fixed: fix (mindig menő) fűtés – nincs fűtés-állítás. motion: mozgás/jelenlét -> az ikon pulzál.
 export const lightEntry = (e, name) => ({ e, name });
 export const ROOMS = {
   foldszint: [
@@ -231,10 +232,10 @@ export const ROOMS = {
       lights: [lightEntry("switch.eloszoba_mennyezet_light", "Mennyezet"), lightEntry("switch.eloszoba_bejarat_light", "Bejárat")] },
     { id: "folyoso", name: "Folyosó", icon: "mdi:walk", grp: "foldszint", x: 15, y: 35,
       lights: [lightEntry("switch.folyoso_mennyezet_light", "Mennyezet"), lightEntry("switch.folyoso_lepcso_light", "Lépcső")] },
-    { id: "furdo", name: "Fürdő", icon: "mdi:shower", alarms: [{ e: "binary_sensor.furdo_leak", k: "leak" }], rad: E.diningRadiatorHeating, x: 29, y: 35, fixed: true,
+    { id: "furdo", name: "Fürdő", icon: "mdi:shower", alarms: [{ e: "binary_sensor.water_leak_bath", k: "leak" }], rad: E.diningRadiatorHeating, x: 29, y: 35, fixed: true,
       lights: [lightEntry("switch.furdo_mennyezet_light", "Mennyezet")] },
     { id: "wc", name: "WC", icon: "mdi:toilet", x: 43, y: 35, lights: [lightEntry("switch.wc_mennyezet_light", "Mennyezet")] },
-    { id: "mosokonyha", name: "Mosókonyha", icon: "mdi:washing-machine", alarms: [{ e: "binary_sensor.mosokonyha_leak", k: "leak" }], x: 57, y: 35,
+    { id: "mosokonyha", name: "Mosókonyha", icon: "mdi:washing-machine", alarms: [{ e: "binary_sensor.water_leak_laundry", k: "leak" }], x: 57, y: 35,
       lights: [lightEntry("switch.mosokonyha_mennyezet_light", "Mennyezet")],
       // a gépek a „megy” szenzorral (templates/mosas_szaritas.yaml), nem a konnektorral: a koppintás a részleteket nyitja, program közben nem áramtalanít
       extras: [{ e: "binary_sensor.mosokonyha_switch_running", name: "Mosógép", icon: "mdi:washing-machine", more: true }, { e: "binary_sensor.mosokonyha_switch_2_running", name: "Szárítógép", icon: "mdi:tumble-dryer", more: true }] },
@@ -267,17 +268,19 @@ export const ROOMS = {
     { id: "tarolo", name: "Tároló", icon: "mdi:package-variant", x: 71, y: 50,
       lights: [lightEntry("switch.tarolo_mennyezet_light", "Mennyezet")] },
   ],
-  // külső nézet: ablakonként a redőny (az ikon az ablak alatt, hogy a redőny mozgása látsszon), a bejárati és az udvari lámpa a saját helyén. Az
-  // id-k "k_" előtaggal, hogy ne ütközzenek a szintek szobáival. at = a jelölő helye a ház-JSON-ban (x, magasság, z; az ablak alatt 0,3–0,55
-  // m-rel, a külső falsík előtt), n = a homlokzat kifelé mutató normálja (x, z); az ats több lehetséges hely (az udvari lámpák), a kártya a
-  // kamera felé leginkább nézőt választja. Szögenként ezekből vetít (haz-orbit.js); x, y az egyetlen külső kép helye (amíg nincs forgatási
-  // csomag). hero: csak a forgatási csomaggal látszik; fmin: a látszás küszöbe (alap 0,2) – a bejárat és a vendégszoba 1 erkélyajtaja beugróban
-  // van (északra és keletre nyitott): normáljuk ÉK-i, és csak kb. ±65°-on belül látszanak; a sarokkamera tágabban (−0,3)
+  // külső nézet: ablakonként a redőny (az ikon az ablak alatt, hogy a redőny mozgása látsszon), a bejárati és az udvari lámpa a saját helyén.
+  // Az id-k "k_" előtaggal, hogy ne ütközzenek a szintek szobáival belowWindow: a redőny ikonja a modell ablaknyílásából számolva
+  // (house-view/markers.js windowMarkerPoint): minden ablaknál pontosan a közepe alatt, ugyanakkora távolságra – így az egy homlokzaton lévő
+  // ikonok egy magasságban vannak (forgatás): at = a jelölő helye a ház-JSON-ban (x, magasság, z; az ablak alatt 0,3–0,55 m-rel, a külső falsík
+  // előtt), n = a homlokzat kifelé mutató normálja (x, z); az ats több lehetséges hely (az udvari lámpák), a kártya a kamera felé leginkább
+  // nézőt választja. Szögenként ezekből vetít (haz-orbit.js); x, y a régi, egyetlen külső kép helye (amíg nincs forgatási csomag). hero: csak a
+  // forgatási csomaggal látszik (a régi képen nem volt rajta); fmin: a látszás küszöbe (alap 0,2) – a bejárat és a vendégszoba 1 erkélyajtaja
+  // beugróban van (északra és keletre nyitott): normáljuk ÉK-i, és csak kb. ±65°-on belül látszanak; a sarokkamera tágabban (−0,3)
   kulso: [
-    ...[["nappali", "Nappali", 50, 50, [0, 1, 0], [0, -1]], ["gyerekszoba", "Gyerekszoba", 50, 50, [0, 1, 0], [1, 0]],
-      ["haloszoba", "Hálószoba", 50, 50, [0, 1, 0], [1, 0]], ["vendegszoba_1", "Vendégszoba 1", 50, 50, [0, 1, 0], [0.71, -0.71], 0.4],
-      ["dolgozoszoba", "Dolgozószoba", 50, 50, [0, 1, 0], [0, -1]], ["vendegszoba_2", "Vendégszoba 2", 50, 50, [0, 1, 0], [0, 1]]]
-      .map(([r, n, x, y, at, nn, fmin]) => ({ id: `k_${r}`, name: `${n} ablak`, icon: "mdi:window-shutter", cover: `cover.${r}_shutter`, x, y, at, n: nn,
+    ...[["nappali", "Nappali", 71.3, 72.5, [0, -1]], ["gyerekszoba", "Gyerekszoba", 28.3, 76.5, [1, 0]],
+      ["haloszoba", "Hálószoba", 20.3, 71.5, [1, 0]], ["vendegszoba_1", "Vendégszoba 1", 54.2, 46, [0.71, -0.71], 0.4],
+      ["dolgozoszoba", "Dolgozószoba", 71.1, 46.5, [0, -1]], ["vendegszoba_2", "Vendégszoba 2", null, null, [0, 1]]]
+      .map(([r, n, x, y, nn, fmin]) => ({ id: `k_${r}`, name: `${n} ablak`, icon: "mdi:window-shutter", cover: `cover.${r}_shutter`, x, y, belowWindow: true, n: nn,
         ...(fmin != null ? { fmin } : {}), ...(x == null ? { hero: true } : {}) })),
     { id: "k_bejarat", name: "Bejárat", icon: "mdi:outdoor-lamp", x: 85, y: 50, at: [0, 1, 0], n: [0.71, -0.71], fmin: 0.4, lights: [lightEntry("switch.kint_elso_bejarat_light", "Bejárat")] },
     // az udvari Zigbee-hőmérő (SONOFF SNZB-02WD) hőfoka és páratartalma a címkén; nomap: kültér, nem hőtérkép
@@ -304,7 +307,7 @@ export const CAMS = {
     { id: "elso", name: "Első kamera", camera: E.cameraFront, hq: "camera.house_camera", ptz: "cam_1", light: "light.house_light_2", siren: "siren.house_siren", frigate: "cam_1",
       preset: "select.cam_1_ptz_preset", home: "1", x: 43, y: 65 },
     { id: "hatso", name: "Hátsó kamera", camera: E.cameraBack, hq: "camera.house_camera_2", ptz: "cam_2", light: "light.house_light_3", siren: "siren.house_siren_2", frigate: "cam_2",
-      preset: "select.unit_12_ptz_preset", home: "0", x: 57, y: 65 },
+      preset: "select.unit_11_ptz_preset", home: "0", x: 57, y: 65 },
     // kaputelefon: nincs PTZ, csak HD | 4K
     { id: "cam_3", name: "Kaputelefon", camera: E.cameraDoorbell, hq: "camera.house_camera_3", siren: "siren.house_siren_3", frigate: "cam_3", x: 71, y: 65 },
   ],
@@ -319,8 +322,8 @@ CAMS.kulso = CAMS.foldszint.map((c) => ({ ...c, ...{ elso: { x: 85, y: 65, at: [
 // a „Kuka – Nyugtázások visszaállítása” automatizmus kapcsolja ki); kind / rgb / lid: a kuka rajza (a szemét fajtája, a korong fénye, a fedél színe –
 // a kommunális barna fényű, szürke fedelű, a szelektív sárga)
 export const TRASH_BINS = [
-  { sensor: "sensor.house_sensor_17", ack: "input_boolean.house_flag_6", name: "Szelektív", kind: "recyclables", rgb: "255,210,63", lid: "#ffd23f" },
-  { sensor: "sensor.house_sensor_6", ack: "input_boolean.house_flag_2", name: "Kommunális", kind: "ordures", rgb: "205,142,88", lid: "#93a0b3" },
+  { sensor: "sensor.trash_selective", ack: "input_boolean.trash_selective_ack", name: "Szelektív", kind: "recyclables", rgb: "255,210,63", lid: "#ffd23f" },
+  { sensor: "sensor.trash_communal", ack: "input_boolean.trash_communal_ack", name: "Kommunális", kind: "ordures", rgb: "205,142,88", lid: "#93a0b3" },
 ];
 // a kuka helye a 3D-s házban [x, y, z]: a bejárati lépcső alja előtt. A pont a korong közepe: a talaj fölött
 export const TRASH_AT = [0, 0, 0];

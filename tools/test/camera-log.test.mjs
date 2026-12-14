@@ -19,7 +19,7 @@ function makeHost({ config = {}, events = [], reviewed = [], unreviewed = [], st
     states,
     callWS: async (m) => {
       calls.ws.push(m);
-      if (m.type === "frigate/events/get") return JSON.stringify(events); // az integráció nyers JSON-szöveget ad
+      if (m.type === "frigate/events/get") return JSON.stringify([...events].sort((x, y) => y.start_time - x.start_time).filter((e) => e.start_time >= m.after && e.start_time < m.before && (!m.labels || m.labels.includes(e.label))).slice(0, m.limit)); // az integráció nyers JSON-szöveget ad
       if (m.type === "frigate/reviews/get") return m.reviewed ? reviewed : unreviewed;
       return {};
     },
@@ -62,7 +62,7 @@ describe("CameraLog.fetch + unseenCount", () => {
     const { host } = makeHost({ events: [ev("a", 120), ev("b", 60, { label: "car" })], reviewed: [{ id: "r1", data: { detections: ["b"] } }] });
     const log = new CameraLog(host);
     await log.fetch("ejjel");
-    assert.deepEqual(log.unseenCount(cam), { n: 1, person: true });
+    assert.deepEqual(log.unseenCount(cam), { n: 1, person: true, alarm: false });
     assert.equal(log.isSeen("b"), true);
     assert.equal(log.isSeen("a"), false);
     restore();
@@ -78,7 +78,41 @@ describe("CameraLog.fetch + unseenCount", () => {
     const log = new CameraLog(host);
     log.refreshBadges(); await new Promise((r) => setTimeout(r, 0));
     log.refreshBadges(); await new Promise((r) => setTimeout(r, 0));
-    assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get").length, 1);
+    assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get" && !m.labels).length, 1);
+    assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get" && m.labels).length, 1); // a veszélyt jelző hangok
+    restore();
+  });
+  it("lapoz: minden esemény megjön, akkor is, ha több, mint egy lapnyi", async () => {
+    const events = Array.from({ length: 2300 }, (_, i) => ev(`e${i}`, 60 + i * 2));
+    const { host, calls } = makeHost({ events });
+    const log = new CameraLog(host);
+    await log.fetch("168");
+    assert.equal(log._L.data["168"].length, 2300);
+    assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get").length, 3);
+    restore();
+  });
+  it("frissítéskor csak az újakat kéri; a közben lezárult esemény és az új is bekerül", async () => {
+    const events = [ev("régi", 300), ev("nyitott", 60, { end_time: null }), ev("friss", 5)];
+    const { host, calls } = makeHost({ events });
+    const log = new CameraLog(host);
+    await log.fetch("24");
+    events[1].end_time = nowS - 10; events[1].data = { recognized_license_plate: "ABC123" }; events.push(ev("új", 1));
+    await log.fetch("24", true);
+    const last = calls.ws.filter((m) => m.type === "frigate/events/get").at(-1);
+    assert.equal(last.after, nowS - 3600); // a még tartó esemény kezdetétől
+    const d = log._L.data["24"];
+    assert.deepEqual(d.map((e) => e.id), ["régi", "nyitott", "friss", "új"]);
+    assert.equal(d[1].end_time, nowS - 10); assert.equal(d[1].plate, "ABC123");
+    restore();
+  });
+  it("jelvény: az ugatás és a saját autó nem számít, a veszélyt jelző hang nappalról is", async () => {
+    const events = [ev("u", 30, { label: "bark", zones: [] }), ev("s", 40, { label: "car", sub_label: "Saját autó" }), ev("f", 14 * 60, { label: "smoke_detector", zones: [] })];
+    const { host } = makeHost({ events });
+    const log = new CameraLog(host);
+    log.refreshBadges(); for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(log.unseenCount(cam), { n: 1, person: false, alarm: true });
+    log.markSeen(["f"]);
+    assert.deepEqual(log.unseenCount(cam), { n: 0, person: false, alarm: false });
     restore();
   });
 });
@@ -100,13 +134,13 @@ describe("CameraLog.markSeen", () => {
     restore();
   });
   it("a nem fogadott csengetések listája: ha minden eleme megnézett, nyugtáz", () => {
-    const states = { "sensor.house_sensor_10": { attributes: { lista: [{ id: "x1" }, { id: "x2" }] } } };
+    const states = { "sensor.missed_rings": { attributes: { lista: [{ id: "x1" }, { id: "x2" }] } } };
     const { host, calls } = makeHost({ states });
     const log = new CameraLog(host);
     log.markSeen(["x1"]);
     assert.equal(calls.svc.length, 0); // az x2 még nincs megnézve
     log.markSeen(["x2"]);
-    assert.deepEqual(calls.svc, [["input_button", "press", { entity_id: "input_button.house_input_button" }]]);
+    assert.deepEqual(calls.svc, [["input_button", "press", { entity_id: "input_button.missed_rings_ack" }]]);
     restore();
   });
 });

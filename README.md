@@ -30,7 +30,9 @@ képernyővédő, visszavonható műveletek.
 **Saját kártyák** (más dashboardon is használhatók): `house-weather-card`, `house-forecast-card`, `house-calendar-card`, `house-month-card`,
 `house-clock-card`, `house-person-card`, `house-person-detail-card` (testsúly, testösszetétel), `house-shopping-card`, `house-covers-card`,
 `house-device-card`, `house-thermostat-tile`, `house-heating-flow-card` (fűtési folyamatábra), `house-doorbell-card`, `house-zigbee-card`,
-`house-guest-wifi-card`, `house-settings-card`, `house-section-card`.
+`house-guest-wifi-card`, `house-settings-card`, `house-section-card`, `house-energy-card` (fogyasztás és költség nap / hét / hónap / év bontásban),
+`house-bills-card` (befizetendő számlák), `house-reminders-card` (emlékeztetők és időzítők), `house-notifications-card` (értesítések),
+`house-day-card` (a nap összesítője: „Mi történt?”), `house-maintenance-card` (mentés és frissítések).
 
 **Szobapanel** (`house-room-panel`): egy szobai tablet egyetlen kártyája – lámpák, redőny, klíma, porszívó, időjárás, a szoba hangulata.
 
@@ -43,7 +45,11 @@ képernyővédő, visszavonható műveletek.
 - Node.js 20+ a fordításhoz (a saját gépeden vagy a HA-n).
 - Amit a kód használ, ha van (ami hiányzik, az a funkció egyszerűen nem jelenik meg):
   Frigate + go2rtc (kamerák, napló), Alarmo (riasztó), browser_mod (a tablet frissítése, tartalék felugró ablak), kiosk-mode (fejléc nélkül),
-  a „Több” oldalakon mushroom, auto-entities, card-mod, Music Assistant kártya.
+  a „Több” oldalakon mushroom, auto-entities, card-mod, Music Assistant kártya; a Számlák ablakhoz a Rezsikövető (`hu_rezsi`), az emlékeztetőkhöz egy
+  `todo` lista. A kártyák beállítása a fájljuk fejlécében olvasható (`src/cards/*.js`).
+- Ha PIN-kódot használsz (`"pin": true` egy oldalon, illetve a riasztó), két szkript kell a HA-ban, válaszadással (`response_variable`), hogy a kód
+  ne jusson le a böngészőbe: `script.dashboard_settings_pin_check` – kap: `code`, válasza: `{ ok: true | false, len: a kód hossza }` (kód nélkül hívva
+  csak a hossz számít); `script.dashboard_alarm_pin_length` – válasza: `{ len: a riasztókód hossza }`. Ha nincs meg a második, az `alarm_pin_len` beállítás számít.
 
 ## Felépítés
 
@@ -85,7 +91,8 @@ npm run build            # → dist/  (vagy: node build.mjs <kimeneti mappa>)
    - `/local/house/house-loader.js?v=1` – JavaScript (a főoldal; a `house-dashboard.js`-t magától tölti)
    - `/local/house/house-sky.js?v=1` – JavaScript-modul (ha kell az égbolt)
    - `/local/house/house-room-panel.js?v=1` – JavaScript (ha van szobapanel)
-   Új fordítás után a `?v=` számot emeld, különben a böngésző a régit tartja meg.
+   Új fordítás után a `?v=` számot emeld, különben a böngésző a régit tartja meg. A kártyák és a betöltő egy mappában legyen: ha valamelyik csomag
+   letöltése hálózati hiba miatt elakad, a betöltő magától újrapróbálja (a kártyacsomagot is).
 4. Új irányítópult, „panel” nézet, egy kártya: `type: custom:house-dashboard` – a teljes beállítás mintája az
    `examples/dashboard-main/base.json` (a `card.model_path` a modellcsomagod útvonala).
 

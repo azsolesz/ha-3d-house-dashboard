@@ -1,8 +1,13 @@
 // Kameranapló (house-3d-view): a Frigate eseményei időablakonként, a megnézettség (Frigate review), a napló ablaka (idővonal a kép helyén, eseménylista, klip) és a kamerapötty jelvénye. Önálló
 // rész: a saját állapotát (letöltött napló, megnézettség, kívülről kért esemény) csak ő látja; a házképpel a host felületen át beszél (house-view.js _camLog: a közös alap és a felugró ablakok
 // kezelője – kits.js). Nyilvános: config, fetch, refreshBadges, isSeen, markSeen, unseenCount, render, setPending.
-import { logRange, CAMS, logStreet, logGroups, LOG_RATIO, ymd, logShift, nightEnd, logKey, logPlaces, logName, hhmm, LOG_PRESETS, LOG_LABELS, logLabel, LOG_DUR, mmdd, logDay } from "../common/data.js";
+import { logRange, CAMS, logStreet, logGroups, LOG_RATIO, ymd, logShift, nightEnd, logKey, logPlaces, logName, hhmm, LOG_PRESETS, LOG_LABELS, logLabel, LOG_DUR, LOG_QUIET, LOG_RARE, LOG_ALARM_SOUNDS, logKind, logCarInfo, mmdd, logDay } from "../common/data.js";
 import { callWS } from "../common/ha-compat.js";
+
+const PAGE = 1000, MAX_PAGES = 20; // események kérésenként; a lapozás felső korlátja
+const OVERLAP = 900, OPEN_MAX = 6 * 3600; // mp: ennyivel korábbról indul a frissítő lekérés; ennél régebben kezdett, nyitva maradt eseményt nem frissít
+const ROWS = 300; // a lista ennyi sort mutat, a „Régebbiek” gomb ennyivel többet
+const frigateCameras = () => [...new Set(Object.values(CAMS).flat().map((c) => c.frigate).filter(Boolean))];
 
 /** @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit }} CameraLogHost */
 export class CameraLog {
@@ -21,8 +26,43 @@ export class CameraLog {
   // a kívülről kért esemény (a napló ablaka kiválasztja, ha megjött a lista; 15 mp után elejti)
   setPending(p) { this._pending = p || null; }
 
-  // a jelvények frissítése: az éjszakai időszak legfeljebb 5 percenként (a render-state hívja)
-  refreshBadges() { if (this.config() && Date.now() - (this._L.at.ejjel || 0) > 300000) this.fetch("ejjel", true); }
+  // a jelvények frissítése: az éjszakai időszak és a veszélyt jelző hangok legfeljebb 5 percenként (a render-state hívja)
+  refreshBadges() { if (this.config() && Date.now() - (this._L.at.ejjel || 0) > 300000) { this.fetch("ejjel", true); this._fetchAlarms(); } }
+
+  // események lekérése hiánytalanul: a Frigate a legújabbakat adja előre, legfeljebb PAGE darabot – ha ennyi jött, a régebbiek külön kérésben
+  // (egy forgalmas napon 600, egy héten 4000 esemény van). Csak a naplóhoz kellő mezők maradnak (az útvonalak a válasz háromnegyedét adják)
+  async _loadEvents(from, to, query = {}) {
+    const cfg = this.config(), hass = this._host.hass(), all = new Map();
+    for (let before = Math.ceil(to), i = 0; i < MAX_PAGES; i++) {
+      let r = await callWS(hass, { type: "frigate/events/get", instance_id: cfg.instance, cameras: frigateCameras(), ...query, after: Math.floor(from), before, limit: PAGE });
+      if (typeof r === "string") r = JSON.parse(r); // az integráció nyers JSON-szöveget ad vissza
+      const n0 = all.size;
+      for (const e of r || []) all.set(e.id, { id: e.id, camera: e.camera, label: e.label, sub_label: e.sub_label, plate: e.data?.recognized_license_plate, zones: e.zones, start_time: e.start_time, end_time: e.end_time });
+      if (!r || r.length < PAGE || all.size === n0) break;
+      before = Math.ceil(Math.min(...r.map((e) => e.start_time)));
+    }
+    return all;
+  }
+
+  // az elmúlt 24 óra veszélyt jelző hangjai (a jelvényhez, napszaktól függetlenül)
+  async _fetchAlarms() {
+    const L = this._L;
+    if (L.alarmBusy) return;
+    L.alarmBusy = true;
+    try {
+      const now = Date.now() / 1000;
+      const ev = await this._loadEvents(now - 86400, now, { labels: LOG_ALARM_SOUNDS });
+      L.alarms = [...ev.values()].filter((e) => LOG_ALARM_SOUNDS.includes(e.label)).sort((x, y) => x.start_time - y.start_time);
+      this._host.update();
+    } catch (e) { /* a napló maga jelzi a lekérés hibáját */ }
+    L.alarmBusy = false;
+  }
+
+  // a kamera meg nem nézett, 24 óránál frissebb veszélyt jelző hangjai
+  _unseenAlarms(c) {
+    const from = Date.now() / 1000 - 86400 + 60;
+    return (this._L.alarms || []).filter((e) => e.camera === c.frigate && e.start_time > from && !this.isSeen(e.id));
+  }
 
   // a három kamera eseményei egyszerre, időablakonként; legfeljebb percenként (force: a jelvények 5 percenként)
   async fetch(k, force) {
@@ -32,18 +72,23 @@ export class CameraLog {
     L.at[k] = Date.now();
     const [a, b] = logRange(k);
     try {
-      const cams = [...new Set(Object.values(CAMS).flat().map((c) => c.frigate).filter(Boolean))];
-      let r = await callWS(hass, { type: "frigate/events/get", instance_id: cfg.instance, cameras: cams,
-        after: Math.floor(a), before: Math.ceil(b), limit: b - a > 2 * 86400 ? 2000 : 500 });
-      if (typeof r === "string") r = JSON.parse(r); // az integráció nyers JSON-szöveget ad vissza
+      const cams = frigateCameras();
+      // első alkalommal a teljes időszak; utána csak az előző lekérés óta jöttek, a ráhagyással és a még tartó eseményekkel együtt (a végük, a
+      // rendszámuk utólag kerül beléjük) – a nyitott napló percenként frissül, egy hét teljes anyaga pedig több megabájt
+      const old = L.covered?.[k] && L.data[k] ? L.data[k] : null;
+      const openStarts = (old || []).filter((e) => e.end_time == null && e.start_time > b - OPEN_MAX).map((e) => e.start_time);
+      const from = old ? Math.max(a, Math.min(L.covered[k] - OVERLAP, ...openStarts)) : a;
+      const got = await this._loadEvents(from, b);
+      const evs = [...(old || []).filter((e) => e.start_time >= a && !got.has(e.id)), ...got.values()].sort((x, y) => x.start_time - y.start_time);
       // a Frigate review-elemei: melyik esemény melyik elemhez tartozik, és meg van-e nézve (a Frigate-ben tárolva, minden eszközön közös).
       // Frigate 0.18-ban a válasz has_been_reviewed mezője mindig hamis, a „reviewed” szűrő viszont pontos, ezért két lekérés kell.
       const rget = (reviewed) => callWS(hass, { type: "frigate/reviews/get", instance_id: cfg.instance, cameras: cams, reviewed,
-        after: Math.floor(a) - 600, before: Math.ceil(b), limit: 1000 }).then((x) => (typeof x === "string" ? JSON.parse(x) : x) || []).catch(() => []);
+        after: Math.floor(reviewed ? a : from) - 600, before: Math.ceil(b), limit: 20000 }).then((x) => (typeof x === "string" ? JSON.parse(x) : x) || []).catch(() => []);
       const [rs, rn] = await Promise.all([rget(true), rget(false)]);
       L.rev ||= {};
       for (const [list, seen] of [[rn, false], [rs, true]]) for (const it of list) for (const id of it.data?.detections || []) L.rev[id] = { rid: it.id, seen };
-      L.data[k] = (r || []).sort((x, y) => x.start_time - y.start_time);
+      L.data[k] = evs;
+      (L.covered ||= {})[k] = b;
       // legfeljebb 3 időszak marad meg (az éjszakai a jelvényekhez); a review-térkép a megtartott eseményekre szűkül. A megtartás a legutóbb kértek
       // sorrendjében történik (L.recent), és a nyitott naplóablak időszaka sosem esik ki. Különben az 5 perces jelvényfrissítés („ejjel”) az
       // Object.keys sorrendje miatt a nyitott „12 / 24 óra”, „7 nap” nézet adatát is eldobhatná, és az ablak „Betöltés…”-re váltana.
@@ -51,8 +96,8 @@ export class CameraLog {
       const open = /** @type {any} */ (this._host.popups.layer()?.querySelector(".pop.lgp:not(.out)"))?._range;
       const keep = new Set([...new Set(["ejjel", open, ...L.recent])].filter((x) => x && x in L.data).slice(0, 3));
       L.recent = L.recent.filter((x) => keep.has(x));
-      for (const x of Object.keys(L.data)) if (!keep.has(x)) { delete L.data[x]; delete L.at[x]; }
-      const ids = new Set([...keep].flatMap((x) => L.data[x].map((e) => e.id)));
+      for (const x of Object.keys(L.data)) if (!keep.has(x)) { delete L.data[x]; delete L.at[x]; delete L.covered[x]; }
+      const ids = new Set([...[...keep].flatMap((x) => L.data[x]), ...(L.alarms || [])].map((e) => e.id));
       for (const id of Object.keys(L.rev)) if (!ids.has(id)) delete L.rev[id];
       L.err = null;
     } catch (e) {
@@ -71,7 +116,7 @@ export class CameraLog {
   // megnézettnek jelöli az eseményeket: a Frigate review-elemét (minden eszközön közös), ha nincs ilyen, csak helyben
   markSeen(ids) {
     const L = this._L, cfg = this.config(), hass = this._host.hass();
-    L.seen ||= new Set(JSON.parse(localStorage.getItem("haz-render-card:logseen") || "[]"));
+    if (!L.seen) { try { L.seen = new Set(JSON.parse(localStorage.getItem("haz-render-card:logseen") || "[]")); } catch (e) { L.seen = new Set(); } } // sérült vagy tiltott tárhely: üresen indul
     const rids = new Set();
     for (const id of ids) {
       L.seen.add(id);
@@ -83,7 +128,7 @@ export class CameraLog {
     // ha egy nem fogadott csengetés felvételét megnézték (bármelyik eszközön, pl. a telefonos push-ról), és így a lista minden eleme megnézett, a
     // tablet értesítési központjából is eltűnik: a nyugtázó gomb (templates/ertesitesek.yaml) üríti a listát. Beállítás (house-view config, nem
     // kötelező): missed_ring: { sensor, ack }
-    const mr = this._host.config()?.missed_ring || { sensor: "sensor.house_sensor_10", ack: "input_button.house_input_button" };
+    const mr = this._host.config()?.missed_ring || { sensor: "sensor.missed_rings", ack: "input_button.missed_rings_ack" };
     const ml = hass?.states[mr.sensor]?.attributes.lista;
     if (Array.isArray(ml) && ml.length && ml.some((x) => ids.includes(x?.id)) && ml.every((x) => this.isSeen(x?.id)))
       this._host.callService("input_button", "press", { entity_id: mr.ack }); // a közös, hibakezelő hívással
@@ -91,16 +136,17 @@ export class CameraLog {
   }
 
   // éjszakai, még meg nem nézett sorok száma a kamerán (az utcai nélkül; mint a listában: az együtt történt események egy sor,
-  // logGroups); person: volt-e köztük személy
+  // logGroups; az ugatás és a saját autó nem számít), és az elmúlt 24 óra veszélyt jelző hangjai; person: volt-e köztük személy, alarm: ilyen hang
   unseenCount(c) {
     const L = this._L;
     if (Object.keys(L.at).length || L.seen) { // a másik szint kártyája is jelölhet megnézettnek: ha a tárolt lista változott, átvesszük (az első lekérés / jelölés után)
       let raw = "[]"; try { raw = localStorage.getItem("haz-render-card:logseen") || "[]"; } catch (e) { /* nem baj */ }
       if (!L.seen || L.seenRaw !== raw) { L.seen ||= new Set(); try { for (const id of JSON.parse(raw)) L.seen.add(id); } catch (e) { /* nem baj */ } L.seenRaw = raw; }
     }
-    const evs = (L.data.ejjel || []).filter((e) => e.camera === c.frigate && !logStreet(e));
+    const evs = (L.data.ejjel || []).filter((e) => e.camera === c.frigate && !logStreet(e) && !LOG_QUIET.has(e.label) && logKind(e) !== "own_car" && !LOG_ALARM_SOUNDS.includes(e.label));
+    const alarms = logGroups(this._unseenAlarms(c)).length;
     const nw = logGroups(evs).filter((g) => !g.ids.every((id) => this.isSeen(id)));
-    return { n: nw.length, person: nw.some((g) => g.label === "person") };
+    return { n: nw.length + alarms, person: nw.some((g) => g.label === "person"), alarm: alarms > 0 };
   }
 
   async _loadClip(p, id) {
@@ -129,6 +175,9 @@ export class CameraLog {
     const pl = this._pending;
     if (p?.dataset.r === key && pl?.range && pl.range !== p._range) { p._range = pl.range; p._selected = null; p._clip = null; this.fetch(p._range); }
     if (!p || p.dataset.r !== key) {
+      // meg nem nézett veszélyt jelző hang: a napló ezzel a felvétellel nyílik, különben az alap (éjszakai) időszakban nem látszana
+      const al = this._pending ? null : this._unseenAlarms(c).at(-1);
+      if (al) this._pending = { id: al.id, range: logKey(`d:${ymd(new Date(al.start_time * 1000))}`), at: Date.now() }; // a napja: onnan naponta lapozható
       const mf = P.morphOut(p, `cam:${c.id}`, 1); // a kamera ablakából: lapozás jobbra
       p = /** @type {any} */ (document.createElement("div"));
       p._morph = mf;
@@ -178,10 +227,11 @@ export class CameraLog {
         if (ev.target.closest("[data-lcam]")) { P.open(`cam:${c.id}`); return; }
         // a panelen kívül koppintva a panel bezárul
         if (p._panel && !ev.target.closest(".lgflt")) { p._panel = null; this._fill(p, c); if (!ev.target.closest("[data-ev]")) return; }
-        const b = ev.target.closest("[data-lr],[data-lsh],[data-lpan],[data-lmode],[data-lft],[data-lfx],[data-lnw],[data-ldur],[data-lrst],[data-ev],[data-lback],[data-lall]");
+        const b = ev.target.closest("[data-lr],[data-lsh],[data-lpan],[data-lmode],[data-lft],[data-lfx],[data-lnw],[data-ldur],[data-lrst],[data-ev],[data-lback],[data-lall],[data-lmore]");
         if (!b || b.disabled) return;
         const f = p._filter;
         if ("lpan" in b.dataset) { p._panel = p._panel === b.dataset.lpan ? null : b.dataset.lpan || null; this._fill(p, c); return; }
+        if ("lmore" in b.dataset) { p._rows += ROWS; this._fill(p, c); return; }
         if ("lall" in b.dataset) { this.markSeen(p._unseen || []); return; }
         if (b.dataset.lr) {
           const y = new Date(); y.setDate(y.getDate() - 1);
@@ -273,7 +323,7 @@ export class CameraLog {
       lanes[ln] = x;
       const [n, ic, col] = logLabel(g.label), seen = g.ids.every((id) => this.isSeen(id)), k = g.evs.length, y = axY - 8 - IC - ln * (IC + GAP + TL);
       stems.push(`<i class="lgst" style="left:${x.toFixed(1)}px;top:${(y + IC).toFixed(0)}px;height:${(axY - y - IC).toFixed(0)}px;--c:${col}"></i>`); // a pálcák az ikonok alatt
-      return `<button class="lgev${seen ? " seen" : ""}${g.ids.includes(p._selected) ? " on" : ""}" data-ev="${g.rep.id}" title="${hhmm(g.evs[0].start_time)} ${n}" ` +
+      return `<button class="lgev${seen ? " seen" : ""}${g.ids.includes(p._selected) ? " on" : ""}" data-ev="${g.rep.id}" title="${hhmm(g.evs[0].start_time)} ${n}${logCarInfo(g.evs) ? ` – ${logCarInfo(g.evs)}` : ""}" ` +
         `style="left:${x.toFixed(1)}px;top:${y.toFixed(0)}px;width:${IC}px;height:${IC}px;--c:${col};--mdc-icon-size:${Math.round(IC * .56)}px">` +
         `<ha-icon icon="${ic}"></ha-icon><span class="lgevt">${hhmm(g.evs[0].start_time)}</span>${k > 1 ? `<b>${k}</b>` : ""}</button>`;
     }).join("");
@@ -302,8 +352,9 @@ export class CameraLog {
     // szűrés; skip: ezt a szempontot kihagyja (a panel darabszámaihoz). A kiválasztott esemény (csoportja) a szűrőtől függetlenül látszik – a
     // „csak új” alól is kivétel –, különben egy mentett szűrő a kívülről (camera-link.js) kért eseményt is elrejtené
     const sel = p._selected ? p._eventGroups?.[p._selected] || [p._selected] : null;
-    const pass = (e, skip) => (!skip && !!sel?.includes(e.id)) || ((skip === "t" || !f.t.size || f.t.has(e.label)) && (skip === "x" || logPlaces(e).some((z) => !f.x.has(z))) &&
+    const pass = (e, skip) => (!skip && !!sel?.includes(e.id)) || ((skip === "t" || (f.t.size ? f.t.has(logKind(e)) : !LOG_QUIET.has(e.label))) && (skip === "x" || logPlaces(e).some((z) => !f.x.has(z)) || logKind(e) === "own_car") &&
       (skip === "nw" || !f.nw || !this.isSeen(e.id) || !!sel?.includes(e.id)) && (skip === "dur" || !f.dur || (e.end_time ?? Infinity) - e.start_time >= f.dur));
+    // (a saját autó az utcán is látszik; az ugatás csak a szűrőben kiválasztva)
     const evs = camEv.filter((e) => pass(e)), hidden = camEv.length - evs.length;
     const fd = p._defaultFilter(), xDef = f.x.size === fd.x.size && [...f.x].every((z) => fd.x.has(z));
     const act = (f.t.size ? 1 : 0) + (xDef ? 0 : 1) + (f.nw ? 1 : 0) + (f.dur ? 1 : 0);
@@ -331,10 +382,10 @@ export class CameraLog {
     } else if (p._panel === "f") {
       const cnt = (skip, fn) => camEv.filter((e) => pass(e, skip) && fn(e)).length;
       // minden ismert fajta mindig külön gombként (esemény nélkül 0-val, halványan); ismeretlen címke csak ha van ilyen esemény
-      const labels = [...new Set([...Object.keys(LOG_LABELS), ...camEv.map((e) => e.label)])].filter((l) => l in LOG_LABELS || f.t.has(l) || camEv.some((e) => e.label === l));
+      const labels = [...new Set([...Object.keys(LOG_LABELS), ...camEv.map(logKind)])].filter((l) => !LOG_RARE.has(l) || f.t.has(l) || camEv.some((e) => logKind(e) === l)); // a hangok csak akkor, ha volt ilyen
       const places = [...new Set([...camEv.flatMap(logPlaces), ...f.x])].sort((x, y) => Number(x === "Utca") - Number(y === "Utca") || x.localeCompare(y, "hu"));
-      pan = `<div class="lgpt">Mi</div><div class="lgchips">${chip(!f.t.size, `data-lft=""`, "Mind", cnt("t", () => true))}` +
-        labels.map((l) => { const [n, ic, col] = logLabel(l), k = cnt("t", (e) => e.label === l);
+      pan = `<div class="lgpt">Mi</div><div class="lgchips">${chip(!f.t.size, `data-lft=""`, "Mind", cnt("t", (e) => !LOG_QUIET.has(e.label)))}` +
+        labels.map((l) => { const [n, ic, col] = logLabel(l), k = cnt("t", (e) => logKind(e) === l);
           return chip(f.t.has(l), `data-lft="${l}"`, `<ha-icon icon="${ic}" style="color:rgb(${col})"></ha-icon>${n}`, k, !k); }).join("") + `</div>` +
         `<div class="lgpt">Hol</div><div class="lgchips">${places.map((z) => { const k = cnt("x", (e) => logPlaces(e).includes(z));
           return chip(!f.x.has(z), `data-lfx="${z}"`, `<ha-icon icon="${z === "Utca" ? "mdi:road-variant" : "mdi:map-marker-outline"}"></ha-icon>${z}`, k, !k); }).join("") ||
@@ -380,17 +431,19 @@ export class CameraLog {
     // eseménylista (legújabb elöl) ha az időszak több napra nyúlik (az éjszakát kivéve), napfejlécek a listában
     const days = !/^(ejjel|n:)/.test(p._range) && ymd(new Date(a * 1000)) !== ymd(new Date(b * 1000 - 1));
     let pd = "";
-    const rows = [...grps].reverse().slice(0, 300).map((g) => {
+    if (p._rowsRange !== p._range) { p._rowsRange = p._range; p._rows = ROWS; }
+    const rows = [...grps].reverse().slice(0, p._rows).map((g) => {
       const e = g.evs[0], k = g.evs.length;
       const dd = days ? ymd(new Date(e.start_time * 1000)) : "", hd = dd && dd !== pd ? `<div class="lgday">${logDay(dd)}</div>` : "";
       pd = dd || pd;
       const [n, ic, col] = logLabel(g.label), z = [...new Set(g.evs.flatMap(logPlaces))].join(", ");
+      const car = logCarInfo(g.evs); // rendszám, ha a Frigate leolvasta
       const dur = g.end < Infinity ? Math.max(1, Math.round(g.end - e.start_time)) : null;
       const seen = g.ids.every((id) => this.isSeen(id));
       return hd + `<div class="lgrow${g.ids.includes(p._selected) ? " on" : ""}${seen ? " seen" : " new"}" data-ev="${g.rep.id}">` +
-        `<b>${hhmm(e.start_time)}</b><ha-icon icon="${ic}" style="color:rgb(${col})"></ha-icon><span>${n}${k > 1 ? ` ×${k}` : ""}<small>${z}${dur ? ` · ${dur < 60 ? `${dur} mp` : `${Math.round(dur / 60)} perc`}` : ""}${seen ? " · megnézve" : ""}</small></span>` +
+        `<b>${hhmm(e.start_time)}</b><ha-icon icon="${ic}" style="color:rgb(${col})"></ha-icon><span>${n}${k > 1 ? ` ×${k}` : ""}${car ? ` – ${car}` : ""}<small>${z}${dur ? ` · ${dur < 60 ? `${dur} mp` : `${Math.round(dur / 60)} perc`}` : ""}${seen ? " · megnézve" : ""}</small></span>` +
         `<ha-icon class="pl" icon="${seen ? "mdi:check-circle-outline" : "mdi:play-circle-outline"}"></ha-icon></div>`;
-    }).join("");
+    }).join("") + (grps.length > p._rows ? `<button class="lgall" data-lmore><ha-icon icon="mdi:chevron-down"></ha-icon>Régebbiek (${grps.length - p._rows})</button>` : "");
     p._unseen = evs.filter((e) => !this.isSeen(e.id)).map((e) => e.id);
     const newCount = grps.filter((g) => !g.ids.every((id) => this.isSeen(id))).length;
     put("ls", `<div class="rs-t lgh"><span>Események${newCount ? ` · <em>${newCount} új</em>` : ""}</span>` +

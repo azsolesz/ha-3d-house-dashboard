@@ -42,7 +42,16 @@ export const shellTilesCss = () => `
         /* hangulatfény: vékony gyűrű az ikon köre körül, kis sötét hézaggal */
         .pop .rp-ico.amb { outline: var(--ring-w) solid var(--c-ambient); outline-offset: var(--ring-gap); }
         .pop .rp-ico.amb-off { outline: var(--ring-w) solid rgba(var(--rgb-off), .45); outline-offset: var(--ring-gap); }
-        /* kamerák: 16:9, bal fent ÉLŐ, jobb fent teljes képernyő, alul név; személy: pezsgő keret */
+        /* az esti fény módjának gombja a lámpacsempe végén (lenyíló lista); halvány kitöltés, égő esti fénynél borostyán ikon */
+        .pop .rp-tile .mdsel { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0 -6px 0 -6px; padding: 0; border: 0; border-radius: 50%;
+          background: rgba(255,255,255,.07); color: var(--d-t2); --mdc-icon-size: 18px; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+          transition: transform var(--press-t) ease-out, background .2s, color .25s; }
+        .pop .rp-tile .mdsel::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; } /* ~48 px-es érintési terület */
+        .pop .rp-tile .mdsel:active, .pop .rp-tile .mdsel.open { transform: scale(var(--press-scale)); background: var(--press-bg); }
+        .pop .rp-tile .mdsel.on { color: var(--c-ambient); background: rgba(232,161,90,.14); }
+        :host([compact]) .pop .rp-tile .mdsel { width: 30px; height: 30px; --mdc-icon-size: 16px; }
+        /* kamerák: 16:9-es névtábla (ikon, név, „Koppints az élőképért” – élőkép nincs, az lassította a felugrást), jobb fent teljes képernyő,
+           jobb lent a személyjelzés; személy: pezsgő keret */
         .pop .rp-cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cam-min), 1fr)); gap: var(--tile-gap); }
         .pop .rp-cams.one { grid-template-columns: 1fr; }
         .pop .rp-cam {
@@ -52,19 +61,18 @@ export const shellTilesCss = () => `
         .pop .rp-cam.person {  outline: 2px solid var(--c-accent); outline-offset: -2px; }
         .pop .rp-cam .slot.cam { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
         .pop .rp-cam .slot.cam > * { --ha-card-border-radius: 0; }
-        /* a kis kép csak megjelenít: a HA kamerakártyája érintésre letiltja a click eseményt (tap_action: none),
-           ezért tableten a koppintás elveszne – így a keret kapja, és megnyílik a teljes képernyő */
+        /* a névtábla és a slot nem kap érintést: a keret kapja, és megnyílik a teljes képernyő (a slotbeli HA-kártya a click eseményt
+           letiltaná – tap_action: none –, így tableten a koppintás elveszne) */
         .pop .rp-cam .slot.cam > *, .pop .rp-cam .camph { pointer-events: none; }
-        .pop .rp-cam .live, .pop .rp-cam .fs, .pop .rp-cam .nm { pointer-events: none;  z-index: 1; }
-        .pop .rp-cam .live {
-          position: absolute; display: flex; align-items: center;
-          font-weight: 600; border-radius: var(--r-pill);
-         top: 10px; left: 10px; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 9px 0 8px; font-size: 11px; letter-spacing: .08em; background: rgba(0,0,0,.45); }
-        .pop .rp-cam .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c-crit); }
+        .pop .rp-cam .fs, .pop .rp-cam .nm { pointer-events: none;  z-index: 1; }
+        /* a névtábla a slot fölött: a teljes képernyő élőképe a slotban indul, közben sem látszik a kis helyen */
+        .pop .rp-cam .camph { position: absolute; inset: 0; height: auto; border-radius: 0; gap: 4px; --mdc-icon-size: 30px; }
+        .pop .rp-cam .camph span { font-size: var(--fs-s); }
+        .pop .rp-cam .camph small { font-size: var(--fs-xs); }
         .pop .rp-cam .fs { position: absolute; width: 40px; height: 40px; display: grid; place-items: center;  top: 2px; right: 4px; --mdc-icon-size: 20px; color: rgba(255,255,255,.9); }
         .pop .rp-cam .nm {
           position: absolute;
-          font-weight: 500; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap;
+          font-weight: 500; display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap;
          left: 14px; right: 14px; bottom: 11px; padding: 0; background: none; font-size: 13px; }
         .pop .rp-cam .who { color: var(--c-accent); display: flex; align-items: center; gap: 2px; --mdc-icon-size: 13px; }
         /* széles változat: két oszlop */

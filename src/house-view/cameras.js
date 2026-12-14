@@ -2,7 +2,6 @@
 // saját house-camera elem vagy HA picture-entity kártya, hang, beszéd, reflektor, sziréna, PTZ.
 import { camControlsHtml, bindCamControls } from "../camera/camera-controls.js";
 import { camDisplayName } from "../common/data.js";
-import { cardHelpers, createCard } from "../common/ha-compat.js";
 
 export const SIREN_TIMES = 2, SIREN_ACTIVE_MS = 15000;
 
@@ -12,9 +11,9 @@ const PTZ_KEY = "haz-render-card:ptz";
 export const ptzOpen = (narrow) => { try { const v = localStorage.getItem(PTZ_KEY); return narrow ? v === "1" : v !== "0"; } catch (e) { return !narrow; } };
 export const setPtzOpen = (on) => { try { localStorage.setItem(PTZ_KEY, on ? "1" : "0"); } catch (e) { /* nem baj */ } };
 
-// Önálló rész: a kamerák közös segédei (a kameraablak, a teljes képernyő, a szobaablak, az értesítés és a szobakamera használja). Saját állapot: a
-// sziréna-gombok lejárata. A host (house-view.js _cams) adja: hass, valódi hass, beállítás, szolgáltatáshívás, kapcsolás, a kameranapló
-// Frigate-példánya. Nyilvános: name, mountCard, fallbackHtml, bindPtz, createHouseCamera, streamCamera, soundOn, controlsHtml, extrasHtml, extrasClick,
+// Önálló rész: a kamerák közös segédei (a kameraablak, a teljes képernyő, a szobaablak, az értesítés és a szobakamera használja). Saját
+// állapot: a sziréna-gombok lejárata. A host (house-view.js _cams): hass, valódi hass, beállítás, szolgáltatáshívás, kapcsolás, a kameranapló
+// Frigate-példánya. Nyilvános: name, fallbackHtml, bindPtz, createHouseCamera, streamCamera, soundOn, controlsHtml, extrasHtml, extrasClick,
 // syncExtras, bindControls.
 /**
  * @typedef {Pick<import("./kits.js").BaseKit, "hass" | "config" | "callService"> & { realHass: () => any,
@@ -29,21 +28,6 @@ export class CameraKit {
 
   // a közös névtisztítóval (common/data.js camDisplayName: CAM_NAMES, „Gördülékeny” / „Tiszta” lencse, „ (Frigate)”)
   name(e) { return camDisplayName(this._host.hass(), e); }
-
-  // kamera: a HA beépített picture-entity kártyája (10 mp-es pillanatkép); koppintásra nem nyit HA-ablakot
-  async mountCard(slot, entity) {
-    const helpers = await cardHelpers();
-    if (!helpers) return false;
-    const name = this.name(entity);
-    // a szobaablak kameraképe kitölti a helyét (a széles ablakban a maradék magasságot): a kép levágva tölt ki
-    const el = createCard(helpers, { type: "picture-entity", entity, camera_view: "auto", name, fit_mode: "cover",
-      show_name: false, show_state: false, tap_action: { action: "none" }, hold_action: { action: "none" }, double_tap_action: { action: "none" } });
-    el.hass = this._host.realHass() || this._host.hass();
-    slot.innerHTML = "";
-    slot.appendChild(el);
-    slot._card = el;
-    return true;
-  }
 
   fallbackHtml(entity) {
     const n = this.name(entity);

@@ -1,8 +1,7 @@
-// =====================================================================================================================
-// Hibajelzés a HA-ba. A dashboard elkapott hibái (a house-view és a szobapanel _safe hibaszigetelése, a beágyazott kártyák hass-frissítése, a saját csomagokból jövő el nem kapott kivételek, a fekete doboz
-// összeomlás-jelentése) a böngésző konzolján túl a „Dashboard – Hiba jelentése” HA-szkriptet (script.unit_5) is elérik: az beírja a HA naplójába (logger: haz_render.hiba), az input_text.house_text_4 segédbe, és (óránként
-// legfeljebb egyszer) értesít. Betöltésenként hibánként egyszer, összesen legfeljebb MAX jelentés megy el; a hiba a felületen nem látszik. A jelentés hibája nem jelent újra.
-// =====================================================================================================================
+// ===================================================================================================================== Hibajelzés a HA-ba. A dashboard elkapott hibái (a house-view és a szobapanel _safe hibaszigetelése, a beágyazott
+// kártyák hass-frissítése, a saját csomagjainkból jövő el nem kapott kivételek, a fekete doboz összeomlás-jelentése) a böngésző konzolján túl a „Dashboard – Hiba jelentése” HA-szkript kapja meg őket (script.dashboard_hiba_jelentes): az
+// beírja a HA naplójába (logger: haz_render.hiba), az input_text.house_text_4 segédbe, és (óránként legfeljebb egyszer) értesít. Betöltésenként hibánként egyszer, összesen legfeljebb MAX jelentés; semmit nem lát belőle. A jelentés hibája
+// nem jelent újra. =====================================================================================================================
 import { callScriptQuiet, setHassErrorHook } from "./ha-compat.js";
 
 const MAX = 8;
@@ -20,7 +19,7 @@ const device = () => {
 
 const send = (r) => {
   sent++;
-  callScriptQuiet(hass, "unit_5", { forras: r.source, resz: r.part, uzenet: r.msg, eszkoz: device(), oldal: location.pathname });
+  callScriptQuiet(hass, "dashboard_hiba_jelentes", { forras: r.source, resz: r.part, uzenet: r.msg, eszkoz: device(), oldal: location.pathname });
 };
 
 // a HA-kapcsolat (az első hass-beállításkor); az addig gyűlt jelentések ekkor mennek el. A tesztoldal (window.houseNoErrorReport) nem jelent.

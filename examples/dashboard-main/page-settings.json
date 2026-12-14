@@ -2,7 +2,7 @@
   "id": "beallitasok",
   "title": "Beállítások",
   "icon": "mdi:cog-outline",
-  "pin": "1234",
+  "pin": true,
   "bottom": true,
   "columns": 2,
   "cards": [
@@ -58,6 +58,14 @@
               "unit": " °C",
               "nest": true,
               "dep": "input_boolean.house_flag"
+            },
+            {
+              "e": "input_number.heating_wood_raise",
+              "type": "slider",
+              "name": "Fa-üzem célemelés",
+              "sub": "Amíg ég a vegyes, ennyivel emeli a szobák célját, hogy a radiátorok elvigyék a hőt",
+              "icon": "mdi:pine-tree-fire",
+              "unit": " °C"
             }
           ]
         },
@@ -77,7 +85,7 @@
               "type": "slider",
               "name": "Felhúzás napkeltéhez képest",
               "fmt": "offset",
-              "time_of": "sensor.house_timestamp_2",
+              "time_of": "sensor.house_timestamp",
               "nest": true,
               "dep": "automation.house_automation_8"
             },
@@ -86,7 +94,7 @@
               "type": "slider",
               "name": "Lehúzás napnyugtához képest",
               "fmt": "offset",
-              "time_of": "sensor.house_timestamp_3",
+              "time_of": "sensor.house_timestamp_2",
               "nest": true,
               "dep": "automation.house_automation_8"
             },
@@ -112,11 +120,11 @@
               "icon": "mdi:outdoor-lamp"
             },
             {
-              "e": "input_number.house_value_12",
+              "e": "input_number.house_value_11",
               "type": "slider",
               "name": "Felkapcsolás napnyugta után",
               "unit": " perc",
-              "time_of": "sensor.house_timestamp_4",
+              "time_of": "sensor.house_timestamp_3",
               "nest": true,
               "dep": "automation.house_automation_13"
             },
@@ -161,7 +169,7 @@
               "icon": "mdi:motion-sensor"
             },
             {
-              "e": "input_number.house_value_11",
+              "e": "input_number.house_value_10",
               "type": "slider",
               "name": "Visszakapcsolás mozdulatlanság után",
               "unit": " mp",
@@ -300,12 +308,12 @@
               "icon": "mdi:doorbell-video"
             },
             {
-              "e": "input_boolean.house_flag_3",
+              "e": "input_boolean.house_flag_2",
               "name": "Kész a mosás",
               "icon": "mdi:washing-machine"
             },
             {
-              "e": "input_boolean.house_flag_5",
+              "e": "input_boolean.house_flag_4",
               "name": "Kész a szárítás",
               "icon": "mdi:tumble-dryer"
             },

@@ -1,12 +1,14 @@
-// A keret saját felugró ablaka. A keretből induló browser_mod-ablakkérést (fire-dom-event → browser_mod.popup, kártya-tartalommal, más
-// böngészőre nem célozva) a HA modális ablaka helyett a house-frame-dialog nyitja (frame-dialog.js; az ok és a kinézet ott van leírva).
-// Ha a HA kártyakészítője nincs meg, vagy a tartalom nem készül el, a kérés tovább megy a browser_mod felé. A bezárási kérést
-// (browser_mod.close_popup) a lap bármely részéről figyeli: a személy-ablak saját bezárója és a kameranapló megnyitása (camera-link.js)
-// ezt küldi. A szerverről (automatizmusból) küldött close_popup a saját ablakot nem zárja, mert az a browser_mod saját ablakaira
-// vonatkozik (kapucsengő, kapu).
+// house-dashboard-impl – a keret saját felugró ablaka. A keretből induló browser_mod-ablakkérést (fire-dom-event → browser_mod.popup,
+// kártya-tartalommal, más böngészőre nem célozva) a house-frame-dialog nyitja (frame-dialog.js) a HA modális ablaka helyett – ok és
+// kinézet: ott. Ha a HA kártyakészítője nincs meg, vagy a tartalom nem készül el, a kérés a régi úton (browser_mod) megy tovább. A
+// bezárási kérést (browser_mod.close_popup) a lap bármely részéről figyeli: a személy-ablak saját bezárója, a kameranapló megnyitása
+// (camera-link.js) ezt küldi. A szerverről (automatizmusból) küldött close_popup a saját ablakot nem zárja – az a browser_mod saját
+// ablakaira vonatkozik (kapucsengő, kapu). Egy nyitott ablak kártyája a beállítás másik ablakát is nyithatja (pl. az Értesítésekből az
+// Emlékeztetők): { action: fire-dom-event, house_open: "<az actions kulcsa>" } – az új tartalom a nyitott ablakban, a régi helyén
+// jelenik meg.
 
-// Önálló rész: a saját állapota az egyetlen ablak-elem és a bezárási figyelő; a kerettel a host felületen át beszél
-// (house-dashboard.js _dialogs). Nyilvános: take, setHass, closeNow, init, drop.
+// Önálló rész: a saját állapota az egyetlen ablak-elem és a nyitási / bezárási kérések figyelője; a kerettel a host felületen beszél (house-dashboard.js
+// _dialogs). Nyilvános: take, setHass, closeNow, init, drop.
 import { hasCardHelpers, cardHelpers, warnOnce } from "../common/ha-compat.js";
 import { reportError } from "../common/error-report.js";
 import "./frame-dialog.js"; // a <house-frame-dialog> regisztrálása
@@ -45,10 +47,14 @@ export class FrameDialogs {
   // azonnali zárás (a keret leválásakor – a tartalma a dashboardhoz tartozik)
   closeNow() { this._el?.closeDialog(true); }
 
-  // a bezárási kérés figyelője (a lap bármely részéről: a browser_mod is a document.body-n figyeli)
+  // a bezárási és a másik ablakot nyitó kérés figyelője (a lap bármely részéről: a browser_mod is a document.body-n figyeli)
   init() {
     if (this._onClose) return;
-    this._onClose = (e) => { if (CLOSE_SVC.test(e.detail?.browser_mod?.service || "")) this._el?.closeDialog(); };
+    this._onClose = (e) => {
+      if (CLOSE_SVC.test(e.detail?.browser_mod?.service || "")) this._el?.closeDialog();
+      const next = this._host.config()?.actions?.[e.detail?.house_open];
+      if (next && !this.take(next)) this._host.fallback(next);
+    };
     addEventListener("ll-custom", this._onClose);
   }
 

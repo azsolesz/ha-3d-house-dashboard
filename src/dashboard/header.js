@@ -8,7 +8,7 @@ import { fitMarqueeHtml } from "../common/marquee.js";
 // elmozdult” jelzés; a kerettel a host felületen át beszél (house-dashboard.js _header). Nyilvános: mountClock, glassByDaylight, measureEdge,
 // edgeLeft, fitMusicChip, marqueeChips, markMoved, resetEdge.
 /**
- * @typedef {{ frame: () => any, hass: () => any, layout: () => void, setClockCard: (el: any) => void, setStyle: (prop: string, value: string) => void }} HeaderHost
+ * @typedef {{ frame: () => any, hass: () => any, layout: () => void, opensDay: () => boolean, setClockCard: (el: any) => void, setStyle: (prop: string, value: string) => void }} HeaderHost
  */
 export class Header {
   /** @param {HeaderHost} host */
@@ -23,6 +23,11 @@ export class Header {
   mountClock(box) {
     const el = document.createElement("house-clock-card");
     el.toggleAttribute("compact", this._host.frame().classList.contains("narrow"));
+    // az óra / dátum a nap ablakát nyitja (actions.day); a koppintást a keret közös kezelője viszi (interaction.js data-act)
+    if (this._host.opensDay()) {
+      for (const [k, v] of Object.entries({ "data-act": "day", role: "button", tabindex: "0", title: "Mi történt? · Emlékeztetők" })) el.setAttribute(k, v);
+      el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); } });
+    }
     this._host.setClockCard(el);
     box.replaceChildren(el);
     setHass(el, this._host.hass());

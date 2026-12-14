@@ -166,9 +166,9 @@ export class Trash {
     if (el._chkUnder) { el._chkUnder = false; if (host.popupsOpen()) host.markUnderPopups(); }
   }
 
-  // Koppintás: nyugtázás – azonnal kapcsol (input_boolean.house_flag_7; a kártya leválása se veszítse el), a kuka közben lecsukódik, pipa, szikrák, elhalványul
-  // (styles.js: .kuka.done, 1,6 mp); 1,8 mp múlva rajzol újra (a nyugtázó addigra „on”: a kuka eltűnik). A frissen nyugtázott 10 mp-ig akkor sem jön vissza, ha
-  // az állapot késik; ha a kapcsolás nem sikerült (a keret buboréka jelzi), utána igen.
+  // koppintás: nyugtázás – azonnal kapcsol (input_boolean.turn_on; a kártya leválása se veszítse el), a kuka közben lecsukódik, pipa, szikrák, elhalványul
+  // (styles.js: .kuka.done, 1,6 mp); 1,8 mp múlva rajzol újra (a nyugtázó addigra „on”: a kuka eltűnik). A frissen nyugtázott 10 mp-ig akkor sem jön
+  // vissza, ha az állapot késik; ha a kapcsolás nem sikerült (a keret buboréka jelzi), utána igen
   _ack(el) {
     const ids = el._acks || [];
     if (el._busy || !ids.length) return;

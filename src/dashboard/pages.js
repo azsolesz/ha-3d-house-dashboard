@@ -2,6 +2,10 @@
 // közvetlen cím (?oldal=) és az automatikus bezárás.
 import { calm, animate } from "../common/animations.js";
 import { escapeHtml } from "../common/data.js";
+import { callServiceResponse, wsDown } from "../common/ha-compat.js";
+
+// a PIN-nel védett oldalak kódját ellenőrző szkript (scripts_titkos.yaml); válasza: { ok: true | false, len: a kód hossza } – üres kódra csak a hossz számít
+const PIN_SCRIPT = "dashboard_settings_pin_check";
 
 // Telefonon (keskeny keret) az oldalak HA rácskártyái kevesebb oszloppal jelennek meg, mert 5 oszlopban a nevek és értékek egy betűre csonkultak.
 // Eszközök: NSPanelek 5, klímák 4, rendszerfigyelő 3 oszlop helyett 2; 3 oszlopban is csonkult a „Vendégszoba 1”. A dashboard konfigurációja nem
@@ -27,13 +31,14 @@ export const narrowGrids = (o) => {
  * @property {(name: string) => string} icon
  * @property {() => number} countLightsOn
  * @property {() => boolean} isNarrow
- * @property {(page: any, opts?: any) => void} askPin
+ * @property {(page: any, opts?: any, pageOpts?: { len: number, verify: (code: string) => Promise<boolean | null> } | null) => void} askPin
  * @property {() => void} syncFloorPrecip
  * @property {() => void} closeFloors
  * @property {(grid: HTMLElement, cards: any[], key: string) => void} mountCards
  * @property {() => void} applyLogLink
  * @property {() => void} applyDeviceLink
  * @property {() => void} clearPageCards
+ * @property {(text: string) => void} showToast
  */
 export class Pages {
   /** @param {PagesHost} host */
@@ -110,13 +115,38 @@ export class Pages {
   }
 
   // ---- oldalak (a Több lapról): a konfigurációban megadott HA-kártyák, a dashboard stílusában ----
+  // a HA-ban ellenőrzött oldal-PIN hossza: a megjegyzett értékkel azonnal nyit (az első nyitáskor megvárja a választ), és minden nyitáskor a
+  // háttérben frissíti; ha a HA nem válaszol és nincs megjegyzett hossz: null (rossz hosszú kérővel a jó kódot sem lehetne beírni)
+  _pinLength() {
+    const ask = this._askPin({}).then((r) => {
+      const n = Number(r?.len);
+      if (Number.isInteger(n) && n >= 4 && n <= 8) this._pinLen = n;
+      return this._pinLen || null;
+    });
+    return this._pinLen ? Promise.resolve(this._pinLen) : ask;
+  }
+
+  // az ellenőrző szkript válasza; megszakadt kapcsolatnál vagy 8 mp némaság után null
+  _askPin(data) {
+    if (wsDown(this._host.hass())) return Promise.resolve(null);
+    let t = 0;
+    return Promise.race([callServiceResponse(this._host.hass(), "script", PIN_SCRIPT, data), new Promise((r) => { t = setTimeout(() => r(null), 8000); })])
+      .finally(() => clearTimeout(t));
+  }
+
   show(id) {
     const pg = this._host.frame().querySelector(".page"), b = pg.querySelector(".pg-b"), p = (this._host.config().pages || []).find((x) => x.id === id);
     if (p?.pin && this._unlocked !== id) { // PIN-nel védett oldal
       this.toggleMore(false);
-      this._host.askPin(p);
-      const pin = /** @type {any} */ ([...this._host.frame().querySelectorAll(".pin")].pop()); // a PIN-kérő megjegyzi, melyik oldalé (lásd applyDeepLink)
-      if (pin) pin._pageId = id;
+      // "pin": true – a kódot a HA ellenőrzi (a szkript a secrets.yaml-ból veti össze, a kód nem jut le a böngészőbe), a hosszát is tőle tudjuk
+      // (4 vagy 6 számjegy – a titok cseréje után a dashboardon nincs mit átállítani); szöveg – helyben (próbaoldal)
+      const open = (len) => {
+        this._host.askPin(p, null, p.pin === true ? { len, verify: (code) => this._askPin({ code }).then((r) => (r ? r.ok === true : null)) } : null);
+        const pin = /** @type {any} */ ([...this._host.frame().querySelectorAll(".pin")].pop()); // a PIN-kérő megjegyzi, melyik oldalé (lásd applyDeepLink)
+        if (pin) pin._pageId = id;
+      };
+      if (p.pin === true) this._pinLength().then((len) => (len ? open(len) : this._host.showToast("Az oldal most nem nyitható meg – nincs kapcsolat a Home Assistanttal")));
+      else open();
       return;
     }
     if (!p || p.id !== this._unlocked) this._unlocked = null; // a feloldás csak arra a megnyitásra szól

@@ -26,3 +26,9 @@ export function agoText(mins, { round = true, zero = "most", days = true } = {})
 // egy időpont (ISO-szöveg vagy ms) óta eltelt percek; hibás időre NaN
 export const minutesSince = (t, now = Date.now()) => (now - (typeof t === "number" ? t : Date.parse(t))) / 60000;
 
+// Órában megadott eltolás előjeles szöveggel: 0 → „pontosan”, 0.25 → „+15 perc”, -1.5 → „−1 óra 30 perc” (a „+0,25 óra” fejszámolást kérne)
+export function offsetText(hours) {
+  const total = Math.round(Math.abs(hours) * 60), h = Math.floor(total / 60), m = total % 60;
+  if (!total) return "pontosan";
+  return (hours > 0 ? "+" : "−") + [h && `${h} óra`, m && `${m} perc`].filter(Boolean).join(" ");
+}

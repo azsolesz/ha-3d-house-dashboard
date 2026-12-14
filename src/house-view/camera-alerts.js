@@ -1,7 +1,7 @@
 // Kameraértesítések (house-3d-view): személyészleléskor beúszó élőkép a kamerája fölött (vagy a sarokban), több értesítés váltakozva,
 // kamerapötty hosszú nyomásra kis pillanatkép.
 import { camHasFrame } from "../camera/camera-controls.js";
-import { CAMS, OPEN_CAM_VIEWS, seesText, camSees, CAM_RATIO, camSize, saveCamRatio } from "../common/data.js";
+import { CAMS, OPEN_CAM_VIEWS, escapeHtml, seesText, camSees, CAM_RATIO, camSize, saveCamRatio } from "../common/data.js";
 import { hasCardHelpers, cardHelpers, createCard } from "../common/ha-compat.js";
 import { markerXY } from "./marker-position.js";
 
@@ -26,7 +26,7 @@ export class CameraAlerts {
   constructor(host) {
     this._host = host;
     this._toasts = null; // az értesítések tárolója (build)
-    this._states = {}; // kamera → { el, card, slot, active, until, dismissed, since, warm, t, t2, muteT }
+    this._states = {}; // kamera → { el, card, slot, active, until, dismissed, since, warm, t, t2, muteT, alarm, alarmOpen, what }
     this._tileCams = []; // a keret csempéin látszó kamerák (ezekre nem ugrik fel értesítés)
     this._elsewhere = false; // a másik szinten látszik kamerakép (a keret jelzi)
     this._toastTimer = null;
@@ -50,7 +50,7 @@ export class CameraAlerts {
     ct.className = "camt";
     ct.addEventListener("click", (/** @type {any} */ ev) => {
       const x = ev.target.closest("[data-x]");
-      if (x) { ev.stopPropagation(); const a = this._states[x.dataset.x]; if (a) { a.dismissed = true; this._mute(x.dataset.x); this._hide(x.dataset.x); } return; }
+      if (x) { ev.stopPropagation(); const a = this._states[x.dataset.x]; if (a) { a.dismissed = true; a.alarmOpen = false; this._mute(x.dataset.x); this._hide(x.dataset.x); H.update(); } return; }
       // Az értesítésre (kép, fejléc) koppintva a kamera ablaka nyílik (nagy kép, HD / 4K, Beszéd, irányítás). Ha a kamera nincs
       // ezen a szinten (az értesítés a sarokban), nincs ablak – ott a kurzor sem mutató (styles.js)
       const t = ev.target.closest(".ctst");
@@ -76,7 +76,7 @@ export class CameraAlerts {
     for (const k in this._states) this._states[k].el = null;
   }
 
-  // kameraértesítések: beúszik, ha a kamera valamelyik érzékelője "on"; az észlelés vége után cam_alert_hold mp-ig marad
+  // kameraértesítések: beúszik, ha a kamera személyt lát vagy veszélyt jelző hangot hall (cam_alerts sensors, alarms); az észlelés vége után cam_alert_hold mp-ig marad
   update() {
     const H = this._host, h = H.hass(), cfg = H.config(), openId = H.popups.openId(), floor = H.floor();
     if (!this._toasts || !h) return;
@@ -94,8 +94,11 @@ export class CameraAlerts {
     const block = H.hidden() || this.isViewOpen() || this._elsewhere || OPEN_CAM_VIEWS.size > 0;
     for (const a of cfg.cam_alerts || []) {
       const st = (this._states[a.camera] ||= { el: null, until: 0, dismissed: false, since: 0 });
-      const on = (a.sensors || []).some((e) => h.states[e]?.state === "on");
+      const sees = camSees(h, a), alarm = sees.alarms.length > 0, on = sees.person || alarm;
       let fresh = false;
+      // veszélyt jelző hang kezdete: az ✕-szel bezárt, némított kamerán is feljön (a következő ✕-ig)
+      if (alarm && !st.alarm) { st.dismissed = false; st.alarmOpen = true; fresh = st.active; }
+      st.alarm = alarm;
       if (on) {
         if (!st.active) { st.dismissed = false; st.since = Date.now(); fresh = true; }
         st.active = true;
@@ -114,12 +117,16 @@ export class CameraAlerts {
         st.muteT = mute;
         st.t2 = H.later(() => this.update(), Math.min(mute - Date.now() + 50, 2 ** 31 - 1));
       }
-      const show = !st.dismissed && mute <= Date.now() && !block && !seen.has(a.camera) && (st.active || Date.now() < st.until);
+      const show = !st.dismissed && (mute <= Date.now() || st.alarmOpen) && !block && !seen.has(a.camera) && (st.active || Date.now() < st.until);
+      if (!st.active && Date.now() >= st.until) { st.alarmOpen = false; st.what = null; }
+      if (alarm) st.what = seesText({ alarms: sees.alarms }); // a hang elhallgatása után is ez marad az értesítésen
       if (show && !st.el) this._show(a, st);
       else if (!show && st.el) this._hide(a.camera);
       if (st.el) {
+        st.watchStill?.();
         if (st.el.classList.contains("live") !== st.active) { st.el.classList.toggle("live", st.active); if (!fresh) this._sync(); }
-        const wt = st.active ? seesText(camSees(h, a)) || "Személy" : "Személy";
+        const wt = (st.active && seesText(sees)) || st.what || "Személy";
+        st.el.classList.toggle("alarm", !!st.what);
         const we = st.el.querySelector(".ctwh");
         if (we.textContent !== wt) we.textContent = wt;
         if (st.card) st.card.hass = H.realHass() || h;
@@ -143,7 +150,7 @@ export class CameraAlerts {
     el.className = "ctst live";
     el.dataset.cam = a.camera;
     el.innerHTML = `<div class="cth"><div class="cti"><ha-icon icon="mdi:cctv"></ha-icon></div>
-      <div class="ctt"><b>${a.name || a.camera}</b><small><span class="ctwh">Személy</span></small></div><span class="ctn"></span>
+      <div class="ctt"><b>${escapeHtml(a.name || a.camera)}</b><small><span class="ctwh">Személy</span></small></div><span class="ctn"></span>
       <div class="ctx" data-x="${a.camera}"><ha-icon icon="mdi:close"></ha-icon></div></div><div class="ctimg"></div>`;
     this._toasts.prepend(el);
     st.el = el;
@@ -157,12 +164,15 @@ export class CameraAlerts {
       const ph = Object.assign(document.createElement("img"), { className: "camprev", alt: "", src: `${pic}${pic.includes("?") ? "&" : "?"}t=${Date.now()}` });
       slot.appendChild(ph);
       // csak az élőkép első valódi képkockájánál tűnik el (nem 15 mp után: ha nem jönne kép, fekete kép maradna)
+      let timer = null;
       const gone = () => {
-        if (!ph.isConnected) return;
-        if (st.card && camHasFrame(st.card)) { ph.classList.add("gone"); setTimeout(() => ph.remove(), 400); }
-        else setTimeout(gone, 150);
+        timer = null;
+        if (!ph.isConnected) return; // levett dashboardnál nem fut tovább; visszakerüléskor az update indítja újra (st.watchStill)
+        if (st.card && camHasFrame(st.card)) { ph.classList.add("gone"); st.watchStill = null; setTimeout(() => ph.remove(), 400); }
+        else timer = setTimeout(gone, 150);
       };
-      setTimeout(gone, 150);
+      st.watchStill = () => { if (!timer) timer = setTimeout(gone, 150); };
+      st.watchStill();
     }
     // élőkép a Frigate go2rtc-jén át (house-camera, csak kép, MSE); ha nincs Frigate-kamera: a HA pillanatképe
     const houseCam = H.cams().createHouseCamera({ frigate: a.frigate }, null, { video: true, mode: "mse" }); // csak MSE (nincs mikrofon, azonnal van kép)
@@ -188,7 +198,7 @@ export class CameraAlerts {
         };
         setTimeout(poll, 300);
       });
-    } else slot.innerHTML = `<div class="camph"><ha-icon icon="mdi:cctv"></ha-icon><span>${a.name || a.camera}</span><small>élőkép a dashboardon</small></div>`;
+    } else slot.innerHTML = `<div class="camph"><ha-icon icon="mdi:cctv"></ha-icon><span>${escapeHtml(a.name || a.camera)}</span><small>élőkép a dashboardon</small></div>`;
     H.emit("house-view-update"); // a keret átrendezi a rétegeket
   }
 
@@ -208,6 +218,7 @@ export class CameraAlerts {
     const el = st.el;
     st.el = null;
     st.card = null;
+    st.watchStill = null;
     st.warm = false;
     el.classList.add("out");
     el.classList.remove("cur");
@@ -244,7 +255,7 @@ export class CameraAlerts {
         const [bx, by] = markerXY(d);
         box.style.left = `${bx.toFixed(1)}px`;
         box.style.top = `${by.toFixed(1)}px`;
-        box.innerHTML = `<div class="img"><ha-icon icon="mdi:cctv"></ha-icon></div><div class="cap"><b>${c.name}</b><span>pillanatkép</span></div>`;
+        box.innerHTML = `<div class="img"><ha-icon icon="mdi:cctv"></ha-icon></div><div class="cap"><b>${escapeHtml(c.name)}</b><span>pillanatkép</span></div>`;
         H.overlay().appendChild(box);
         // a képernyő (és a kártya) szélén ne lógjon ki – a vízszintes hely a szélekhez szorítva, mint a felugró ablakoknál; a kis nyíl továbbra is a
         // pöttyre mutat (--ax)

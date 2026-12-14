@@ -26,7 +26,10 @@ const floor = (digit) => [
 ];
 const solid = (inner) => [`<g fill="currentColor">${inner}</g>`, `<g fill="currentColor">${inner}</g>`]; // telt jel mindkét állapotban
 const both = (inner) => [`<g ${LINE}>${inner}</g>`, `<g ${LINE.replace('stroke-width="1.5"', 'stroke-width="2"')}>${inner}</g>`]; // vonalrajz: a telt változat vastagabb vonal
+const BABY = '<circle cx="12" cy="12.6" r="8"/><path d="M4.3 10.6a2 2 0 0 0 0 4M19.7 10.6a2 2 0 0 1 0 4M12 4.6c-1.2-1.6.2-3 1.5-2.4 1 .5.8 2-.3 2.1M7.6 12.4c.5.8 2 .8 2.5 0M13.9 12.4c.5.8 2 .8 2.5 0M10.4 16.2c.8.8 2.4.8 3.2 0"/>';
 const CUSTOM = {
+  // alvó baba: a Solarban nincs babafej
+  "baby-sleeping": [`<g ${LINE}>${BABY}</g>`, `<circle cx="12" cy="12.6" r="8" fill="currentColor" opacity=".3"/><g ${LINE}>${BABY}</g>`],
   "floor-0": floor('<ellipse cx="12" cy="14.6" rx="1.9" ry="2.7"/>'),
   "floor-1": floor('<path d="m10.8 13.2 1.6-1.3v5.4"/>'),
   "floor-m1": floor('<path d="M8.6 14.8h2.2M12.9 13.2l1.6-1.3v5.4"/>'),
@@ -83,6 +86,7 @@ export const MDI_TO_ICON = {
   "access-point": "wi-fi-router", "access-point-plus": "wi-fi-router", account: "user-rounded", "air-conditioner": "conditioner-2", "air-filter": "wind",
   "air-humidifier": "waterdrops", "air-purifier": "wind", "alarm-light-outline": "siren-rounded", "alert-circle-outline": "danger-circle", "alert-decagram": "danger",
   "alert-octagon": "danger", "alert-outline": "danger-triangle", "arrow-all": "move", "arrow-oscillating": "sort-horizontal", "arrow-u-left-top": "undo-left",
+  "baby-face-outline": "baby-sleeping",
   autorenew: "refresh", "backspace-outline": "backspace", battery: "battery-full", "battery-50": "battery-half", "battery-alert": "battery-low",
   "battery-alert-variant-outline": "battery-low", "battery-charging": "battery-charge", "bell-off-outline": "bell-off", "bell-ring": "bell-bing", "bell-ring-outline": "bell-bing",
   bicycle: "bicycling", broom: "broom", brush: "flat-brush", "bullhorn-outline": "megaphone", "calendar-alert": "calendar-mark", "calendar-arrow-left": "calendar",
@@ -118,7 +122,7 @@ export const MDI_TO_ICON = {
   "blinds-horizontal": "blinds-closed", "bluetooth-audio": "bluetooth-wave", "brightness-4": "moon", "brightness-6": "sun", "brush-variant": "flat-brush",
   "bug-outline": "bug", "bullhorn": "megaphone", "calendar-month": "calendar", "cellphone-sound": "smartphone-vibration", "circle-double": "record-circle",
   "circle-outline": "circle", "cpu-64-bit": "cpu", "creation-outline": "magic-stick-3", "devices": "devices", "doorbell-video": "videocamera-record",
-  "dots-grid": "widget", "ear-hearing": "headphones-round-sound", "equalizer": "tuning-2", "fan-auto": "fan", "fan-clock": "fan", "flash": "bolt",
+  "dots-grid": "widget", "ear-hearing": "headphones-round-sound", "equalizer": "tuning-2", "fan-auto": "fan", "fan-clock": "fan", "flash": "bolt", "lightning-bolt": "bolt", "heat-pump-outline": "conditioner", "receipt-text-outline": "notes-minimalistic", /* Energia oldal*/ "undo-variant": "undo-left", /* Számlák ablak (visszavonás)*/
   "hand-back-left": "hand-stars", "hand-back-right": "hand-stars", "hand-clap": "hand-heart", "hand-wave": "hand-shake", "harddisk": "ssd-square",
   "head-cog-outline": "cpu-bolt", "headphones": "headphones-round", "heart-pulse": "heart-pulse", "home-export-outline": "logout-2",
   "led-on": "lightbulb-bolt", "led-strip": "lightbulb-minimalistic", "led-strip-variant": "lightbulb-minimalistic", "lightbulb-auto-outline": "lightbulb-bolt",

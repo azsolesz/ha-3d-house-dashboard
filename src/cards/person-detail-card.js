@@ -4,8 +4,9 @@ import { escapeHtml, agoText, minutesSince } from "../common/core/format.js";
 import { defineElement, handleAction, callService, callWS, moreInfo, cardHelpers, createCard, setHass, fire } from "../common/ha-compat.js";
 import { iconSvg, ICON_CSS } from "../common/icons.js";
 import { DESIGN_TOKENS_CSS } from "../common/design.js";
-import { play, enter, growUp, pop, roll, lens, calm, EASE, FX_CSS, bindTapFx } from "../common/animations.js";
+import { enter, growUp, pop, roll, lens, FX_CSS, bindTapFx } from "../common/animations.js";
 import { classify } from "../common/body-ranges.js";
+import { SEG_CSS } from "../common/segmented.js";
 
 // =====================================================================================================================
 // house-person-detail-card – a személy-ablak (a fejléc személy-kapszulájára koppintva nyílik, browser_mod popup tartalma). Részei:
@@ -129,13 +130,7 @@ export class HousePersonDetailCard extends HouseCard {
       .rs-t small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
       .blk { background: var(--d-surface); border-radius: var(--d-r-block); padding: 14px; }
       button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      .seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 16px; background: rgba(255,255,255,.07); --fx: rgba(255,255,255,.9); }
-      .seg button { position: relative; z-index: 1; height: 32px; padding: 0 14px; border-radius: 13px; font-size: 13px; font-weight: 500; color: var(--d-t2); transition: color .25s; }
-      .seg button.house_button_25 { color: #fff; }
-      /* a lencse helye számolt (--n oszlop, --i kijelölt), a mozgását a közös lens() adja */
-      .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n)); transform: translateX(calc(var(--i) * (100% + 3px)));
-        border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 0; background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
-      .seg .ind .sh { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; transform: translateX(-120%) skewX(-20deg); opacity: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); }
+      ${SEG_CSS}
       /* mai csempék */
       .today { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .tc { position: relative; cursor: pointer; padding: 14px; border-radius: var(--d-r-block); background: var(--d-surface); display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0; transition: transform .12s, background .2s; }
@@ -202,9 +197,12 @@ export class HousePersonDetailCard extends HouseCard {
       <section class="sec-phone"><div class="rs-t">Telefon</div><div class="ph" data-s="phone"></div></section>
       ${this._c.map ? `<div class="map" data-s="map"></div>` : ""}</div>`;
     const r = this.shadowRoot;
-    r.addEventListener("click", (ev) => this._click(ev));
+    if (!this._bound) { // a gyökéren egyszer: új beállításnál csak a tartalom épül újra, a figyelő marad
+      this._bound = true;
+      r.addEventListener("click", (ev) => this._click(ev));
+      r.addEventListener("pointerdown", (ev) => { const c = ev.target.closest(".chart"); if (c && this._metric === "weight") this._pick(c, ev); });
+    }
     bindTapFx(r, ".seg button, .tc, .tile, .ed, .goal button"); // koppintás: fényhullám + az ikon mozdulata (közös); a bezáróé a közös keretből
-    r.addEventListener("pointerdown", (ev) => { const c = ev.target.closest(".chart"); if (c && this._metric === "weight") this._pick(c, ev); });
     if (this._c.map) cardHelpers().then((helpers) => {
       if (!helpers) return;
       this._map = createCard(helpers, { type: "map", entities: [this._c.entity], hours_to_show: 24, default_zoom: 14, theme_mode: "dark", aspect_ratio: "16:9" }, this._hass, (n) => { this._map = n; });
@@ -237,12 +235,15 @@ export class HousePersonDetailCard extends HouseCard {
     if (!s) return;
     const step = parseFloat(s.attributes.step) || (k === "steps" ? 500 : 0.5), min = parseFloat(s.attributes.min), max = parseFloat(s.attributes.max);
     const cur = this._pendingGoal?.[k] ?? parseFloat(s.state);
+    if (!Number.isFinite(cur)) return; // elérhetetlen segéd: nincs miből léptetni
     let v = Math.round((cur + dir * step) / step) * step;
     if (Number.isFinite(min)) v = Math.max(min, v);
     if (Number.isFinite(max)) v = Math.min(max, v);
     (this._pendingGoal ||= {})[k] = v;
     this._keys.today = null; this._keys.chart = null; this._render();
     clearTimeout(this._goalTimer);
+    if (this._goalKey !== k) this._goalFlush?.(); // a másik cél még el nem küldött értéke most megy el, különben elveszne
+    this._goalKey = k;
     // a küldés külön függvény (a bezárás is meghívja); hibánál a HA-ban lévő érték jön vissza, és a helyi érték csak akkor törlődik, ha közben
     // nem léptették tovább (a 3 mp-es törlés ne dobja el az újabb koppintás értékét)
     this._goalFlush = () => {

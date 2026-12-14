@@ -1,5 +1,4 @@
 // common/domain/tv.js – a TV-k: alkalmazások, indítás, a képernyő vetítése.
-import { on } from "../model/house.js";
 import { E } from "../model/entities.js";
 
 // ---- TV-k: a futó alkalmazás a renderkép TV-képernyőjén ----
@@ -12,7 +11,7 @@ import { E } from "../model/entities.js";
 // ki.
 export const TV_DEF = [
   { tv: E.tvLiving, box: "media_player.nappali_tv_4", uni: "media_player.nappali_tv_3", remote: "remote.nappali_remote",
-    mozi: "input_boolean.house_flag_4", mozi_script: "script.house_script", on: E.tvLivingOn, floor: "foldszint", room: "tv_nappali_feny", mask: "mask.tv_nappali",
+    mozi: "input_boolean.house_flag_3", mozi_script: "script.house_script", on: E.tvLivingOn, floor: "foldszint", room: "tv_nappali_feny", mask: "mask.tv_nappali",
     q: [[45, 45], [55, 45], [55, 52], [45, 52]] },
   { tv: E.tvHall, box: "media_player.haloszoba_tv_3", uni: "media_player.haloszoba_tv_2", remote: "remote.haloszoba_remote", on: E.tvHallOn, floor: "foldszint", room: "foldszint_33", mask: "mask.tv_haloszoba",
     q: [[45, 45], [55, 45], [55, 52], [45, 52]] },
@@ -43,12 +42,13 @@ export const TV_APP_LIKE = [[/netflix/, "com.netflix.ninja"], [/youtube/, "com.g
   [/onetv|magenta|telekom/, "com.telekom.onetv.tv"], [/spotify/, "com.spotify.tv.android"], [/launcher/, "com.google.android.tvlauncher"]];
 export const tvApp = (id) => !id ? null : TV_APPS[id] || TV_APPS[TV_APP_LIKE.find(([re]) => re.test(id))?.[1]]
   || { n: id.split(".").pop().replace(/^\w/, (m) => m.toUpperCase()), i: "mdi:television-play", c: "170,180,200" };
-// a TV-ablak alkalmazásgombjai: csomagnév → indító link (ebben a sorrendben). A Telekom box a market://launch linket elutasítja, a https / saját sémájú
-// deep link működik; a Magenta TV a box kezdőképernyője (HOME gomb). SkyShowtime nincs a boxon. (Élesben kipróbálva.)
+// a TV-ablak alkalmazásgombjai: csomagnév → indító link (ebben a sorrendben). A Telekom box a market://launch linket elutasítja,
+// a https / saját sémájú deep link működik; a Magenta TV a box kezdőképernyője (HOME gomb). A SkyShowtime-nak csak a /deeplink
+// címe indul, a főoldaláé nem.
 export const TV_LAUNCH = [["com.telekom.onetv.tv", "HOME"], ["com.netflix.ninja", "https://www.netflix.com/title"],
   ["com.google.android.youtube.tv", "https://www.youtube.com"], ["com.wbd.stream", "https://play.hbomax.com"],
   ["com.disney.disneyplus", "https://www.disneyplus.com"], ["com.amazon.amazonvideo.livingroom", "https://app.primevideo.com"],
-  ["com.spotify.tv.android", "spotify:home"]];
+  ["com.spotify.tv.android", "spotify:home"], ["com.skyshowtime.skyshowtime.google", "https://www.skyshowtime.com/deeplink"]];
 // téglalap (w × h) → négyszög (a kép képpontjaiban) CSS matrix3d-je (Heckbert: egységnégyzet → négyszög)
 export const quadMatrix3d = (w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) => {
   const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2;

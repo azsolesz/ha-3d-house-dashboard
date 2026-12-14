@@ -82,6 +82,7 @@ export class RenderStateMixin {
     this._safe("porszívó", () => this._vac.update());
     this._safe("tv", () => this._tv.update());
     this._safe("huzat", () => this._draft.update()); // drafts.js
+    this._safe("hőfodor", () => this._heat.update()); // radiator-heat.js
     this._safe("kameraértesítés", () => this._camAlerts.update());
     this._safe("szobakamera", () => this._roomCams.update());
     // A kijelölt szoba (nyitott szobaablak, ha a szobának van poligonja ezen a szinten): a keret a .dim.on-ból tudja, hogy a többi szintet
@@ -104,9 +105,10 @@ export class RenderStateMixin {
         // Villany: lámpánként egy rovás + a kapcsoló hangulatfénye.
         const L = r.lights || [];
         const lOn = L.map((l) => isOn(l.e)), mood = L.map((l) => { const md = this._lights.moodLight(l.e); return !!md && isOn(md); });
-        // Eszközök: az „Egyéb eszközök” közül a kapcsolhatók / állapotot mutatók (a szenzorok közül csak a nyomtató). A dashboard beállításából a
-        // szobához adott eszközök (added – common/helpers.js mergeRoom) nem számítanak: a gyűrű nem változik tőlük.
-        const D = (r.extras || []).filter((x) => !x.added && !(x.e.startsWith("sensor.") && x.e !== E.printer));
+        // eszközök: az „Egyéb eszközök” közül a kapcsolhatók / állapotot mutatók (a szenzorok közül csak a nyomtató) a dashboard beállításából a
+        // szobához adott eszközök is: annyi rovás, ahány eszköz a szobaablakban látszik; a nem létező entitás az ablakban sem kap csempét
+        // (room-popup.js)
+        const D = (r.extras || []).filter((x) => h.states[x.e] && !(x.e.startsWith("sensor.") && x.e !== E.printer));
         const dOn = D.map((x) => this._roomPop.deviceOn(x));
         // Klíma: éppen megy (központi agy) / üzemmód be, de most áll / ki.
         const act = roomHvac(r, h, this._config.hvac_entity);
@@ -161,20 +163,22 @@ export class RenderStateMixin {
         const up = camUp(h, c);
         const a = (this._config.cam_alerts || []).find((x) => x.camera === c.camera);
         const w = up ? camSees(h, a) : {};
-        const person = !!w.person, obj = !person && (w.vehicle || w.animal);
+        const alarm = !!w.alarms?.length, person = !alarm && !!w.person, obj = !alarm && !person && (w.vehicle || w.animal);
         d.classList.toggle("on", up);
+        d.classList.toggle("alarm", alarm); // füstjelző, tűzjelző, üvegtörés hangja
         d.classList.toggle("person", person);
         d.classList.toggle("obj", !!obj); // jármű / állat: felirat + fehér lüktetés, beúszó értesítés nélkül
-        const lb = `<ha-icon icon="${person ? "mdi:account" : w.vehicle ? (w.moto && !w.car ? "mdi:motorbike" : w.bike && !w.car ? "mdi:bicycle" : "mdi:car") : w.dog && !w.cat ? "mdi:dog" : w.cat && !w.dog ? "mdi:cat" : "mdi:paw"}"></ha-icon>${seesText(w)}`;
+        const lb = `<ha-icon icon="${alarm ? "mdi:alarm-light-outline" : person ? "mdi:account" : w.vehicle ? (w.moto && !w.car ? "mdi:motorbike" : w.bike && !w.car ? "mdi:bicycle" : "mdi:car") : w.dog && !w.cat ? "mdi:dog" : w.cat && !w.dog ? "mdi:cat" : "mdi:paw"}"></ha-icon>${seesText(w)}`;
         const le = d.querySelector(".lbl");
-        if ((person || obj) && le._html !== lb) { le.innerHTML = lb; le._html = lb; }
+        if ((alarm || person || obj) && le._html !== lb) { le.innerHTML = lb; le._html = lb; }
         d.classList.toggle("tst", this._camAlerts.shown(c.camera)); // ha az értesítés látszik a kamera fölött, a felirat felesleges
         const ic = d.firstElementChild, icon = up ? "mdi:cctv" : "mdi:cctv-off";
         if (ic.getAttribute("icon") !== icon) ic.setAttribute("icon", icon);
         const lc = this._camLog.unseenCount(c), nb = d.querySelector(".nb"), nt = lc.n ? String(lc.n) : "";
         if (nb.textContent !== nt) nb.textContent = nt;
         nb.hidden = !lc.n;
-        nb.classList.toggle("p", lc.person);
+        nb.classList.toggle("p", lc.person && !lc.alarm);
+        nb.classList.toggle("al", lc.alarm);
       });
     }
     // A jelvényekhez 5 percenként frissül az éjszakai napló. Csak az a szint kéri le, amelyiken van kamerapont (a jelvény ott látszik); különben az

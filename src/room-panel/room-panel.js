@@ -32,6 +32,7 @@ import { RoomPanelConnectionMixin } from "./parts/connection.js";
 import { applyMixins } from "../common/mixins.js";
 import { num, setHtml } from "./shared.js";
 import { E } from "../common/model/entities.js";
+import { moodEffect, moodEffectLabel, moodHasEffects } from "../common/domain/mood.js";
 import { reportError, setErrorReportHass, installGlobalErrorReport } from "../common/error-report.js";
 
 // FONTOS – Strimmer: a panelek a Strimmer kiegészítőn át kapcsolódnak, az pedig csak azokat az entitásokat engedi át, amelyek
@@ -46,7 +47,7 @@ const VERSION = "__VER__";
 const VIEWS = [];
 const DEF = {
   room: "", // a szoba azonosítója a fűtéslogikában
-  demand: null, // a szoba fűtés- / hűtésigénye; null = sensor.room_demand_<room>
+  demand: null, // a szoba fűtés- / hűtésigénye; null = sensor.szoba_igeny_<room>
   cover_moving: null, // a redőny mozgásiránya (forward / reverse); null = sensor.<redőny neve>_moving
   climate: null, temp: null, humidity: null, radiator: null, // termosztát, mért hőfok (nélküle a termosztáté), pára, „a radiátor fűt” jelző
   ac: null, // a szobát kiszolgáló klíma beltéri egysége (vagy egységei): „A klíma fűt / hűt” csak akkor jelenik meg, ha ténylegesen abban az üzemmódban megy
@@ -222,12 +223,19 @@ const CSS = `
   .lt .ico.amb-off::after { border-color: rgba(154,163,173,.45); }
   .lt .ico.amb::after { border-color: var(--c-mood); box-shadow: 0 0 8px rgba(var(--rgb-mood), .55); }
   .lt.md { -webkit-touch-callout: none; }
+  /* az esti fény módjának gombja a sor végén – halvány kitöltés, égő esti fénynél borostyán ikon */
+  .lt .mdb { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; margin-right: -6px; border-radius: 50%; overflow: hidden;
+    background: rgba(255,255,255,.08); color: var(--d-t2); --mdc-icon-size: 19px; transition: background .25s, color .25s, transform .12s; }
+  .lt .mdb[hidden] { display: none; }
+  .lt .mdb:active, .lt .mdb.open { transform: scale(.92); }
+  .lt .mdb.on { color: var(--c-mood); background: rgba(var(--rgb-mood), .16); }
+  .lts.n3 .lt .mdb { width: 30px; height: 30px; --mdc-icon-size: 16px; }
   /* ---- alsó választó: a Nappali csúszó üveglencséje (nu-anim lens) ---- */
   .seg { position: relative; flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 999px; }
   .seg button { position: relative; z-index: 1; height: 40px; min-width: 0; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 6px;
     font-size: 13.5px; font-weight: 600; white-space: nowrap; --mdc-icon-size: 20px; transition: color .25s, transform .12s;  color: var(--d-t2); }
   .seg button:active { transform: scale(.95); }
-  .seg button.house_button_25 {  color: #fff; }
+  .seg button.on {  color: #fff; }
   .seg .ind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n)); transform: translateX(calc(var(--i) * (100% + 4px)));
     border-radius: 999px; overflow: hidden; pointer-events: none;
      background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
@@ -252,7 +260,7 @@ const CSS = `
   .al[hidden], .sts[hidden] { display: none; }
   .al ha-icon { flex: none; color: var(--c-crit); } .al b { color: #fff; font-weight: 500; }
   /* hibajelzés az alsó választón: a Porszívó gombja piros, pöttyel – a Szoba oldalról is látszik, hogy a robot segítséget kér */
-  .dock button.house_button::after { content: ""; position: absolute; top: 7px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--c-crit); box-shadow: 0 0 8px rgba(var(--rgb-crit), .8); }
+  .dock button.al::after { content: ""; position: absolute; top: 7px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--c-crit); box-shadow: 0 0 8px rgba(var(--rgb-crit), .8); }
   .ctl { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .fan { flex: none; padding: 8px 12px 10px; }
   .fan .cap { display: block; margin: 0 0 6px 6px; line-height: 13px; }
@@ -285,7 +293,7 @@ const CSS = `
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   /* kinézet keret nélküli, halványan kitöltött blokkok; Solar ikonok (ikonbőr); vonal / gyűrű csak annak, ami megy; semleges fehér lencse a választókon; a −/+ egy kapszulában „cél” felirattal; a fejléc időjárása állapotszöveg nélkül, a hőfok mellett a ↑ / ↓ egymás alatt */
   :host { ${DESIGN_TOKENS_CSS} --fx: rgba(255,255,255,.9); }
-  ${iconOnCss(`:is(.lt.on .ico, .cl.heat .ico, .cl.cool .ico, .vc.v-run .ico, .vc.v-ret .ico, .seg button.house_button_25, .cv2 .rb.mvu, .cv2 .rb.mvd)`)}
+  ${iconOnCss(`:is(.lt.on .ico, .cl.heat .ico, .cl.cool .ico, .vc.v-run .ico, .vc.v-ret .ico, .seg button.on, .cv2 .rb.mvu, .cv2 .rb.mvd)`)}
   .rb, .btn { border-color: transparent; background: var(--d-raised); }
   /* redőny: nagy kitöltött gombok; végálláson csak a nyíl és a felirat halvány (a gomb nem); mozgás közben a menetirány gombja gyűrűt kap */
   .cv2 .ln b { font-size: 11px; font-weight: var(--d-label-weight); letter-spacing: var(--d-label-track); text-transform: uppercase; color: var(--d-t3); }
@@ -386,11 +394,13 @@ export class HouseRoomPanelView extends HTMLElement {
     blockFreezeSuspend(() => VIEWS.find((v) => v._live)?._raw, (blocked) => trace("freeze", blocked ? "megállítva" : "átengedve"));
     if (this._c?.audio_keepalive) this._audioKeepAlive();
     if (this._hass && !this._weatherSubs) this._subscribeWeather();
+    this._watchConnection(this._raw);
     if (this._c?.sky && !this._mf) this._loadSky();
     keepConnectionWhenHidden(this, this._raw);
   }
   // a nézet kikerült a lapról: ha 8 mp-en belül egy új kártyapéldány átveszi (a HA újraépítette a kártyát), semmi nem áll le
   disconnectedCallback() {
+    this._dragEnd?.();
     clearTimeout(this._downTimer);
     this._downTimer = setTimeout(() => this._teardown(), 8000);
   }
@@ -411,12 +421,15 @@ export class HouseRoomPanelView extends HTMLElement {
     if (!this._mf?.files) this._mf = null; // visszacsatoláskor újra próbálja (a {} igaznak számított, ezért sosem töltötte újra)
     for (const p of this._weatherSubs || []) p.then((u) => u?.()).catch(() => {});
     this._weatherSubs = null;
+    this._unwatchConnection();
   }
 
   // ---- felépítés (egyszer); az állapotot a _render() írja bele ----
   _build() {
     const c = this._c, sr = this.shadowRoot;
-    const lights = c.lights.map((l, i) => `<button class="lt${l.mood ? " md" : ""}" data-lt="${i}"><span class="ico">${ic(l.icon || "mdi:lightbulb-outline")}</span><span class="tx"><b>${esc(l.name)}</b><small>–</small></span></button>`).join("");
+    // az esti fény módjának gombja a sor végén (a lista a controls.js _pickMood-ja); rejtve, amíg a fénynek nincs módlistája
+    const lights = c.lights.map((l, i) => `<button class="lt${l.mood ? " md" : ""}" data-lt="${i}"><span class="ico">${ic(l.icon || "mdi:lightbulb-outline")}</span><span class="tx"><b>${esc(l.name)}</b><small>–</small></span>` +
+      `${l.mood ? `<span class="mdb" data-mdsel="${i}" role="button" aria-label="Esti fény módja" hidden>${ic("mdi:creation-outline")}</span>` : ""}</button>`).join("");
     const roomPage = `<section class="pg szoba" data-pg="szoba">
       ${c.cover ? `<div class="g cv2"><div class="ln"><b>Redőny</b><span>–</span></div>
         <div class="bd"><div class="bts"><button class="rb" data-cv="open_cover">${ic("mdi:arrow-up")}<span>Fel</span></button><button class="rb" data-cv="stop_cover">${ic("mdi:stop")}<span>Állj</span></button><button class="rb" data-cv="close_cover">${ic("mdi:arrow-down")}<span>Le</span></button></div>
@@ -486,7 +499,11 @@ export class HouseRoomPanelView extends HTMLElement {
       el.classList.toggle("on", on); el.classList.toggle("un", un); el.disabled = un;
       icon.setAttribute("icon", on ? l.icon_on || l.icon || "mdi:lightbulb-on" : l.icon || "mdi:lightbulb-outline");
       ico.classList.toggle("amb", mon); ico.classList.toggle("amb-off", hasM && !mon);
-      setHtml(el.querySelector("small"), un ? "Nem elérhető" : mon ? (on ? "Be · <i>Esti fény</i>" : "<i>Esti fény</i>") : on ? "Be" : "Ki");
+      // ha a mód ismert, az „Esti fény” helyén a mód neve (lámpa ki → „Buli”, lámpa be → „Be · Buli”; a borostyán szín jelzi, hogy az esti fényé –
+      // mint a ház szobaablakában); a módgomb égő esti fénynél borostyán
+      const fxn = mon && moodEffect(m), fxt = fxn ? esc(moodEffectLabel(fxn)) : "", mb = el.querySelector(".mdb");
+      if (mb) { mb.hidden = !moodHasEffects(m); mb.classList.toggle("on", mon); }
+      setHtml(el.querySelector("small"), un ? "Nem elérhető" : mon ? (on ? `Be · <i>${fxt || "Esti fény"}</i>` : `<i>${fxt || "Esti fény"}</i>`) : on ? "Be" : "Ki");
       if (!first && !un) {
         if (was[`l${i}`] != null && was[`l${i}`] !== on) { if (on) fx.tileOn(el, ico, icon, false); else fx.tileOff(icon, false); }
         if (was[`m${i}`] != null && was[`m${i}`] !== mon) { // az esti fény gyűrűje: bekapcsoláskor borostyán gyűrű fut ki, az ikon megrezzen
@@ -571,10 +588,10 @@ export class HouseRoomPanelView extends HTMLElement {
     // porszívó
     const vc = sr.querySelector(".vc"), v = c.vacuum;
     if (vc) this._safe("porszívó", () => {
-      const s = st(v.entity), un = UN(s), fault = +s?.attributes?.["vacuum.house_vacuum"] || 0, err = !un && (s.state === "error" || fault > 0);
+      const s = st(v.entity), un = UN(s), fault = +s?.attributes?.["vacuum.fault"] || 0, err = !un && (s.state === "error" || fault > 0);
       let [t, cls] = VAC[s?.state] || ["Nem elérhető", "un"];
-      // hiba – úgy, mint a Nappali dashboardon (house-device-card). Az ok a hibakód (vacuum.house_vacuum) magyarul, a közös táblából
-      // (common/vacuum-text.js); a robot saját angol leírása (vacuum.house_vacuum_2) csak tartalék
+      // hiba – úgy, mint a Nappali dashboardon (house-device-card).: az ok a hibakód (vacuum.fault) magyarul, a közös táblából
+      // (common/vacuum-text.js); a robot saját angol leírása (vacuum.status_desc) csak tartalék
       const why = err ? vacuumFaultText(s.attributes, true) : "";
       if (err) { cls = "v-err"; t = `Hiba${why ? ` · ${why}` : ""}`; }
       vc.querySelector(".ico ha-icon").setAttribute("icon", err ? "mdi:robot-vacuum-alert" : "mdi:robot-vacuum");

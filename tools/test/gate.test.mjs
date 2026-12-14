@@ -147,3 +147,32 @@ describe("noteHassClock (óraeltérés) + gatePos", () => {
     approx(G.gatePos(h, gate, Date.parse("2026-11-29T12:20:05.3Z")).pos, 19.73185390661119);
   });
 });
+
+describe("GateLive – a mozgó kapu élő kijelzése (a dokk csempéje és a kapucsengő közös üteme)", () => {
+  const setup = (t, state) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.parse("2026-11-25T12:00:00Z") });
+    const at = new Date(Date.now() - 5000).toISOString(), drawn = [], style = {};
+    const hass = { states: { "sensor.allapot": { state, last_changed: at }, "sensor.modell": { state: "0", last_changed: at, attributes: { modell: M } } } };
+    const gate = { state: "sensor.allapot", model: "sensor.modell" }, el = { style: { setProperty: (k, v) => { style[k] = v; } } };
+    const box = { on: true };
+    return { hass, drawn, style, box, live: new G.GateLive(() => (box.on ? { hass, gate, el } : null), (e, pos, stopped) => drawn.push([pos, stopped])) };
+  };
+  it("nyíló kapunál 200 ms-onként rajzol, többszöri indítás sem sűríti", (t) => {
+    const s = setup(t, "Nyílik");
+    s.live.run(true); s.live.run(true); s.live.run(true);
+    for (let i = 0; i < 5; i++) t.mock.timers.tick(200);
+    assert.equal(s.drawn.length, 5);
+    assert.ok(s.drawn[4][0] > s.drawn[0][0]);
+    assert.match(s.style["--gp"], /^\d+\.\d%$/);
+  });
+  it("végállásban nem rajzol és leáll; run(false) és a lekerült csempe is leállítja", (t) => {
+    const s = setup(t, "Nyitva");
+    s.live.run(true); t.mock.timers.tick(1000);
+    assert.equal(s.drawn.length, 0);
+    s.hass.states["sensor.allapot"].state = "Nyílik";
+    s.live.run(true); s.live.run(false); t.mock.timers.tick(1000);
+    assert.equal(s.drawn.length, 0);
+    s.live.run(true); s.box.on = false; t.mock.timers.tick(1000);
+    assert.equal(s.drawn.length, 0);
+  });
+});

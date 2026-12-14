@@ -1,7 +1,7 @@
 // A riasztó (Alarmo) kezelése: a dokk gombja (állapot, visszaszámlálás), élesítés és kikapcsolás PIN-kóddal.
 import { animate, pop } from "../common/animations.js";
 import { escapeHtml } from "../common/data.js";
-import { callService } from "../common/ha-compat.js";
+import { callService, callServiceResponse, wsDown } from "../common/ha-compat.js";
 import { E as Ent } from "../common/model/entities.js";
 
 // Az élesítő ablak módonként élőben mutatja, mi lesz a most nyitva lévő ajtókkal és ablakokkal. Az Alarmo beállítása, amelyre a kód épül: egyetlen terület
@@ -15,13 +15,18 @@ const ALARM_NIGHT_SKIP = new Set([Ent.contactBalcony, Ent.contactHall,
 const ALARM_EXIT_S = { away: 60, night: 30 };
 // A kivételek összefoglalója: a háló és a gyerekszoba a földszinten van, mellettük az emelet minden nyitásérzékelője (common/data.js ROOMS).
 const ALARM_NIGHT_RULE = "Nyitva hagyható: háló, gyerekszoba, emelet";
+// a PIN-billentyűzet hossza a HA-tól: a szkript (scripts_titkos.yaml) a secrets.yaml riasztókódjának hosszát adja, a kódot nem – így kódcsere után a
+// dashboardon nincs mit átállítani. A tablet megjegyzi (csak a számot), hogy újraindulás után is azonnal jó legyen
+const PIN_LEN_SCRIPT = "dashboard_alarm_pin_length";
+const PIN_LEN_KEY = "haz-render-card:alarmpinlen";
+const validPinLen = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 4 && n <= 8 ? n : 0; };
 
 // Önálló rész: a saját állapota a gomb utolsó állapota, a visszaszámlálás és az élesítési mód; a kerettel a host felületen át beszél
 // (house-dashboard.js _alarm). Nyilvános: render, toggle, arm, disarm, dispose.
 /**
  * @typedef {object} AlarmControlHost
  * @property {() => any} hass
- * @property {() => any} config  a keret beállítása (alarm, alarm_pin_len)
+ * @property {() => any} config  a keret beállítása (alarm, alarm_pin_len – tartalék, ha a HA még nem mondta meg a kód hosszát)
  * @property {() => HTMLElement|null} frame  a keret eleme
  * @property {() => boolean} reducedMotion
  * @property {(text: string, undo?: () => any, label?: string) => void} showToast
@@ -39,6 +44,29 @@ export class AlarmControl {
     this._progressKey = null;
     this._progressAnim = null;
     this._armingMode = null; // az utolsó élesítés módja (a kilépési idő végén megjelenő „Mégis” gombhoz)
+    this._pinLenHa = 0; // a HA-tól kapott PIN-hossz (0 = még nem válaszolt)
+    this._pinLenAt = 0; // az utolsó kérdés ideje (ms)
+  }
+
+  // a PIN hossza: a HA válasza, ha még nincs, a tablet által megjegyzett, végül a beállítás (alarm_pin_len, alapból 4)
+  _pinLen() {
+    if (this._pinLenHa) return this._pinLenHa;
+    let stored = 0; try { stored = validPinLen(localStorage.getItem(PIN_LEN_KEY)); } catch (e) { /* privát mód */ }
+    return stored || Math.min(8, Math.max(4, Math.round(+this._host.config().alarm_pin_len) || 4));
+  }
+
+  // a hossz frissítése a háttérben (betöltéskor és minden billentyűzet-nyitáskor; 10 mp-en belül nem kérdez újra). A billentyűzet nem várja meg:
+  // riasztáskor azonnal nyílnia kell, a már ismert hosszal
+  _refreshPinLen() {
+    const hass = this._host.hass(), now = Date.now();
+    if (!hass || now - this._pinLenAt < 10000) return;
+    this._pinLenAt = now;
+    callServiceResponse(hass, "script", PIN_LEN_SCRIPT, {}).then((r) => {
+      const n = validPinLen(r?.len);
+      if (!n) return; // a szkript nincs meg / nem válaszolt: marad a régi
+      this._pinLenHa = n;
+      try { localStorage.setItem(PIN_LEN_KEY, String(n)); } catch (e) { /* privát mód: csak ebben a betöltésben él */ }
+    });
   }
 
   // a keret leválásakor a visszaszámlálás leáll
@@ -58,6 +86,7 @@ export class AlarmControl {
   render() {
     const s = this._host.hass()?.states[this._host.config().alarm], b = this._host.frame()?.querySelector(".db.alarm");
     if (!b) return;
+    if (!this._pinLenAt) this._refreshPinLen(); // az első rajzoláskor (a billentyűzet első nyitása előtt) megkérdezi a PIN hosszát
     const v = s?.state, prev = this._lastState;
     this._lastState = v;
     const M = {
@@ -288,12 +317,13 @@ export class AlarmControl {
   // kikapcsolás: PIN-billentyűzet; a kódot az Alarmo ellenőrzi (a dashboard csak a hosszát ismeri). Belépéskor élő visszaszámlálás látszik a
   // feliratban.
   disarm() {
+    this._refreshPinLen();
     const e = this._host.config().alarm, v = this._host.hass()?.states[e]?.state, urg = v === "pending" || v === "triggered";
     this._host.askPin(null, {
       title: v === "triggered" ? "RIASZTÁS" : v === "pending" ? "Kapcsold ki a riasztót" : "Riasztó kikapcsolása",
       sub: "Add meg a riasztó PIN-kódját", icon: v === "triggered" ? "mdi:shield-alert" : urg ? "mdi:shield-alert-outline" : "mdi:shield-lock-outline",
       okIcon: "mdi:shield-check", from: this._host.frame().querySelector(".db.alarm"),
-      cls: `alp${urg ? " urg" : ""}${v === "triggered" ? " trig" : ""}`, len: +this._host.config().alarm_pin_len || 4,
+      cls: `alp${urg ? " urg" : ""}${v === "triggered" ? " trig" : ""}`, len: this._pinLen(),
       sticky: () => ["pending", "triggered"].includes(this._host.hass()?.states[e]?.state),
       live: () => {
         const s = this._host.hass()?.states[e], l = this._delayLeft(s);
@@ -303,10 +333,11 @@ export class AlarmControl {
         return null;
       },
       verify: async (code) => {
-        if (!(await callService(this._host.hass(), "alarmo", "disarm", { entity_id: e, code }))) return false;
+        // null: nem derült ki, jó-e a kód (a hívás nem ment el, vagy közben megszakadt a kapcsolat) – ne „Hibás PIN” legyen a felirat
+        if (wsDown(this._host.hass()) || !(await callService(this._host.hass(), "alarmo", "disarm", { entity_id: e, code }))) return null;
         // Az Alarmo hibás kódnál nem dob hibát, csak nem kapcsol ki, ezért az állapotra várunk (4 mp, hogy terhelt HA-n se jelenjen meg téves „Hibás PIN”).
         for (let i = 0; i < 40; i++) { if (this._host.hass().states[e]?.state === "disarmed") return true; await new Promise((r) => setTimeout(r, 100)); }
-        return false;
+        return wsDown(this._host.hass()) ? null : false;
       },
       ok: () => this._host.showToast("Riasztó kikapcsolva"),
     });

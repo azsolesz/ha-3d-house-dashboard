@@ -1,6 +1,6 @@
 // Lámpakörök: a körök fénytérképeinek betöltése / felszabadítása és az égő körök összegzése atlaszonként (half float puffer).
 import * as THREE from "three";
-import { isLamp, LAMP_COLOR } from "./constants.js";
+import { isLamp, LAMP_COLOR, PHONE } from "./constants.js";
 
 // A lámpatérképek a csomagban 2048 px-esek. Amíg kevés kör ég, a térképek és az összegző puffer is 2048-as (élesebb fényfolt- és bútorkörvonal);
 // sok égő körnél marad az 1024 (2048-on egy térkép 16 MB videómemória, minden lámpánál 51 térkép 816 MB lenne). A váltás hiszterézissel megy, a
@@ -26,6 +26,7 @@ export class LampsMixin {
   }
   // az égő (bekapcsolt) körök térképeinek száma dönti el a felbontást
   _lampResolution() {
+    if (PHONE) { this._lampHi = false; return; } // telefonon mindig 1024 (constants.js PHONE)
     let n = 0;
     for (const L of this.lamps.values()) if (L.target > 0) n += Object.keys(L.atlasMaps).length;
     if (this._lampHi === undefined) this._lampHi = n <= LAMP_HI_MAX_MAPS;

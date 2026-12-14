@@ -3,7 +3,19 @@
 import { FLOOR_NAME, pointInPolygon, TAP_ONLY_ROOMS, ROOM_ALIAS } from "./room-geometry.js";
 import HOUSE_ROOMS from "./rooms.json";
 import { markerXY, applyMarkerTranslate } from "./marker-position.js";
+import * as THREE from "three";
 export { markerXY, applyMarkerTranslate }; // az import-útvonal innen is működjön
+
+// a redőny-ikon helye a Kívül nézetben: az ablaknyílás közepe alatt WINDOW_MARKER_GAP méterrel, a falsík előtt (a homlokzat normálja
+// irányában) WALL_OFFSET méterrel – minden ablaknál ugyanannyival, hogy egy homlokzaton egy magasságba essenek; null, ha a modellben
+// nincs ilyen redőny
+const WINDOW_MARKER_GAP = 0.35, WALL_OFFSET = 0.1;
+function windowMarkerPoint(eng, cover, n) {
+  const o = eng.coverOpening?.(cover);
+  if (!o) return null;
+  const [x, y, z] = o.top, [nx, nz] = n || [0, 0];
+  return new THREE.Vector3(x + nx * WALL_OFFSET, y - o.h - WINDOW_MARKER_GAP, z + nz * WALL_OFFSET);
+}
 
 export class MarkersMixin {
   // a motor minden új képkocka után hívja: jelölők és kamerapöttyök (és a látszó vetített rétegek) a 3D-ből vetítve
@@ -13,14 +25,16 @@ export class MarkersMixin {
     // nincs a helyén), és a betöltésjelző sem tűnhet el (a ház helye a betöltésig üres maradna)
     if (!v?.cam || !eng?.loaded) return;
     if (this._loadingIndicator) this._loadingDone();
-    // a modellből számolt keret: a keret újraméretez Motoronként egyszer – különben a régi (felszabadított) motorból igaz maradna, és az
-    // új modell után nem jönne újra-elrendezés (a keret a tartalék fitBox-szal számolt: felnagyított ház, eltűnő naptár)
-    if (this._targetBoxEngine !== eng && eng.targetBox(this._floor)) { this._targetBoxEngine = eng; this._emit("house-target-box"); }
+    // a modellből számolt keret: a keret újraméretez: motoronként egyszer – különben a régi (felszabadított) motorból igaz maradna, és az új modell után
+    // nem jönne újra-elrendezés (a keret a tartalék fitBox-szal számolt: felnagyított ház, eltűnő naptár): a keret erre azonnal átméretezi a képet – a
+    // jelölők az új méretből helyeződjenek (lent újramérve, motoronként egyszer), különben a régi, nagyobb kép szerinti helyük kerülne ki, és a keret
+    // szélre igazítása ehhez mérne (mobilon a jelölők betöltés után oldalra csúsztak)
+    if (this._targetBoxEngine !== eng && eng.targetBox(this._floor)) { this._targetBoxEngine = eng; this._emit("house-target-box"); this._picW = 0; }
     // a kulcsban a látszó rétegek is (porszívó, klíma, TV, gyerekszoba-kamera) – ha egy bekapcsol, a következő képkocka
     // elhelyezi; a kikapcsoltak nem számolódnak minden képkockában
     const key = `${eng.orbitKey(this._orbitGroup)}|${v.w}x${v.h}|${this._overlaySignature()}`;
     if (key === this._placeKey) {
-      if (!eng.moving) this._markerLayers(false); // megállt – a jelölők vissza a közös rétegbe
+      if (!eng.moving) { this._markerLayers(false); this._markersPlaced(); } // megállt – a jelölők vissza a közös rétegbe
       if (this._occlusionStale && !eng.moving) { this._occlusionStale = false; this._updateOcclusion(); } // megállt: a takarás a végső nézetből
       return;
     }
@@ -34,6 +48,7 @@ export class MarkersMixin {
     this._markerLayers(!!eng.moving);
     const cp = v.cam.position;
     for (const e of els) {
+      if (e._belowWindow && !e._anchor3d) e._anchor3d = windowMarkerPoint(eng, e._belowWindow, e._facing);
       let a = e._anchor3d, n3 = e._facing;
       if (e._anchors3d?.length) { // a kamera felé leginkább néző rögzítési pont
         const fc = (c) => (c.n ? ((cp.x - c.p.x) * c.n[0] + (cp.z - c.p.z) * c.n[1]) / (Math.hypot(cp.x - c.p.x, cp.z - c.p.z) || 1) : 0);
@@ -57,12 +72,23 @@ export class MarkersMixin {
       this._vac.place3d(W);
       this._climate.placeAirflows(W, H);
       this._draft.place3d(W, H); // huzat
+      this._heat.place3d(W, H); // hőfodor a radiátorok fölött
       this._tv.place3d(W, H);
       this._roomCams.place3d();
       const now = performance.now();
       if (!eng.moving || now - (this._occlusionAt || 0) > 150) { this._occlusionAt = now; this._updateOcclusion(); this._occlusionStale = eng.moving; }
       else this._occlusionStale = true;
     } catch (e) { console.warn("haz-3d: rétegek", e); }
+    if (!eng.moving) this._markersPlaced();
+  }
+
+  // méretváltozás után, amikor a jelölők már az új helyükön vannak, a keret újra szélre igazít (house-markers-placed) – a keret a saját elrendezése után
+  // mér, ami a szint újraelhelyezése elé eshet: a régi helyhez mért eltolás (_edgeOffsetX) a következő állapotfrissítésig rajtuk maradna.
+  // Méretváltozásonként egyszer (forgatás közben nem: ott a megálláskor)
+  _markersPlaced() {
+    if (!this._clampAfterPlace || !this._picW) return;
+    this._clampAfterPlace = false;
+    this._emit("house-markers-placed");
   }
 
   // melyik szobára koppintottak (→ a szobajelölő id-je): a koppintás helye a szint padlójára vetítve, a ház-JSON szobapoligonjai döntenek
@@ -82,6 +108,7 @@ export class MarkersMixin {
     let s = this._vac.state()?.mode ? "v" : "-";
     for (const a of this._climate.airflows()) s += a.el?.classList.contains("on") ? "a" : "-";
     for (const d of this._draft.list()) s += d.el.dataset.on ? (d.kind || "d")[0] : "-"; // huzat (a fajtája a fonalak ívét is változtatja)
+    for (const d of this._heat.list()) s += d.el.dataset.on ? "h" : "-"; // hőfodor
     for (const d of this._tv.screens()) s += d.s?.classList.contains("on") ? "t" : "-";
     for (const el of this._roomCams.layers()) s += el.classList.contains("on") ? "r" : "-";
     return s;
@@ -95,6 +122,7 @@ export class MarkersMixin {
     if (vacOnly) return;
     this._climate.updateOcclusion(); // klíma légárama (climate.js)
     this._draft.updateOcclusion(); // huzat: a nyílás előtt, a szoba felőli oldalon (drafts.js)
+    this._heat.updateOcclusion(); // hőfodor: a radiátor fölött (radiator-heat.js)
     this._tv.updateOcclusion(); // TV-képernyők nyugalomban (tv.js)
     // a szintnézet kültéri jelölője (Kint, stage.js: _outdoor) rejtve (.occ), ha a ház mögé kerül, és a fal takarja – különben forgatva (kb. 55–65°) a
     // konyha fölött lebegne a címkéjével, mintha a konyha hőfoka lenne. A szobák jelölőire ez nem vonatkozik (a szoba közepét a saját fala ferdén nézve
@@ -112,6 +140,7 @@ export class MarkersMixin {
   // szobakamera) a következő képkocka helyezi el újra (_onEngineFrame)
   _layout() {
     this._markerWidth = 0; // a jelölőméret újramérése (_spreadMarkers)
+    this._clampAfterPlace = true; // az új helyek után a keret újra szélre igazít (_markersPlaced)
     this._labelBounds = null; // a címkék helyének határa újramérve (_placeMarkerLabels)
     const pic = this.shadowRoot.querySelector(".pic");
     if (pic) {

@@ -70,7 +70,7 @@ export class HouseForecastCard extends HouseCard {
       .seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 16px; background: rgba(255,255,255,.07); --fx: rgba(255,255,255,.9); }
       .seg button { position: relative; overflow: hidden; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 16px;
         border-radius: 13px; font-size: 13px; font-weight: 500; color: var(--txt-2); transition: color .25s; --mdc-icon-size: 17px; }
-      .seg button.house_button_25 { color: #fff; }
+      .seg button.on { color: #fff; }
       /* a lencse helye számolt (--n oszlop, --i kijelölt), a mozgását a közös lens() adja – mint a személy-ablak Nap / Hét / Hónap választóján */
       .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n)); transform: translateX(calc(var(--i) * (100% + 3px)));
         border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 0; background: var(--d-sel-bg, rgba(255,255,255,.14)); box-shadow: var(--d-sel-sh, none); }
@@ -136,7 +136,7 @@ export class HouseForecastCard extends HouseCard {
       .hc .wd.hi { color: var(--c-light); }
       .cvs { position: absolute; left: 8px; top: 64px; pointer-events: none; overflow: visible; }
       .cvs text { font: 600 13px "Inter", Roboto, system-ui, sans-serif; fill: #fff; text-anchor: middle; }
-      .cvs text.house_text { fill: rgba(255,255,255,.8); font-weight: 500; }
+      .cvs text.lo { fill: rgba(255,255,255,.8); font-weight: 500; }
       .lgd { display: flex; gap: 16px; margin: 4px 14px 2px; font-size: var(--fs-xs);  color: var(--d-t3); }
       .lgd span { display: inline-flex; align-items: center; gap: 6px; }
       .lgd i { width: 12px; height: 4px; border-radius: 2px; }

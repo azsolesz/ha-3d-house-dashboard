@@ -385,7 +385,7 @@ class HouseSky extends HTMLElement {
     };
     img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(show); };
     // a kész kép nem töltődött be: a sablonból rajzol, a régi kép addig marad
-    img.onerror = () => { if (!file) { show(); return; } delete this._mf.files[key]; layer.remove(); if (this._k === key) this._k = null; this._draw(); };
+    img.onerror = () => { if (!file) { show(); return; } if (this._mf?.files) delete this._mf.files[key]; layer.remove(); if (this._k === key) this._k = null; this._draw(); };
     img.src = u;
   }
 }

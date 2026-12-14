@@ -28,6 +28,7 @@ export const SHELL_LAYERS_CSS = `
           background: #e53935; box-shadow: 0 0 0 2px rgba(14,18,25,.85); pointer-events: none; }
         .ctst:has(.camph) .cti::after { display: none; } /* élőkép nélkül (helykitöltő) nincs pötty */
         .ctt { display: flex; flex-direction: column; min-width: 0; flex: 1;  gap: 4px; line-height: 1.1; }
+        .ctst.alarm .ctwh { color: #f59a8f; font-weight: 600; } /* veszélyt jelző hang (füstjelző, tűzjelző, üvegtörés) */
         .ctt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cth .ctn { flex: none; font-size: var(--fs-xs);
            border: 0; padding: 3px 9px; border-radius: var(--d-r-pill); background: rgb(var(--d-accent)); color: #1a1d22; font-weight: 700; font-variant-numeric: tabular-nums; }

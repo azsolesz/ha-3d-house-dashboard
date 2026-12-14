@@ -1,10 +1,10 @@
 // A közös formázók (common/core/format.js) a kártyák beállításaival: a kártyák helyi formázói helyett használjuk őket. A kimenet a helyi
 // formázókéval betűre azonos, két eltéréssel: jövőbeli időre „0 perce” (nem a zigbee „-5 perce”), hibás időre üres szöveg (nem „NaN napja”). Ha egy
 // kártya beállítása változik, itt is át kell írni (a hívás helye a megjegyzésben).
-import "./environment.mjs";
+import { load } from "./environment.mjs";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-const { agoText, minutesSince, hm: hmCore, hmPad } = await import(new URL("../../src/common/core/format.js", import.meta.url).href);
+const { agoText, minutesSince, hm: hmCore, hmPad, offsetText } = await load("common/core/format.js");
 
 const NOW = Date.parse("2026-11-29T12:00:00+01:00");
 const minutesAgo = (minutesBack) => NOW - minutesBack * 60000; // ennyi perccel ezelőtt (ms)
@@ -70,5 +70,12 @@ describe("'ó:pp' formázók", () => {
   });
   it("érvénytelen dátum: mindenhol 'NaN:NaN'", () => {
     assert.deepEqual(allFour(new Date("x")), Array(4).fill("NaN:NaN"));
+  });
+});
+
+describe("eltolás szövege (Beállítások: redőny fel / le)", () => {
+  it("nulla, negyedórák, egész és vegyes órák, előjellel", () => {
+    assert.deepEqual([0, 0.25, 0.5, 0.75, 1, 1.25, 3].map(offsetText), ["pontosan", "+15 perc", "+30 perc", "+45 perc", "+1 óra", "+1 óra 15 perc", "+3 óra"]);
+    assert.deepEqual([-0.25, -1, -1.5, -2.75].map(offsetText), ["−15 perc", "−1 óra", "−1 óra 30 perc", "−2 óra 45 perc"]);
   });
 });

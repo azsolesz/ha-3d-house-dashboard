@@ -8,7 +8,7 @@ export const VIEW3D_CAMERA_CSS = `
         .pop.campop .hd .hq.seg { display: grid; align-items: stretch; }
         .pop.campop .hd .hq.seg > button { height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; border-radius: var(--d-r-pill); background: none;
           font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--d-t2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        .pop.campop .hd .hq.seg > button.house_button_25 { color: #fff; font-weight: 700; cursor: default; }
+        .pop.campop .hd .hq.seg > button.on { color: #fff; font-weight: 700; cursor: default; }
         .pop.campop .hd .hq.seg > button::after { content: ""; position: absolute; inset: -11px -1px; }
         .pop.campop .hd .hq.seg > button:first-of-type::after { left: -6px; }
         .pop.campop .hd .hq.seg > button:last-of-type::after { right: -6px; }

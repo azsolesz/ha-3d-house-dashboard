@@ -1,4 +1,5 @@
 // Értesítés-chipek.
+import { holdRingCss } from "../../common/glass.js";
 export const NOTIFICATIONS_CSS = `
       /* „note”, nem „info”: az infó-oszlop osztályával ne ütközzön */
       /* színes ikonkorong a kategória szerint, a szöveg „tárgy · lényeg” (a lényeg félkövér) */
@@ -23,11 +24,14 @@ export const NOTIFICATIONS_CSS = `
         opacity: .55; animation: chbr 3s ease-in-out 10; pointer-events: none;  background: rgba(var(--cc), .30); box-shadow: none; }
       /* mérve: az üveg-chipen belüli bármilyen animáció alatt a chip elmosott hátterét minden képkockán újra kell számolni (a próbagépen a kompozitor képkockái a felére estek) – ezért a lélegzés a megjelenés után fél percig tart (10 kör), utána erős, álló fény marad */
       .chip .ic > ha-icon, .chip .ic > img { position: relative; }
+      /* haladásgyűrű az ikonkorong körül (mosás / szárítás, state-render.js) – halvány sáv, rajta a lement rész a chip színével; álló rajz */
+      .chip .ic > svg.pr { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+      .chip .ic > svg.pr circle { fill: none; stroke: rgba(var(--cc), .22); stroke-width: 2.5px; }
+      .chip .ic > svg.pr circle.v { stroke: rgb(var(--cc)); stroke-linecap: round; }
       @keyframes chbr { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { .chip.warn .ic::before { animation: none; opacity: .6; } .chip.crit .ic::after { animation: none; opacity: 0; } }
       .chip.crit .ic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(var(--cc)); animation: chrp 1.5s ease-out infinite; }
       @keyframes chrp { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
       /* hosszan nyomva bezárható chip (vendég mód): a kapu gombjához hasonlóan 1 mp alatt körbefut a keret */
       .chip[data-hold] { position: relative; -webkit-touch-callout: none; user-select: none; }
-      .chip .rg { position: absolute; border-radius: var(--r-pill); border: 2px solid rgb(var(--cc)); clip-path: inset(0 100% 0 0); opacity: 0; pointer-events: none;  inset: 0; }
-      .chip.hold .rg { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1s linear; }`;
+      ${holdRingCss(".chip", "var(--r-pill)")}`;

@@ -1,7 +1,9 @@
-// A kameranapló megnyitása kívülről: a browser_mod ablakokból (pl. az értesítési központ „Csengettek, amíg nem voltatok itthon” sorából) egy
-// fire-dom-event a kaputelefon naplóját nyitja, rögtön az adott felvétellel. A kártya tap_action-je:
-//   { action: fire-dom-event, house_camera_log: { camera: kaputelefon, sensor: sensor.house_sensor_10, ack: input_button.house_input_button } }
-//   camera: a Frigate-kamera neve (CAMS[].frigate); event: a Frigate-esemény azonosítója, VAGY sensor: egy szenzor, amelynek „lista” attribútumának utolsó elemében van az azonosító (a sablonból nem adható át változó adat); ack: megnyitás után megnyomott gomb (a lista ürítése).
+// house-dashboard-impl – a kameranapló megnyitása kívülről: a browser_mod ablakokból (pl. az értesítési központ „Csengettek
+// amíg nem voltatok itthon” sora) egy fire-dom-event a kaputelefon naplóját nyitja, rögtön az adott felvétellel.
+// A kártya tap_action-je
+//   { action: fire-dom-event, house_camera_log: { camera: kaputelefon, sensor: sensor.missed_rings, ack: input_button.missed_rings_ack } }
+//   camera: a Frigate-kamera neve (CAMS[].frigate); event: a Frigate-esemény azonosítója, VAGY sensor: egy szenzor, amelynek „lista” attribútumának
+//   utolsó elemében van az id (a sablonból nem adható át változó adat); ack: megnyitás után megnyomott gomb (a lista ürítése).
 // A browser_mod ablak bezárul, a nézet szükség esetén a kamera szintjére vált, a napló az esemény időszakát mutatja, és kiválasztja a felvételt.
 import { CAMS, logRange, ymd } from "../common/data.js";
 import { VIEW_FLOOR } from "./views.js";

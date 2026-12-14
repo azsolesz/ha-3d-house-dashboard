@@ -92,6 +92,13 @@ describe("roomStatusRing / ringArc / ringTicks", () => {
     assert.ok(svg.includes('stroke="#e8a15a"')); // hangulatfény-ív
     assert.ok(svg.endsWith('<path d="M6.32 23.35 A21 21 0 0 1 12.15 12.15" stroke="#b8c4d0" style="filter:drop-shadow(0 0 2.5px #b8c4d0)"/>'));
   });
+  it("5 eszköz: öt külön rovás, a bekapcsolt lila, a szeleten (190–260°) belül", () => {
+    const svg = H.roomStatusRing([], [], [false, false, true, false, false], null, null);
+    assert.equal(svg.match(/<path /g).length, 5);
+    assert.equal(svg.match(/stroke="#a99bd6"/g).length, 1);
+    assert.ok(svg.startsWith(`<path d="${H.ringArc(190, 200)}"`)); // 10° rovás, 5° köz
+    assert.ok(svg.includes(H.ringArc(250, 260)));
+  });
   it("5-nél több elem egyetlen arányos sáv (hűtés: kék)", () => {
     const svg = H.roomStatusRing([1, 0, 1, 1, 0, 0, 1], [], [], "cool", 1);
     assert.equal(svg.match(/<path /g).length, 4); // sáv + töltés + klíma + redőny-sáv (1 % <= 2: nincs töltés)

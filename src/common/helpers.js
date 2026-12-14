@@ -22,8 +22,8 @@ export const HVAC_GRP = {
 };
 // négyszeletes állapotgyűrű a szobaikon köré (54×54-es SVG, közép 27, sugár 21; hangulatfény-ív kívül, 25-ön)
 export const RING_TRACK_COLOR = "rgba(255,255,255,.22)";
-// éjszakai mód (sensor.heating_night_limit – állapot: a most érvényes határ °C-ban vagy „ki”; attribútumok: fazis, szobak, kivetelek
-// …; a szobáé: sensor.room_demand_<id>.ejszakai). A szín a gyűrűn és a chipeken ugyanaz.
+// éjszakai mód (templates/futes.yaml 1/b: sensor.heating_night_limit – állapot: a most érvényes határ °C-ban vagy „ki”;
+// attribútumok: fazis, szobak, kivetelek …; a szobáé: sensor.szoba_igeny_<id>.ejszakai). A szín a gyűrűn és a chipeken ugyanaz.
 export const NIGHT_ENTITY = E.heatingNightLimit, NIGHT_EXCEPTIONS = "input_text.house_text";
 export const NIGHT_RGB = "150,168,198", NIGHT_RING_COLOR = `rgba(${NIGHT_RGB},.62)`;
 // a most érvényes éjszakai határ (szám) vagy null
@@ -49,7 +49,8 @@ export const ringTicks = (a0, a1, on, col, mood = []) => {
     return `<path d="${ringArc(a0, a1)}" stroke="${RING_TRACK_COLOR}"/>` + (k ? `<path d="${ringArc(a0, a0 + ((a1 - a0) * k) / n)}" ${ringGlow(col)}/>` : "") +
       (mood.some(Boolean) ? `<path d="${ringArc(a0, a1, 25)}" stroke="#e8a15a" style="stroke-width:1.6;filter:drop-shadow(0 0 2px #e8a15a)"/>` : "");
   }
-  const gap = n > 1 ? 9 : 0, w = (a1 - a0 - gap * (n - 1)) / n;
+  // öt elemnél szűkebb köz: a szokásos 9°-kal a rovás (~2,5 px) keskenyebb lenne a köznél, és pöttyökre esne szét
+  const gap = n > 4 ? 5 : n > 1 ? 9 : 0, w = (a1 - a0 - gap * (n - 1)) / n;
   return on.map((o, i) => {
     const s0 = a0 + i * (w + gap);
     return `<path d="${ringArc(s0, s0 + w)}" ${o ? ringGlow(col) : `stroke="${RING_TRACK_COLOR}"`}/>` +
@@ -89,8 +90,8 @@ export function roomHvac(r, h, central) {
     const st = h.states[x.unit]?.state;
     return k === "heat" ? st === "heat" : st === "cool" || st === "dry";
   });
-  // termosztátos szobák: a szoba saját igénye (sensor.room_demand_<id>) – a klíma csak akkor fűti / hűti, ha ez a szoba
-  // kér (a nappalit a Gree és a földszinti klíma is fűtheti); a radiátor a haz_jelzesek.yaml szerint
+  // termosztátos szobák: a szoba saját igénye (sensor.szoba_igeny_<id>) – a klíma csak akkor fűti / hűti, ha ez a
+  // szoba kér (a nappalit a Gree és a földszinti klíma is fűtheti); a radiátor a haz_jelzesek.yaml szerint
   const demandAttrs = h.states[`sensor.room_demand_${r.id}`]?.attributes;
   if (demandAttrs) {
     if (s === "COOLING" && demandAttrs.hutes === true && acRuns("cool")) return "cool";
@@ -151,9 +152,7 @@ export function mergeRoom(r, o) {
       const c0 = d?.cards?.[0] || {}, e = d?.entity || c0.entity || c0.status; // a tv kind (c0.tv) már nem létezik
       if (!e) continue;
       const i = ex.findIndex((x) => x.e === e), old = i >= 0 ? ex[i] : {};
-      // added: az alapbeállításban nem szereplő, a beállításból jött csempe – a szobajelölő gyűrűjének eszköz-szelete nem számolja (render-state.js),
-      // így a gyűrű jelentése nem változik (pl. a szinte mindig járó légtisztító nem gyújtja a Nappaliét)
-      ex[i >= 0 ? i : ex.length] = { ...old, e, name: d.name || old.name || c0.name || null, icon: d.icon || old.icon || c0.icon || null, dev: d, ...(i >= 0 ? {} : { added: true }) };
+      ex[i >= 0 ? i : ex.length] = { ...old, e, name: d.name || old.name || c0.name || null, icon: d.icon || old.icon || c0.icon || null, dev: d };
     }
     m.extras = ex;
   }

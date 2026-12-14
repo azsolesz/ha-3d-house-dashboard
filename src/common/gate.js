@@ -115,3 +115,27 @@ export function gatePos(h, gate, now = Date.now()) {
   _last = null; // végállás / ismeretlen állapot: a korábbi mozgás már nem számít
   return { pos: s === "Nyitva" ? 100 : s === "Zárva" ? 0 : clamp(p0), moving: false, live: true };
 }
+
+// A mozgó kapu élő kijelzése: 5×/mp frissít, amíg a kapu megy (vagy megállás után a HA értékére vár), utána magától leáll – közös a dokk
+// Kapu-csempéjének és a kapucsengő-kártyának, hogy a kettő mindig ugyanazt mutassa.
+//   read(): { hass, gate (a kapu beállítása), el (a csempe) }, vagy null, ha nincs mit frissíteni (a lapról lekerült)
+//   draw(el, pos, stopped): a felirat a hívóé; a sáv (--gp) itt frissül. Végállásban nem hív: azt az állapotrajz intézi
+export class GateLive {
+  constructor(read, draw) { this._read = read; this._draw = draw; this._timer = null; }
+  // on: a gatePos szerint mozog vagy beáll; a már futó ütemet nem indítja újra
+  run(on) {
+    if (!on) { clearTimeout(this._timer); this._timer = null; return; }
+    this._timer ||= setTimeout(() => this._tick(), 200);
+  }
+  _tick() {
+    this._timer = null;
+    const r = this._read();
+    if (!r) return;
+    const p = gatePos(r.hass, r.gate), stopped = !!r.hass.states[r.gate.state]?.state?.startsWith("Megállt");
+    if (isFinite(p.pos) && (p.moving || stopped)) {
+      this._draw(r.el, p.pos, stopped);
+      r.el.style.setProperty("--gp", `${p.pos.toFixed(1)}%`);
+    }
+    this.run(p.moving || !!p.settle);
+  }
+}

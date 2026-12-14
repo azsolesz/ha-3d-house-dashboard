@@ -8,6 +8,7 @@ export const SHELL_CAMERA_LOG_CSS = `
         /* a jelvény érintési felülete csak kifelé (fel, jobbra) bővül – az inset: -8px a pötty látható körének kb. negyedét takarná (nyitott kameraablaknál a közepét is), és a pöttyre koppintva az élőkép helyett a napló nyílna */
         .cdot .nb::after { content: ""; position: absolute; inset: -10px -10px 0 0; }
         .cdot .nb.p {  background: rgb(var(--d-accent)); color: #1a1d22; font-weight: 700; -webkit-backdrop-filter: none; backdrop-filter: none; } /* személy volt: pezsgő keret (a kamera személy-színe), a szám fehér marad */
+        .cdot .nb.al { background: rgb(var(--d-crit)); color: #fff; font-weight: 700; -webkit-backdrop-filter: none; backdrop-filter: none; } /* meg nem nézett veszélyt jelző hang */
         .cdot .nb[hidden] { display: none; }
         /* napló szűrősáv: ‹ időszak › + Szűrő; a panel lebegve a kép fölött */
         .pop .rs[data-k="flt"] { position: relative; z-index: 3; }
@@ -44,7 +45,7 @@ export const SHELL_CAMERA_LOG_CSS = `
         .pop .lgpt {  margin-top: 16px; }
         .pop .lgpt:first-child {  margin-top: 0; }
         .pop .lgpan .lgchips {  margin-top: 8px; }
-        .pop .lgchips button.house_button_32:not(.on) { opacity: .45; }
+        .pop .lgchips button.z:not(.on) { opacity: .45; }
         .pop .lgdrow { display: flex; gap: 8px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
         .pop .lgdin { flex: 1 1 150px; min-width: 0; box-sizing: border-box;
           color: #fff; font: inherit; color-scheme: dark; }
@@ -62,9 +63,9 @@ export const SHELL_CAMERA_LOG_CSS = `
         .pop .lgchips button {
           font: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; --mdc-icon-size: 15px; -webkit-tap-highlight-color: transparent; }
         .pop .lgchips button b { font-weight: 600; }
-        .pop .lgchips button.house_button_25 b {  color: #fff; }
+        .pop .lgchips button.on b {  color: #fff; }
         .pop .lgchips button:active { transform: scale(var(--press-scale)); }
-        .pop .lgnone .lgall { margin: 10px auto 0; display: flex; }
+        .pop .lgnone .lgall, .pop .lglist > .lgall { margin: 10px auto 0; display: flex; }
         .pop .lgpic { position: relative; overflow: hidden; background: linear-gradient(160deg, #1c2430, #10151c);  border: 0; border-radius: var(--d-r-block); }
         .pop .lgpic .lgbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: brightness(.55) saturate(.6); }
         .pop .lgpic .lgsvg, .pop .lgpic .lgsvg svg { position: absolute; inset: 0; width: 100%; height: 100%; }

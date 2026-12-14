@@ -7,9 +7,9 @@
     {
       "type": "custom:house-covers-card",
       "full": true,
-      "group": "cover.unit_11_shutter",
-      "open_time": "sensor.house_timestamp_2",
-      "close_time": "sensor.house_timestamp_3",
+      "group": "cover.unit_10_shutter",
+      "open_time": "sensor.house_timestamp",
+      "close_time": "sensor.house_timestamp_2",
       "automation": "automation.house_automation_8",
       "sun_guard": "input_number.house_value_8",
       "floors": [
@@ -65,7 +65,7 @@
         "icon": "mdi:hand-back-right",
         "tap_action": {
           "action": "perform-action",
-          "perform_action": "button.house_button_29",
+          "perform_action": "button.press",
           "target": {
             "entity_id": "button.nappali_button"
           }
@@ -91,7 +91,7 @@
         "icon": "mdi:hand-back-right",
         "tap_action": {
           "action": "perform-action",
-          "perform_action": "button.house_button_29",
+          "perform_action": "button.press",
           "target": {
             "entity_id": "button.dolgozoszoba_button"
           }
@@ -117,7 +117,7 @@
         "icon": "mdi:hand-back-right",
         "tap_action": {
           "action": "perform-action",
-          "perform_action": "button.house_button_29",
+          "perform_action": "button.press",
           "target": {
             "entity_id": "button.vendegszoba_1_button"
           }
@@ -143,7 +143,7 @@
         "icon": "mdi:hand-back-right",
         "tap_action": {
           "action": "perform-action",
-          "perform_action": "button.house_button_29",
+          "perform_action": "button.press",
           "target": {
             "entity_id": "button.vendegszoba_2_button"
           }

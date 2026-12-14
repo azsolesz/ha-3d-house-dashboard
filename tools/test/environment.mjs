@@ -5,7 +5,8 @@ process.env.TZ = "Europe/Budapest";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import path from "node:path";
 
-export const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
+// a teszthez képest: elkülönített másolatból futtatva a másolat forrását ellenőrzi, nem az eredetit
+export const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src");
 
 // Hamis böngésző-elemek (csak annyi, amennyit a modulok importáláskor érintenek)
 const store = new Map();
@@ -18,7 +19,7 @@ globalThis.window ??= globalThis;
 globalThis.window.dispatchEvent ??= () => true;
 globalThis.window.matchMedia ??= () => ({ matches: false });
 globalThis.matchMedia ??= globalThis.window.matchMedia;
-globalThis.document ??= { body: {}, createElement: () => ({ style: {}, append() {}, classList: { add() {}, remove() {} } }) };
+globalThis.document ??= { body: {}, addEventListener() {}, removeEventListener() {}, createElement: () => ({ style: {}, append() {}, classList: { add() {}, remove() {} } }) };
 globalThis.HTMLElement ??= class {};
 globalThis.customElements ??= { define() {}, get() {} };
 

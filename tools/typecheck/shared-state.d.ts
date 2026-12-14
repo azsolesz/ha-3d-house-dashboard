@@ -10,7 +10,7 @@ interface EngineState {
   // állapot
   renderer: any; scene: any; views: any; loaded: any; disposed: any; nodes: any; covers: any; openings: any; fixtures: any; indicators: any;
   lamps: any; orbits: any; terrain: any; sunLayerSlots: any; viewLayers: any; atlasUniforms: any; sharedUniforms: any; isRotated: any;
-  coverClosed: any; coverShown: any; coverCurve: any; coverEntities: any; coverMotion: any; allCoversOpen: any; moving: any;
+  coverClosed: any; coverShown: any; coverOpenings: any; heatNodes: any; coverCurve: any; coverEntities: any; coverMotion: any; allCoversOpen: any; moving: any;
   night: any; nightInterior: any; dayMultiplier: any; nightMultiplier: any; BLACK: any; BOT_CUT: any; TOP_CUT: any;
   _dayMultiplierValue: any; _nightMultiplierValue: any; _hulls: any; _occ: any; _tbox: any; _fastMats: any; _govState: any; _key: any;
   _lampAccumulator: any;
@@ -56,7 +56,7 @@ interface HouseViewState {
   // állapot (a mezőt egy másik fájl hozza létre)
   _alarms: any; _alarmsPart: any; _baseKitObj: any; _built: any; _camAlerts: any; _camAlertsPart: any; _camFs: any; _camFsPart: any; _camLog: any;
   _camLogPart: any; _camPop: any; _camPopPart: any; _cameraDots: any; _camsPart: any; _climate: any; _climatePart: any; _config: any;
-  _coversPart: any; _devPop: any; _devPopPart: any; _draft: any; _draftPart: any; _engine: any; _floor: any; _fog: any; _hass: any;
+  _coversPart: any; _devPop: any; _devPopPart: any; _draft: any; _draftPart: any; _heat: any; _heatPart: any; _engine: any; _floor: any; _fog: any; _hass: any;
   _heatMapMode: any; _keepClearRects: any; _lights: any; _lightsPart: any; _loadingIndicator: any; _marks: any; _onCameraViewEvent: any;
   _openPopupId: any; _orbitGroup: any; _otherPopupRects: any; _overlay: any; _picH: any; _picW: any; _popupKitObj: any;
   _popupLayer: any; _precipState: any; _realHass: any; _removedLights: any; _resizeObserver: any; _roomCams: any; _roomCamsPart: any;
@@ -80,7 +80,7 @@ declare module "../../src/house-view/engine-sync.js" { interface EngineSyncMixin
 // ---- keret (src/dashboard): HouseDashboard + 6 mixin ---------------------------------------------------------------------------------
 interface DashboardState {
   // állapot (a mezőt egy másik fájl hozza létre)
-  _alarm: any; _alarmPart: any; _bg: any; _bgPart: any; _camLinkPart: any; _camPoke: any; _dialogsPart: any; _popupGrow: any; _camTiles: any; _camTilesPart: any; _cards: any;
+  _alarm: any; _alarmPart: any; _bg: any; _bgPart: any; _camLinkPart: any; _remindersPart: any; _camPoke: any; _dialogsPart: any; _popupGrow: any; _camTiles: any; _camTilesPart: any; _cards: any;
   _chipsResizeObserver: any; _config: any; _deviceLinkPart: any; _dock: any; _dockPart: any; _popups: any; _stateRender: any; _stateRenderPart: any; _interactionPart: any; _popupsPart: any; _floors: any; _floorsBox: any; _frame: any; _hass: any;
   _header: any; _headerPart: any; _idle: any; _idlePart: any; _infoFade: any; _infoFitSoon: any; _infoLaidOutHeight: any; _map: any; _mapPart: any;
   _pages: any; _pagesPart: any; _perfPart: any; _renderDeps: any; _renderedAt: any; _swapping: any; _view: any; _viewLensAnim: any;
@@ -107,7 +107,7 @@ interface RoomPanelState {
   _fit: AnyFn; _fitDate: AnyFn; _fitHeight: AnyFn; _getOptimistic: AnyFn; _glass: AnyFn; _idle: AnyFn; _loadSky: AnyFn; _merge: AnyFn;
   _onHidden: AnyFn; _onTick: AnyFn; _refresh: AnyFn; _render: AnyFn; _setThermostat: AnyFn; _show: AnyFn; _showCoverGoal: AnyFn; _since: AnyFn;
   _sky: AnyFn; _skyPreload: AnyFn; _sockWatch: AnyFn; _subscribeWeather: AnyFn; _target: AnyFn; _thermostatRange: AnyFn; _toast: AnyFn;
-  _traceFp: AnyFn; _traceHass: AnyFn; _vac: AnyFn; _wake: AnyFn; _watchConnection: AnyFn; _weather: AnyFn;
+  _traceFp: AnyFn; _traceHass: AnyFn; _vac: AnyFn; _wake: AnyFn; _watchConnection: AnyFn; _unwatchConnection: AnyFn; _dragEnd: AnyFn; _weather: AnyFn;
 }
 declare module "../../src/room-panel/room-panel.js" { interface HouseRoomPanelView extends RoomPanelState {} }
 declare module "../../src/room-panel/parts/layout.js" { interface RoomPanelLayoutMixin extends RoomPanelState, HTMLElement {} }

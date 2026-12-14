@@ -31,7 +31,7 @@ export const PHONE_CSS = `
         -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--line);  border-color: transparent; box-shadow: var(--d-hl), var(--glass-sh-s); }
       .nseg button { height: 40px; padding: 0 14px; border-radius: var(--r-pill); background: none; font-size: var(--fs-s); font-weight: 500; color: rgba(255,255,255,.82);
         white-space: nowrap; transition: background .2s, color .2s; -webkit-tap-highlight-color: transparent; }
-      .nseg button.house_button_25 { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--rgb-accent), .55); }
+      .nseg button.on { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--rgb-accent), .55); }
       /* a tableté szerint – ikon + felirat, a kijelölés a csúszó üveglencse (.ind), váltáskor fénycsík, felpattanó ikon, szikrák */
       .nseg button[data-v] { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 12px; --mdc-icon-size: 18px; }
       .nseg button[data-v].on { background: none; box-shadow: none; }
@@ -62,14 +62,14 @@ export const PHONE_CSS = `
       .fr.narrow .more::-webkit-scrollbar { display: none; }
       .fr.narrow.land .more { padding: 8px; gap: 6px;  width: 372px; }
       .fr.narrow.land .more button {  height: 52px; }
-      .fr.narrow.land .more button.house_button_31 {  height: 48px; }
+      .fr.narrow.land .more button.wide {  height: 48px; }
       .perf { position: absolute; left: 8px; bottom: 132px; z-index: 9; padding: 6px 10px; background: rgba(0,0,0,.75); color: #9f9;
         font: 12px/1.4 ui-monospace, monospace; white-space: pre; pointer-events: none;  border-radius: var(--d-r-inner); }
       @media (prefers-reduced-motion: reduce) { .snack, .seg button { transition: none; } .hb.crit::after { animation: none; opacity: 1; } .page.on { animation: none; }
         .chip.new, .chip.np.new, .chip .eq i, .chip .tx.run > .mq, .chip.warn .ic, .chip.crit .ic::after { animation: none; } }
       /* a hő / pára ikon kikapcsolva is a saját színében (halványan), hogy látsszon, mire való */
-      .seg button.house_button_22:not(.on)[data-m="temp"] { color: rgba(245,167,132,.78); }
-      .seg button.house_button_22:not(.on)[data-m="hum"] { color: rgba(165,214,238,.78); }
+      .seg button.mp:not(.on)[data-m="temp"] { color: rgba(245,167,132,.78); }
+      .seg button.mp:not(.on)[data-m="hum"] { color: rgba(165,214,238,.78); }
       .seg .views { display: flex; align-items: center; gap: 2px; }
       /* a 3D Kívül nézetben a bal felső szabad helyen a három kültéri kamera (első nagyban, a másik kettő alatta) */
       .ct3box { position: absolute; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s, left .5s cubic-bezier(.4,0,.2,1), top .5s cubic-bezier(.4,0,.2,1), width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1); }

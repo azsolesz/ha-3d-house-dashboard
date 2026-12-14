@@ -5,7 +5,7 @@
 // házképé. A többi rész a house-view.js _popupKit-jén át éri el.
 import { bindTapFx } from "../camera/camera-controls.js";
 import { calm, animate, play, pop, lens, replayCss, EASE } from "../common/animations.js";
-import { CAMS } from "../common/data.js";
+import { CAMS, escapeHtml } from "../common/data.js";
 import { TAP_FX_SELECTOR } from "./styles.js";
 
 // a csúszó választó lencséje – a .seg konténer utolsó eleme (a gombok után). A helye a CSS-ből (--n gomb, --i kijelölt; styles.js .seg >
@@ -88,7 +88,7 @@ export class ViewPopups {
 
   headerHtml(r) {
     return `<div class="ri"><ha-icon icon="${r.icon}"></ha-icon></div>` +
-      `<div class="ht"><b>${r.name}</b><small class="hs"></small></div>` +
+      `<div class="ht"><b>${escapeHtml(r.name)}</b><small class="hs"></small></div>` +
       `<div class="x" data-close title="Bezár"><ha-icon icon="mdi:close"></ha-icon></div>`;
   }
 
@@ -132,8 +132,6 @@ export class ViewPopups {
     const key = `${left},${top},${pw},${ph}`;
     if (p._positionKey === key) return;
     p._positionKey = key;
-    p._left = left;
-    p._top = top;
     p.style.left = `${left}px`;
     p.style.top = `${top}px`;
     this._hideUnderPopup({ left, top, right: left + pw, bottom: top + ph });
@@ -385,10 +383,10 @@ export class ViewPopups {
     };
   }
 
-  // ---- rejtve megtartott szobaablak ----
-  // A bezárt szobaablak nem törlődik, hanem rejtve (.out.park, _kept) a rétegben marad; ugyanannak a szobának az újranyitásakor nem épül újra (a tableten
-  // a felépítés és a vele járó teljes stílus-újraszámolás a nyitás akadásának nagyobbik fele), csak frissül és ugyanúgy kinő (room-popup.js render).
-  // Legfeljebb ROOM_KEEP darab; a kamerakép leáll (a kártya kikerül), újranyitáskor újra betöltődik. Visszaadja, megtartotta-e (különben a hívó törli)
+  // rejtve megtartott szobaablak ---- A bezárt szobaablak nem törlődik, hanem rejtve (.out.park, _kept) a rétegben marad; ugyanannak a szobának az újranyitásakor
+  // nem épül újra (a tableten a felépítés és a vele járó teljes stílus-újraszámolás a nyitás akadásának nagyobbik fele), csak frissül és ugyanúgy kinő
+  // (room-popup.js render). Legfeljebb ROOM_KEEP darab; a kamera helyén csak névtábla van (a teljes képernyő élőképe a slotból kikerül). Visszaadja, megtartotta-e
+  // (különben a hívó törli)
   _keepRoomPopup(p) {
     if (!p?.isConnected || !p.classList.contains("rp") || p._parked) return false;
     for (const slot of p.querySelectorAll(".slot.cam")) { slot._card = null; slot.innerHTML = ""; }

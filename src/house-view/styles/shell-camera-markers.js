@@ -25,7 +25,13 @@ export const SHELL_CAMERA_MARKERS_CSS = `
           content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6);
           animation: rphalo 2.2s ease-out infinite; pointer-events: none;
         }
-        @media (prefers-reduced-motion: reduce) { .cdot.person::before, .cdot.obj::before { animation: none; } }
+        /* veszélyt jelző hang (füstjelző, tűzjelző, üvegtörés): piros, mint a szobajelölő riasztása */
+        .cdot.alarm { border-color: rgba(var(--d-crit), .9); color: #fff; box-shadow: 0 0 14px rgba(var(--d-crit), .6); }
+        .cdot.alarm::before {
+          content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid rgba(var(--d-crit), .9);
+          animation: rphalo 1.8s ease-out infinite; pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) { .cdot.person::before, .cdot.obj::before, .cdot.alarm::before { animation: none; } }
         .cdot.sel { border: 2px solid var(--c-accent); outline: 3px solid rgba(var(--rgb-accent), .3); outline-offset: 1px; }
         .cdot .lbl {
           position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); white-space: nowrap; display: none;
@@ -34,9 +40,11 @@ export const SHELL_CAMERA_MARKERS_CSS = `
          border: 0; border-radius: var(--d-r-pill); padding: 4px 10px; background: rgba(12,15,20,.66); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .5); }
         .cdot.person .lbl {  box-shadow: inset 0 0 0 1px rgba(var(--rgb-pers), .55); }
         .cdot .lbl ha-icon { color: var(--c-accent); }
-        .cdot.person .lbl, .cdot.obj .lbl { display: flex; }
+        .cdot.person .lbl, .cdot.obj .lbl, .cdot.alarm .lbl { display: flex; }
+        .cdot.alarm .lbl { box-shadow: inset 0 0 0 1px rgba(var(--d-crit), .8); }
+        .cdot.alarm .lbl ha-icon { color: rgb(var(--d-crit)); }
         .cdot.obj .lbl ha-icon { color: rgba(255,255,255,.85); }
-        .cdot.person.tst .lbl { display: none; }
+        .cdot.person.tst .lbl, .cdot.alarm.tst .lbl { display: none; }
         .cdot.lft .lbl { left: auto; right: calc(100% + 6px); }
         /* előnézet hosszú nyomásra: pillanatkép a jelölő fölött, elengedéskor eltűnik */
         .cprev {

@@ -45,7 +45,8 @@ export const bindTap = (card, fn) => {
   card.addEventListener("pointerdown", (e) => { pd = [e.clientX, e.clientY]; });
   card.addEventListener("click", (e) => { if (!pd || Math.hypot(e.clientX - pd[0], e.clientY - pd[1]) < 10) fn(e); });
 };
-// görgethető lista (.sc) elhalványulásai: fs = van még előtte, fe = van még utána; x: vízszintes
+// görgethető lista (.sc) elhalványulásai: fs = van még előtte, fe = van még utána; x: vízszintes. Visszaadja az újraszámolót: ha a tartalom
+// magassága görgetés nélkül változik (később betöltődő lista), a gazda hívja
 export const bindScrollFade = (el, x) => {
   const f = () => {
     const a = x ? el.scrollLeft : el.scrollTop, v = x ? el.clientWidth : el.clientHeight, t = x ? el.scrollWidth : el.scrollHeight;
@@ -54,7 +55,13 @@ export const bindScrollFade = (el, x) => {
   };
   el.addEventListener("scroll", f, { passive: true });
   f();
+  return f;
 };
+// a hosszan nyomandó elem kerete 1 mp alatt körbefut (a.rg réteg; a nyomás alatt az elem „hold” osztályú – bindHold) – a főoldal chipjei
+// (vendég mód, éjszakai mód) és a Számlák ablak „Befizettem” gombja közös stílusa; sel: az elem, radius: a lekerekítése, színe: --cc
+export const holdRingCss = (sel, radius) => `
+      ${sel} .rg { position: absolute; border-radius: ${radius}; border: 2px solid rgb(var(--cc)); clip-path: inset(0 100% 0 0); opacity: 0; pointer-events: none;  inset: 0; }
+      ${sel}.hold .rg { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1s linear; }`;
 // hosszú nyomás (pl. a kapu nyitása): csak az elsődleges mutató (egy ujj, bal egérgomb) indítja; amíg fut, újabb érintés nem indít másodikat, és
 // csak ugyanannak a mutatónak az elengedése / elhagyása / megszakítása számít. Különben két ujjnál vagy tenyérnél a második lenyomás felülírná
 // az időzítőt, az első árván lefutna, és egy rövid érintés is nyitná a kaput. onHold: az idő letelte; onShort: korábbi elengedés (tájékoztatás);

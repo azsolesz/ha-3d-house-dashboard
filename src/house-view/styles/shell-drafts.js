@@ -11,6 +11,10 @@ export const shellDraftsCss = () => `
         .drf.cold { --dc: rgba(214,238,255,.78); --dg: rgba(150,205,255,.36); --sp: 3.8s; }
         .drf.warm { --dc: rgba(255,200,130,.95); --dg: rgba(255,150,64,.34); --sp: 2.8s; }
         .drf.on { opacity: calc(.4 + .6 * var(--k)); }
+        /* hőfodor a fűtő radiátor fölött (radiator-heat.js): a meleg huzat fonalai, telítettebb borostyánnal – a világos falon is látsszon */
+        .drf.warm.rht .szw { --szc: #ffb877; --szk: rgba(150,72,12,.34); }
+        /* a fonalak nem hajlanak tovább fölfelé (a pálya már a „fel” irány, a fal tetejéig): így a ház fala fölé nem érnek */
+        .drf.warm.rht .szl { --drift: 0px; --bend: 0deg; }
         .drf.on.calm { opacity: calc((.4 + .6 * var(--k)) * .5); --spm: 1.9; }
         /* eső / hó: a nyíláson át beeső csíkok, ill. pelyhek */
         .drf i { position: absolute; left: 4%; top: 50%; display: none; opacity: 0; border-radius: 2px; }

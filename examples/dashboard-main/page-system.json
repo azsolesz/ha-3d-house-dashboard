@@ -13,27 +13,30 @@
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_14",
+          "entity": "sensor.house_sensor_18",
           "name": "CPU",
           "icon": "mdi:cpu-64-bit"
         },
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_16",
+          "entity": "sensor.house_sensor_20",
           "name": "Memória",
           "icon": "mdi:memory"
         },
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_15",
+          "entity": "sensor.house_sensor_19",
           "name": "Lemez",
           "icon": "mdi:harddisk"
         }
       ],
       "min": 220,
       "full": true
+    },
+    {
+      "type": "custom:house-maintenance-card"
     },
     {
       "type": "custom:house-section-card",
@@ -77,7 +80,7 @@
           "type": "custom:house-device-card",
           "kind": "panel",
           "name": "Hálószoba",
-          "screen": "switch.house_switch_21",
+          "screen": "switch.house_switch_20",
           "restart": "button.house_restart_2"
         },
         {
@@ -115,7 +118,7 @@
           ],
           "screens": [
             "switch.gyerekszoba_switch_3",
-            "switch.house_switch_21",
+            "switch.house_switch_20",
             "switch.vendegszoba_1_switch_2",
             "switch.vendegszoba_2_switch_2",
             "switch.dolgozoszoba_switch_2"

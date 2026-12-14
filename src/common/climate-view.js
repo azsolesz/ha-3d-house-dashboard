@@ -203,7 +203,7 @@ export class ClimateViewMixin {
   }
 
   // 12 órás görbe: vonal = hőmérséklet, szaggatott = beállított érték, alsó sáv = mikor fűtött (radiátor vagy klíma) /
-  // hűtött – a klímát a szoba saját igénye (sensor.room_demand_<id>) és az Agy állapota adja, mint a roomHvac-ban
+  // hűtött – a klímát a szoba saját igénye (sensor.szoba_igeny_<id>) és az Agy állapota adja, mint a roomHvac-ban
   _climateChartHtml(r, c, set) {
     const demandEntity = this._hass.states[`sensor.room_demand_${r.id}`] ? `sensor.room_demand_${r.id}` : null;
     const run = c.kind === "cool" ? (demandEntity ? null : HVAC_GRP[r.grp]?.cool) : r.rad;

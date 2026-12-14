@@ -128,17 +128,18 @@ export class LayoutMixin {
     };
     if (!narrow) info.hidden = false; // telefonon a _infoFit dönt (sáv vagy rejtett)
     for (const f in this._floors) this._floors[f].el.toggleAttribute("compact", narrow); // telefonon kisebb jelölők (house-3d-view)
-    // Nem telefonon a személyek és a csengő a bal oszlopba, az óra-blokk alá kerülnek (fr.side-hdr: a .hdr sor az óra alatt, balra igazítva, a
-    // kapszulák jobbra nyílnak – person-card mirror); az infó-oszlop a képernyő tetejéig felcsúszik. Telefonon a személyek felirata a
-    // kapszulában van (nem a kör alatt): az infó 12 px-re a fejléc köreinek alja (8 + 58) alatt kezdődik.
-    const clk = fr.querySelector(".clk"), sideHdr = !narrow, infoTop = sideHdr ? 8 + sa.t : 78;
+    // nem telefonon a személyek és a csengő a bal oszlopba, az óra-blokk alá kerülnek (fr.side-hdr: a.hdr sor az óra alatt, balra igazítva, a
+    // kapszulák jobbra nyílnak – person-card mirror); az infó-oszlop a képernyő tetejéig felcsúszik.: álló telefonon is így, kisebb közökkel – a jobb
+    // oldal felső része az infó-sávé, a naptár több eseményt mutat. Fekvő telefonon (land) a fejléc jobbra fent marad: a bal oszlop alacsony, a
+    // chipeké
+    const clk = fr.querySelector(".clk"), sideHdr = !land, infoTop = sideHdr ? 8 + sa.t : 78, gap = narrow ? 12 : 20;
     info.style.top = `${infoTop}px`;
     fr.classList.toggle("side-hdr", sideHdr);
     fr.querySelector("house-person-card")?.toggleAttribute("mirror", sideHdr);
     const hdr = fr.querySelector(".hdr"), clkBottom = Math.round(6 + sa.t + (clk.offsetHeight || 200));
-    if (sideHdr) hdr.style.top = `${clkBottom + 20}px`; else hdr.style.top = ""; // a névnap alatt ugyanakkora rés, mint a személyek és a chipek között
+    if (sideHdr) hdr.style.top = `${clkBottom + gap}px`; else hdr.style.top = ""; // a névnap alatt ugyanakkora rés, mint a személyek és a chipek között
     const sideH = sideHdr ? hdr.offsetHeight : 0; // a teljes sor (a zene-chip a személyek alatt, új sorban is lehet)
-    fr.querySelector(".chips").style.top = `${clkBottom + 20 + (sideH ? sideH + 20 : 0)}px`; // 20 px térköz az óra blokkja és az első chip között (mindenhol)
+    fr.querySelector(".chips").style.top = `${clkBottom + gap + (sideH ? sideH + gap : 0)}px`; // 20 (telefonon 12) px térköz az óra blokkja és az első chip között (mindenhol)
     // Álló keretben az oszlop legalább 320 px széles (különben 700–1023 px között W / 2 + 156-tól indulna: 800 px-en csak 236 px, az időjárás fejléce levágva,
     // a hősávok pöttyé zsugorodnának), de az óra számjegyeit nem takarja (az oszlop teteje az óra magasságában van); 1024 px-en nem változik. Az óra
     // számjegyei az óra-blokk árnyék-DOM-jában vannak (.tm); a keret saját .tm-jét nem szabad keresni, az nincs. Különben az infó-oszlop 700–1023 px-en
@@ -261,7 +262,7 @@ export class LayoutMixin {
     if (col) { // a jobb sáv a fejléc (person-chipek / csengő) alatt kezdődik
       let hb = 0;
       for (const el of fr.querySelectorAll(".hdrc > *, .hdr .hb")) { const b = el.getBoundingClientRect(); if (b.height) hb = Math.max(hb, b.bottom - F.top); }
-      top = (hb || 64) + 40; // 40 px, mint PC-n (infoTop 104 = 64 + 40): a person-chipek alatti felirat (pl. „Mintaváros / 2ó”) ebbe a résbe kerül, nem lóg az időjárásba
+      top = fr.classList.contains("side-hdr") ? 8 + this._safeArea().t : (hb || 64) + 40; // a bal oszlopos fejlécnél a sáv a képernyő tetején kezdődik; különben 10 → 40 px, mint PC-n (infoTop 104 = 64 + 40): a person-chipek alatti felirat (pl. „Mintaváros / 2ó”) ebbe a résbe kerül, nem lóg az időjárásba
     }
     // A látható szint legfelső jelölője (ha még nincs: a kép teteje). A sáv alja legfeljebb a ház teteje is (a doboza a képen; a jelölőtől 8 px rés, a
     // háztetőig rés nélkül, mint a Földszinten – a 2 px-es tűrés a kerekítésé, így a Földszint telefonon nem változik). Kívül nézetben a jelölők a falakon
@@ -285,6 +286,8 @@ export class LayoutMixin {
     info.classList.remove("csak1");
     const kids = [...info.children], k1 = kids.find((c) => c.localName === "house-weather-card") || kids.find((c) => c.offsetHeight > 0) || kids[0];
     for (const c of kids) c.classList.toggle("k1", c === k1);
+    // a két telefonos kártya kb. fele-fele, mint a tableten: az időjárás legfeljebb a sáv feléig ér, a naptáré a többi
+    if (col) for (const c of cards) c.setStripRoom?.((avail - (parseFloat(getComputedStyle(info).rowGap) || 0)) / 2);
     if (col) this._fillInfo(avail); // a kitöltős naptár annyi eseményt mutat, amennyi a ház legfelső jelölőjéig elfér
     if (info.scrollHeight > avail) info.classList.add("csak1");
     if (info.scrollHeight > Math.max(avail, limMk - 8 - top)) info.hidden = true; // csak az időjárás: a legfelső jelölőig
@@ -310,9 +313,10 @@ export class LayoutMixin {
     const gap = parseFloat(getComputedStyle(info).rowGap) || 0, kids = [...info.children].filter((c) => fill.includes(c) || c.offsetHeight > 0);
     const rest = kids.filter((c) => !fill.includes(c)).reduce((s, c) => s + c.offsetHeight, 0);
     let each = (maxH - rest - gap * Math.max(0, kids.length - 1)) / fill.length;
-    // A bal oszlopos fejléc mellett (side-hdr) a kitöltős naptár legfeljebb akkora, mint a többi kártya (az időjárás), hogy a két kártya egyforma magas
-    // legyen; a maradék hely a 3D-s házé.
-    if (this._frame.classList.contains("side-hdr") && kids.length === 2 && rest > 0) each = Math.min(each, rest);
-    for (const c of fill) c.setFillHeight(Math.max(0, each));
+    // a bal oszlopos fejléc mellett (side-hdr) a kitöltős naptár legfeljebb akkora, mint a többi kártya (az időjárás) – a két kártya egyforma magas; a
+    // maradék hely a 3D-s házé: álló tableten nincs ilyen korlát, és a naptár nem egész eseménynél áll meg – lefelé a ház tetejéig tart
+    const wide = this._frame.classList.contains("wide"), exact = !wide && !this._frame.classList.contains("narrow");
+    if (wide && kids.length === 2 && rest > 0) each = Math.min(each, rest);
+    for (const c of fill) c.setFillHeight(Math.max(0, each), exact);
   }
 }

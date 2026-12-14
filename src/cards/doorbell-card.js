@@ -1,15 +1,13 @@
-// =====================================================================================================================
-// house-doorbell-card – a Kapucsengő: a telefon `kapucsengo` nézete és a tablet csengetés-ablaka (a „Kapucsengő” automatizmus browser_mod felugrója)
-// ugyanezt a kártyát mutatja. A kamera-ablak dizájnja: fejléc (ikon, név, állapot; középen HD/4K), élőkép (house-camera: kép + hang WebRTC-n, a hang
-// alapból BE, bal fent teljes képernyő, jobb lent Hang / Beszéd – a beszéd-csatorna megnyitáskor előre felépül), alatta a kapu: széles gomb, 1 mp-ig
-// nyomva tartva nyit (mint a dokk kapugombja), a kapu állapota és állása rajta. Beállítás: { type: custom:house-doorbell-card, stream: kaputelefon,
-// stream_4k: kaputelefon_4k, camera: camera.cam_3, instance: frigate,
-//   name: Kaputelefon, sound: true, gate: { script: script.gate_open_script, state: input_select.gate_state, position: sensor.gate_position_camera,
-//   model: sensor.gate_position (alapértelmezett: az állás élőben a kapumodellből – common/gate.js; a position csak tartalék) },
-//   ring: binary_sensor.house_state_15, after_gate_off: input_boolean.house_flag_9 (a tablet ablakánál: nyitás után a jelző ki →
-//   az automatizmus bezárja az ablakot), close: input_boolean.house_flag_9 (X a fejlécben: a jelzőt kikapcsolja – a browser_mod ablak
+// house-doorbell-card – a Kapucsengő: a telefon `kapucsengo` nézete és a tablet csengetés-ablaka (a „Kapucsengő” automatizmus
+// browser_mod felugrója) ugyanezt a kártyát mutatja. A kamera-ablak dizájnja: fejléc (ikon, név, állapot; középen HD/4K), élőkép (house-camera
+// kép + hang WebRTC-n, a hang alapból BE, bal fent teljes képernyő, jobb lent Hang / Beszéd – a beszéd-csatorna megnyitáskor előre felépül)
+// alatta a kapu: széles gomb, 1 mp-ig nyomva tartva nyit (mint a dokk kapugombja), a kapu állapota és állása rajta.
+// Beállítás: { type: custom:house-doorbell-card, stream: kaputelefon, stream_4k: kaputelefon_4k, camera: camera.cam_3, instance: frigate
+//   name: Kaputelefon, sound: true, gate: { script: script.gate_open_script, state: input_select.gate_state, position: sensor.gate_position_camera
+//   model: sensor.gate_position }
+//   ring: binary_sensor.doorbell_ring, after_gate_off: input_boolean.house_flag_7 (a tablet ablakánál: nyitás után a jelző ki →
+//   az automatizmus bezárja az ablakot), close: input_boolean.house_flag_7 (X a fejlécben: a jelzőt kikapcsolja – a browser_mod ablak
 //   dismissable: false, csak így zárható), go2rtc_url (csak teszt) }
-// =====================================================================================================================
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml, setCamViewOpen } from "../common/data.js";
 import { loadFonts } from "../common/fonts.js";
@@ -18,7 +16,7 @@ import { defineElement, navigate, callService } from "../common/ha-compat.js";
 import { HOST_TOKENS_CSS, bindHold } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
 import { closeButtonCss } from "../common/popup-chrome.js";
-import { gatePos, noteHassClock } from "../common/gate.js";
+import { gatePos, GateLive, noteHassClock } from "../common/gate.js";
 import { E } from "../common/model/entities.js";
 const TAP_FX_SELECTOR = ".ccb, .fsb, .hq span"; // koppintás-visszajelzés (nuTapFx); a bezáróé a közös keretből (common/popup-chrome.js)
 
@@ -139,6 +137,7 @@ const DOORBELL_CSS = `
 `;
 
 export class HouseDoorbellCard extends HouseCard {
+  /** @type {GateLive | undefined} */ _gateLive;
   setConfig(c) {
     if (!c.stream) throw new Error("house-doorbell-card: stream (a Frigate go2rtc stream neve) kell");
     this._c = { instance: "frigate", name: "Kaputelefon", sound: true, prepare_talk: true, ...c };
@@ -167,7 +166,7 @@ export class HouseDoorbellCard extends HouseCard {
     setCamViewOpen(this, true); // amíg ez látszik, a 3D kártya személyészlelés-értesítése nem ugrik fel
   }
 
-  disconnectedCallback() { super.disconnectedCallback(); this._fs?.close(); clearTimeout(this._toastTimer); clearTimeout(this._gateTimer); this._gateTimer = null; this._ro?.disconnect(); setCamViewOpen(this, false); }
+  disconnectedCallback() { super.disconnectedCallback(); this._fs?.close(); clearTimeout(this._toastTimer); this._gateLive?.run(false); this._ro?.disconnect(); setCamViewOpen(this, false); }
 
   _build() {
     const c = this._c, r = this.shadowRoot;
@@ -293,30 +292,18 @@ export class HouseDoorbellCard extends HouseCard {
       g.classList.toggle("stopped", stp);
       g.classList.toggle("live", !!gp.live);
       if (mv || stp) g.style.setProperty("--gp", isFinite(pos) ? `${pos.toFixed(1)}%` : "100%");
-      this._gateLive(gp.moving || !!gp.settle);
+      (this._gateLive ||= new GateLive(() => this._gateNow(), (el, p, st) => this._gateText(el, p, st))).run(gp.moving || !!gp.settle);
     }
   }
 
   _gateSub(pos, stp) { return isFinite(pos) ? `${Math.round(pos)} % · ${stp ? "tartsd nyomva a folytatáshoz" : "koppints a megállításhoz"}` : stp ? "tartsd nyomva 1 másodpercig" : "koppints a megállításhoz"; }
 
-  // Mozgó kapunál az állás (felirat + sáv) 5×/mp frissül a kapumodellből – a dokk Kapu-csempéjével azonos (dashboard/state-render.js _gateLive)
-  _gateLive(on) {
-    if (!on) { clearTimeout(this._gateTimer); this._gateTimer = null; return; }
-    if (this._gateTimer) return;
-    const tick = () => {
-      this._gateTimer = null;
-      const h = this._hass, c = this._c, g = this.shadowRoot?.querySelector(".gate");
-      if (!h || !c?.gate || !g || !this.isConnected) return;
-      const p = gatePos(h, c.gate), stp = !!h.states[c.gate.state]?.state?.startsWith("Megállt");
-      if (isFinite(p.pos) && (p.moving || stp)) {
-        const sm = g.querySelector(".gt small"), t = this._gateSub(p.pos, stp);
-        if (sm && sm.textContent !== t) sm.textContent = t;
-        g.style.setProperty("--gp", `${p.pos.toFixed(1)}%`);
-      }
-      if (p.moving || p.settle) this._gateTimer = setTimeout(tick, 200);
-    };
-    this._gateTimer = setTimeout(tick, 200);
+  // mozgó kapunál az állás (felirat + sáv) 5×/mp a kapumodellből – ugyanaz az ütem, mint a dokk Kapu-csempéjén (common/gate.js GateLive)
+  _gateNow() {
+    const el = this.shadowRoot?.querySelector(".gate");
+    return this._hass && this._c?.gate && el && this.isConnected ? { hass: this._hass, gate: this._c.gate, el } : null;
   }
+  _gateText(el, pos, stopped) { const sm = el.querySelector(".gt small"), t = this._gateSub(pos, stopped); if (sm && sm.textContent !== t) sm.textContent = t; }
 
   // teljes képernyő: az élőkép átkerül egy rögzített rétegbe (a kapcsolat marad), Hang / Beszéd jobbra lent, HD/4K és állapot fent középen
   _fullscreen() {

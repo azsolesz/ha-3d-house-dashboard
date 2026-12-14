@@ -6,6 +6,8 @@ import { trace } from "../trace.js";
 import { isUnavailable as UN } from "../../common/core/state.js";
 import { dom } from "../shared.js";
 import { callService, callApi, hasRestApi, wsDown } from "../../common/ha-compat.js";
+import { openMenu } from "../../common/menu.js";
+import { moodHasEffects, moodMenu, moodCall, MOOD_OFF } from "../../common/domain/mood.js";
 
 export class RoomPanelControlsMixin {
   _call(domain, service, data, el, optKey) {
@@ -28,9 +30,21 @@ export class RoomPanelControlsMixin {
     return o.v;
   }
 
+  // az esti fény módja – a közös lenyíló lista (Ki + a módok, élő elmosás nélkül); a választott mód be is kapcsolja a fényt
+  _pickMood(el, i) {
+    const md = this._c.lights[i]?.mood, s = this._hass?.states[md];
+    if (!moodHasEffects(s)) return;
+    const { opts, cur } = moodMenu(s), k = `m${i}`;
+    openMenu(el, opts, cur, (v) => {
+      const [d, sv, data] = moodCall(md, v);
+      this._call(d, sv, data, el, k);
+      this._setOptimistic(k, v !== MOOD_OFF);
+    }, { solid: true });
+  }
+
   _bind() {
     const sr = this.shadowRoot, root = sr.querySelector(".root"), c = this._c, st = (e) => this._hass?.states[e];
-    fx.bindTapFx(root, "button");
+    fx.bindTapFx(root, "[data-mdsel], button"); // a lámpasor módgombja a saját hullámát kapja, nem a soréét
     root.addEventListener("pointerdown", () => this._idle(), { passive: true });
     root.addEventListener("contextmenu", (e) => e.preventDefault());
     // Oldalra húzás az oldalak között; a húzás végi kattintást elnyeljük (ne kapcsoljon lámpát).
@@ -52,6 +66,8 @@ export class RoomPanelControlsMixin {
     sr.querySelector(".wx")?.addEventListener("click", () => this._show("idojaras"));
 
     pages.addEventListener("click", (e) => {
+      const ms = e.target.closest("[data-mdsel]"); // az esti fény módgombja a lámpasoron belül: a lista nyílik, a lámpa nem kapcsol
+      if (ms) { if (Date.now() - (this._longPressAt || 0) >= 900) this._pickMood(ms, +ms.dataset.mdsel); return; }
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
       const d = b.dataset;
@@ -76,7 +92,7 @@ export class RoomPanelControlsMixin {
     // Hosszú nyomás (0,55 mp) a lámpán: az esti fénye be / ki – mint a Nappali szobaablakában; elmozdulásra megszakad.
     pages.addEventListener("pointerdown", (ev) => {
       const t = ev.target.closest(".lt.md");
-      if (!t || t.disabled) return;
+      if (!t || t.disabled || ev.target.closest("[data-mdsel]")) return; // a módgombon nincs hosszú nyomás
       const i = t.dataset.lt, md = c.lights[+i].mood, x0 = ev.clientX, y0 = ev.clientY;
       const stop = () => { clearTimeout(this._longPressTimer); pages.removeEventListener("pointerup", stop); pages.removeEventListener("pointercancel", stop); pages.removeEventListener("pointermove", mv); };
       const mv = (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10 * (this.clientWidth / 480 || 1)) stop(); };
@@ -105,6 +121,7 @@ export class RoomPanelControlsMixin {
         if (send) { this._coverPending = val; this._coverSentAt = Date.now(); this._call("cover", "set_cover_position", { entity_id: c.cover, position: val }, win); } this._render(); };
       win.addEventListener("pointerup", end(true)); win.addEventListener("pointercancel", end(false));
       this._dragging = () => drag;
+      this._dragEnd = end(false); // levett panelnél az elengedés eseménye nem jön meg (room-panel.js disconnectedCallback)
     }
   }
 }

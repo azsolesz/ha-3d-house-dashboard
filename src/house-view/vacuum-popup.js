@@ -1,7 +1,7 @@
 // Poros a felugró ablakokban (house-3d-view): a saját ablaka (vezérlés, mód, karbantartás) és a szoba ablakának takarítás-része.
 // Önálló rész: a robotot (vacuum.js) csak a nyilvános felületén át látja (state, stats, batteryPercent); a házzal a host felületen
 // beszél (house-view.js _vacPop). Nyilvános: segment, roomHtml, action, render.
-import { vacMode, VAC_COL, VAC_TXT, VAC_ORIGIN, applyHomography, ROOMS, VAC_OPT, vacuumFaultText } from "../common/data.js";
+import { escapeHtml, vacMode, VAC_COL, VAC_TXT, VAC_ORIGIN, applyHomography, ROOMS, VAC_OPT, vacuumFaultText } from "../common/data.js";
 import { enter } from "../common/animations.js";
 import { fitMarquee } from "../common/marquee.js";
 
@@ -52,7 +52,7 @@ export class VacuumPopup {
         : [here ? "itt" : vr, st.mins ? `${st.mins}e` : ""].filter(Boolean).join(" · ");
       const bi = bat == null ? "" : `<span class="rp-bat${bat <= 20 ? " low" : ""}"><ha-icon icon="${mode === "dock" && bat < 100 ? "mdi:battery-charging" : bat <= 20 ? "mdi:battery-alert" : bat <= 60 ? "mdi:battery-50" : "mdi:battery"}"></ha-icon>${bat}%</span>`;
       return `<div class="rs-t">Takarítás</div><div class="rp-blk rp-cv" style="--vr:${col};--vc:rgb(${col})"><div class="rp-cv-row">` +
-        `<div class="rp-ico vc${here && mode === "run" ? " run" : ""}" data-vpop title="${V.c.name} vezérlése"><ha-icon icon="mdi:robot-vacuum"></ha-icon></div>` +
+        `<div class="rp-ico vc${here && mode === "run" ? " run" : ""}" data-vpop title="${escapeHtml(V.c.name)} vezérlése"><ha-icon icon="mdi:robot-vacuum"></ha-icon></div>` +
         `<div class="rp-cv-mid"><div class="t mqb">${title}</div><div class="s mqb">${sub}</div></div>${bi}</div><div class="rp-ctl vct c2">${btns}</div></div>`;
     }
   }
@@ -100,7 +100,7 @@ export class VacuumPopup {
       const cols = `<div class="vcols v26"><section class="rs" data-k="ctl" style="--i:0"></section><section class="rs" data-k="seg" style="--i:1"></section>` +
         `<section class="rs" data-k="md" style="--i:2"></section><section class="rs" data-k="wr" style="--i:3"></section></div>`;
       p.innerHTML = `<div class="hd">${par ? P.BACK_BTN : ""}<div class="ri"><ha-icon icon="mdi:robot-vacuum"></ha-icon></div>` +
-        `<div class="ht"><b>${V.c.name}</b><small class="hs"></small></div>` +
+        `<div class="ht"><b>${escapeHtml(V.c.name)}</b><small class="hs"></small></div>` +
         `<div class="x" data-close title="Bezár"><ha-icon icon="mdi:close"></ha-icon></div></div>` + cols;
       p.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -108,7 +108,7 @@ export class VacuumPopup {
         if (ev.target.closest("[data-back]")) { P.back(); return; }
         const b = ev.target.closest("[data-vcmd],[data-vsel],[data-vroom],[data-vgo],[data-vpress]");
         if (!b) return;
-        if (b.dataset.vpress) { // felmosó indítógomb (button.house_button_29); 5 mp-ig „Elindítva”
+        if (b.dataset.vpress) { // felmosó indítógomb (button.press); 5 mp-ig „Elindítva”
           H.callService("button", "press", { entity_id: b.dataset.vpress }, V.c.name || "Poros");
           p._vacuumPressed = { e: b.dataset.vpress, at: Date.now() };
           H.later(() => H.update(), 5100);
@@ -193,7 +193,7 @@ export class VacuumPopup {
     // A gombban a szoba ikonja, neve és – ha ki van jelölve – a sorszáma (a script a koppintás sorrendjében takarít).
     const room = (r) => {
       const id = c.segments[r.id], k = p._vacuumSelection.indexOf(id);
-      return `<button class="${k >= 0 ? "on" : ""}" data-vroom="${id}"><ha-icon icon="${r.icon}"></ha-icon><span class="nm">${r.name}</span><i class="ord">${k >= 0 ? k + 1 : ""}</i></button>`;
+      return `<button class="${k >= 0 ? "on" : ""}" data-vroom="${id}"><ha-icon icon="${r.icon}"></ha-icon><span class="nm">${escapeHtml(r.name)}</span><i class="ord">${k >= 0 ? k + 1 : ""}</i></button>`;
     };
     put("seg", srs.length ? `<div class="rs-t">Csak a kijelölt szobák</div><div class="rp-blk"><div class="vrooms">${srs.map(room).join("")}</div>` +
       `<div class="rp-ctl vct vrgo">${sent ? `<button class="rp-btn ok" disabled><ha-icon icon="mdi:check"></ha-icon>Elindítva</button>`

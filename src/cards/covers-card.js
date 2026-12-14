@@ -8,15 +8,16 @@ import { adoptSharedStyles } from "../common/design.js";
 import { coverMotion, coverGlassOpen, coverModuleForGlass } from "../common/cover-motion.js"; // a rajz az üveghez képest (kilátás)
 import { E } from "../common/model/entities.js";
 
-// =====================================================================================================================
-// house-covers-card – a Redőnyök oldal (a hat enhanced-shutter-card helyett): egy kártya az egész oldalra. Felül összegzés (a redőnyök állása kis oszlopokban, Mind fel / Mind
-// le, a mai menetrend idősávon: felhúzás, lehúzás, most; Automatika és Napvédelem kapszula → more-info), alatta szintenként a szobák: élethű ablak kívülről (vakolható tok,
-// fehér alumínium lamellák, fehér keret, antracit párkány, a nap állása szerinti ég az üvegen, nyitott redőnynél fény a csempén), az ablakon függőleges húzással tetszőleges
-// állás (5 %-os lépés, a cél szaggatott vonallal látszik, amíg oda nem ér), alatta ▲ ■ ▼. A szint fejlécében a szint redőnyei együtt (▲ | ▼: mint a dokkban – mozgás közben a
-// túloldali gomb a stop). Teljesítmény: nyugalomban nincs animáció (a nyíl csak mozgás közben úszik); rajzolás csak a figyelt entitások változásakor és percenként (a „most”
-// jel és az „… óta” felirat). Beállítás: { type: custom:house-covers-card, group?: cover.unit_11_shutter, open_time?, close_time? (timestamp szenzorok),
+// house-covers-card – a Redőnyök oldal: egy kártya az egész oldalra.
+// Felül összegzés (a redőnyök állása kis oszlopokban, Mind fel / Mind le, a mai menetrend idősávon: felhúzás, lehúzás, most
+// Automatika és Napvédelem kapszula → more-info), alatta szintenként a szobák: élethű ablak kívülről (vakolható tok, fehér alumínium lamellák, fehér keret, antracit párkány
+// a nap állása szerinti ég az üvegen, nyitott redőnynél fény a csempén), az ablakon függőleges húzással tetszőleges állás
+// (5 %-os lépés, a cél szaggatott vonallal látszik, amíg oda nem ér), alatta ▲ ■ ▼. A szint fejlécében a szint redőnyei
+// együtt (▲ | ▼: mint a dokkban – mozgás közben a túloldali gomb a stop).
+// Teljesítmény: nyugalomban nincs animáció (a nyíl csak mozgás közben úszik); rajzolás csak a figyelt entitások változásakor
+// és percenként (a „most” jel és az „… óta” felirat).
+// Beállítás: { type: custom:house-covers-card, group?: cover.unit_10_shutter, open_time?, close_time? (timestamp szenzorok)
 //   automation?, sun_guard? (input_number), floors: [{ name, covers: [{ entity, name? }] }] }
-// =====================================================================================================================
 const ICON_SVG = {
   up: `<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>`,
   down: `<svg viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>`,
@@ -84,9 +85,7 @@ export class HouseCoversCard extends HouseCard {
         <div class="grid">${f.covers.map(tile).join("")}</div></section>`).join("")}</div>`;
     this._bind();
     // A menetrend sávjának szélessége kell a „most” és a menetjel ütközéséhez – rejtett oldalon 0, ezért megjelenéskor / átméretezéskor újrarajzol
-    this._ro?.disconnect();
-    this._ro = new ResizeObserver(() => this._render());
-    this._ro.observe(this.shadowRoot.querySelector(".tt"));
+    this.observeResize("tt", this.shadowRoot.querySelector(".tt"), () => this._render());
     if (this._hass) this._render();
   }
 
@@ -106,7 +105,8 @@ export class HouseCoversCard extends HouseCard {
     this._cmOff ||= coverMotion().onFrame(() => this._coverFrame()); // redőny-mozgás képkockánként
   }
 
-  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearTimeout(this._moveTimer); this._cmOff?.(); this._cmOff = null; }
+  // a húzás is véget ér: levett elemnél az elengedés eseménye nem jön meg, és a kártya húzás közben nem frissülne többé
+  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearTimeout(this._moveTimer); this._cmOff?.(); this._cmOff = null; this._dragCancel?.(); }
 
   // A cél (modul %), ha eltér a mostani állástól: a felületen kért (amíg a redőny el nem indul felé), vagy amíg mozog, a modellé
   _goalOf(e, p) {
@@ -196,6 +196,7 @@ export class HouseCoversCard extends HouseCard {
       w.addEventListener("pointerdown", (ev) => {
         if (isUnavailable(this._stateOf(e))) return;
         y0 = ev.clientY; p = null;
+        this._dragCancel = () => end(null, true);
         try { w.setPointerCapture(ev.pointerId); } catch (_) { /* szintetikus esemény */ }
       });
       w.addEventListener("pointermove", (ev) => {
@@ -288,7 +289,6 @@ export class HouseCoversCard extends HouseCard {
     });
     const hero = r.querySelector(".hero"), { ok, up, dn } = grp(info, hero.querySelector(".gb"));
     const bo = hero.querySelector('.bb[data-a="open"] .l'), bc = hero.querySelector('.bb[data-a="close"] .l');
-    setIfChanged(bo, "textContent", dn ? "Állj" : up ? "Mennek fel…" : "Mind fel");
     const nmv = info.filter((x) => x.mv).length, s = nmv > 1 ? "Mennek" : "Megy";
     setIfChanged(bo, "textContent", dn ? "Állj" : up ? `${s} fel…` : "Mind fel");
     setIfChanged(bc, "textContent", up ? "Állj" : dn ? `${s} le…` : "Mind le");
@@ -441,7 +441,7 @@ const COVERS_CSS = `
   .cap.sm { height: 44px;  gap: 6px; width: 136px; }
   .cap.sm .i svg { width: 20px; height: 20px; }
   /* mozgás közben: a stop ezüst, finoman lüktető alapot kap, a menetirány nyila úszik (csak mozgás közben fut) */
-  .cap button.house_button_7 svg, .bb.go .i svg { animation: coverNudgeUp 1.1s ease-in-out infinite; }
+  .cap button.go svg, .bb.go .i svg { animation: coverNudgeUp 1.1s ease-in-out infinite; }
   .cap button[data-a="close"].go svg, .bb[data-a="close"].go .i svg { animation-name: coverNudgeDown; }
   @keyframes coverNudgeUp { 0%, 100% { transform: translateY(2px); opacity: .4; } 50% { transform: translateY(-2px); opacity: 1; } }
   @keyframes coverNudgeDown { 0%, 100% { transform: translateY(-2px); opacity: .4; } 50% { transform: translateY(2px); opacity: 1; } }
@@ -520,7 +520,7 @@ const COVERS_CSS = `
 
   @media (prefers-reduced-motion: reduce) {
     .cur, .eq u { transition: none; }
-    .cap button.house_button_23, .bb.mv, .cap button.house_button_7 svg, .bb.go .i svg { animation: none; }
+    .cap button.mv, .bb.mv, .cap button.go svg, .bb.go .i svg { animation: none; }
   }
   /* keskeny képernyő (telefon): az összegzés gombjai a cím alá */
   @media (max-width: 640px) {
@@ -564,7 +564,7 @@ const COVERS_CSS = `
   /* osztott kapszula helyett külön gombok */
   .cap button:disabled { opacity: 1; background: var(--d-raised); }
   .cap button:disabled svg { opacity: .3; }
-  .cap button.house_button_23 { animation: none; background: rgba(var(--d-cover), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-cover), .5); }
+  .cap button.mv { animation: none; background: rgba(var(--d-cover), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-cover), .5); }
   `;
 
 defineElement("house-covers-card", HouseCoversCard, { name: "Redőnyök (Nappali)", description: "A Redőnyök oldal: összegzés, menetrend, szintenként élethű, húzható ablakok" });

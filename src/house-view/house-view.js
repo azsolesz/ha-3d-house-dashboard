@@ -38,6 +38,7 @@ import { Tv } from "./tv.js";
 import { VacuumPopup } from "./vacuum-popup.js";
 import { Vacuum } from "./vacuum.js";
 import { Drafts } from "./drafts.js"; // huzat a nyitott ablakoknál / ajtóknál (önálló rész)
+import { RadiatorHeat } from "./radiator-heat.js"; // hőfodor a fűtő radiátorok fölött (önálló rész)
 import { DevicePopup } from "./device-popup.js"; // az eszközablak a szobaablak Eszközök csempéiről (önálló rész)
 import { Trash } from "./trash.js"; // a kuka a bejárati lépcső előtt (önálló rész)
 import { E } from "../common/model/entities.js";
@@ -73,17 +74,25 @@ export class HouseView extends HTMLElement {
       // kameraértesítés: személy észlelésekor beúszik a kamera képe (minden szinten)
       go2rtc_url: null, // csak teszthez – közvetlen go2rtc (pl. ws://gep:1984); élesben null: a Frigate-integráció aláírt proxyja
       cam_alerts: [
-        // frigate: a Frigate go2rtc streamje (WebRTC/MSE, kb. 0,5–1 mp alatt indul, valós idejű); ha nincs, pillanatkép sensors: személy a Frigate zónában (beúszó értesítés); cars / motorcycles / bicycles / dogs / cats: mozgó
-        // autó, motor, bicikli, kutya, macska (Frigate template szenzorok) – értesítés nélkül, csak szövegesen a jelölőn (és ha közben személy is van, az értesítés szövegében)
+        // frigate: a Frigate go2rtc streamje (WebRTC/MSE, kb. 0,5–1 mp alatt indul, valós idejű); ha nincs, pillanatkép
+        // sensors: személy a Frigate zónában (beúszó értesítés); cars / motorcycles / bicycles / dogs / cats: mozgó autó, motor, bicikli, kutya, macska (Frigate template szenzorok) – értesítés nélkül, csak szövegesen a jelölőn
+        // (és ha közben személy is van, az értesítés szövegében)
+        // alarms: veszélyt jelző hang (Frigate) – beúszó értesítés és piros jelölő; waiting: megállt autó a kapu előtt; plate: a leolvasott rendszám –
+        // ezek csak a jelölő (és az értesítés) szövegében
         { camera: E.cameraFront, frigate: "cam_1", name: "Első kamera", sensors: [E.personFrontYard],
           cars: ["binary_sensor.house_motion"], motorcycles: ["binary_sensor.house_motion_5"],
-          bicycles: ["binary_sensor.house_motion_2"], dogs: ["binary_sensor.house_motion_3"], cats: ["binary_sensor.house_motion_4"] },
+          bicycles: ["binary_sensor.house_motion_2"], dogs: ["binary_sensor.house_motion_3"], cats: ["binary_sensor.house_motion_4"],
+          alarms: { smoke_detector: "binary_sensor.house_sound_3", fire_alarm: "binary_sensor.house_sound", shatter: "binary_sensor.house_sound_2" },
+          plate: "sensor.house_sensor_5" },
         { camera: E.cameraBack, frigate: "cam_2", name: "Hátsó kamera", sensors: [E.personBackGarden],
           cars: ["binary_sensor.house_motion_6"], motorcycles: ["binary_sensor.house_motion_10"],
-          bicycles: ["binary_sensor.house_motion_7"], dogs: ["binary_sensor.house_motion_8"], cats: ["binary_sensor.house_motion_9"] },
+          bicycles: ["binary_sensor.house_motion_7"], dogs: ["binary_sensor.house_motion_8"], cats: ["binary_sensor.house_motion_9"],
+          alarms: { smoke_detector: "binary_sensor.house_sound_6", fire_alarm: "binary_sensor.house_sound_4", shatter: "binary_sensor.house_sound_5" } },
         { camera: E.cameraDoorbell, frigate: "cam_3", name: "Kaputelefon", sensors: [E.personAtGate],
           cars: ["binary_sensor.house_motion_11"], motorcycles: ["binary_sensor.house_motion_15"],
-          bicycles: ["binary_sensor.house_motion_12"], dogs: ["binary_sensor.house_motion_13"], cats: ["binary_sensor.house_motion_14"] },
+          bicycles: ["binary_sensor.house_motion_12"], dogs: ["binary_sensor.house_motion_13"], cats: ["binary_sensor.house_motion_14"],
+          alarms: { smoke_detector: "binary_sensor.house_sound_9", fire_alarm: "binary_sensor.house_sound_7", shatter: "binary_sensor.house_sound_8" },
+          plate: "sensor.house_sensor_11", waiting: ["binary_sensor.house_occupancy"] },
       ],
       cam_alert_hold: 30, // ennyi mp-ig marad a kép az észlelés vége után
       cam_alert_mute: 180, // az ✕-szel bezárt kamera értesítése ennyi mp-ig nem jön fel újra, akkor sem, ha új észlelés van (0 = csak az adott észlelésig)
@@ -206,13 +215,14 @@ export class HouseView extends HTMLElement {
       detail: { text: serviceFailText(this._hass, data, what) } })));
   }
 
-  // ---- nyilvános felület a keretnek (dashboard/) ----------------------------------------------------------------------
-  // A keret csak ezeket használja, a belső mezőket és az árnyék-DOM-ot nem. Események a szint elemén (a keret figyeli, nem buborékolnak):
-  //   house-view-update  minden állapotrajz után
-  //   house-camera-busy  változhatott, hogy kamerakép / csapadék látszik-e (a háttér-csapadék és a villám a keretben)
-  //   house-popup-rect   a nyitott ablak helye változott (a többi szint jelölői rejtőzzenek alatta)
-  //   house-target-box   megjött a forgatási csomag – más a ház doboza (újra elrendezés)
-  //   house-vacuum-done  a porszívó végzett (detail: { icon, title, sub } – a keret mutatja a buborékot)
+  // -nyilvános felület a keretnek (dashboard/)
+  // A keret csak ezeket használja, a belső mezőket és az árnyék-DOM-ot nem. Események a szint elemén (a keret figyeli, nem buborékolnak)
+  //   house-view-update minden állapotrajz után
+  //   house-camera-busy változhatott, hogy kamerakép / csapadék látszik-e (a háttér-csapadék és a villám a keretben)
+  //   house-popup-rect a nyitott ablak helye változott (a többi szint jelölői rejtőzzenek alatta)
+  //   house-target-box megjött a forgatási csomag – más a ház doboza (újra elrendezés)
+  //   house-markers-placed méretváltozás után a jelölők az új helyükön (a keret újra szélre igazít)
+  //   house-vacuum-done a porszívó végzett (detail: { icon, title, sub } – a keret mutatja a buborékot)
   // a nézet felépült (van ablakrétege) – a keret mélylinkjei (camera-link.js, device-link.js) erre várnak, mielőtt ablakot nyitnának
   get ready() { return !!this._popupLayer; }
   get openPopupId() { return this._openPopupId || null; }
@@ -349,7 +359,7 @@ export class HouseView extends HTMLElement {
       lights: () => this._lights, covers: () => this._covers, climate: () => this._climate, alarms: () => this._alarms, tv: () => this._tv,
       vacPop: () => this._vacPop, vac: () => this._vac, calm: () => this._calm(), compact: () => this.hasAttribute("compact"),
       climateState: (r) => this._climateState(r), cameraName: (e) => this._cams.name(e), cameraFullscreen: (slot) => this._camFs.popupFullscreen(slot),
-      mountCameraCard: (slot, e) => this._cams.mountCard(slot, e), cameraFallbackHtml: (e) => this._cams.fallbackHtml(e), realHass: () => this._realHass,
+      realHass: () => this._realHass,
       toggle: (e, what) => this._toggle(e, what), moreInfo: (e) => this._moreInfo(e),
       navBack: (p, roomId) => this._viewPopups.navBack(p, roomId), navReturn: (p) => this._viewPopups.navReturn(p) }));
   }
@@ -383,6 +393,11 @@ export class HouseView extends HTMLElement {
     return (this._draftPart ||= new Drafts({ ...this._baseKit, rooms: () => this._rooms, roomTemperature: (r) => this._climate.roomTemperature(r),
       precipState: () => this._precipState, engine: () => this._engine, view: () => this._view3d,
       occlusionStale: () => { this._occlusionStale = true; this._occlusionAt = 0; } }));
+  }
+  // hőfodor a fűtő radiátorok fölött (radiator-heat.js)
+  get _heat() {
+    return (this._heatPart ||= new RadiatorHeat({ ...this._baseKit, engine: () => this._engine, view: () => this._view3d,
+      placeNow: () => { this._placeKey = null; this._onEngineFrame(); } }));
   }
   // TV-k (tv.js): a futó alkalmazás a modell képernyőjén, a TV-ablak
   get _tv() {

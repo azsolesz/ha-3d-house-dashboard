@@ -5,7 +5,7 @@ export const LOOK_DOCK_CSS = `
       /* ---- dokk: üvegpanel (halvány vonal + fénycsík), benne vonalak helyett kitöltés ---- */
       /* a szintválasztó lencséje: világos lapka, arany keret nélkül (a mozgása – átúszás, fénycsík, szikrák – a régi) */
       /* a térkép lencséje: a térkép színével színezett lapka + gyűrű (be van kapcsolva) */
-      .seg button.house_button_22:active, .seg button[data-v]:not(.on):active { background: var(--d-surface); }
+      .seg button.mp:active, .seg button[data-v]:not(.on):active { background: var(--d-surface); }
       /* műveleti csempék: lenyomva halvány kitöltés + a meglévő benyomódás; az ikon árnyék nélkül */
       /* amíg a Több panel nyitva van, a „Több” gomb kijelölt (pages.js toggleMore:.on) – a szintválasztó semleges fehér lencséjével */
       .db[data-more].on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
@@ -26,5 +26,5 @@ export const LOOK_DOCK_CSS = `
       .db.cv .ud button:disabled { opacity: 1; background: var(--d-surface); }
       .db.cv .ud button:disabled ha-icon { opacity: .3; }
       /* megy: a stop gomb a redőny színével színezve + gyűrű (a lüktető réteg a régi) */
-      .db.cv .ud button.house_button_23 { background: rgba(var(--d-cover), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-cover), .38); }
+      .db.cv .ud button.mv { background: rgba(var(--d-cover), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-cover), .38); }
 `;

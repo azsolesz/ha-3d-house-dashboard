@@ -113,13 +113,18 @@ export class RoomPanelConnectionMixin {
   _watchConnection(h) {
     const c = h?.connection;
     if (!c || c === this._conn || !c.addEventListener) return;
-    this._conn = c;
-    c.addEventListener("ready", () => { this._wsOk = true; trace("ws kész"); if (!document.hidden) traceFlush(3000); });
-    c.addEventListener("disconnected", () => {
+    this._unwatchConnection();
+    const ready = () => { this._wsOk = true; trace("ws kész"); if (!document.hidden) traceFlush(3000); };
+    const down = () => {
       this._wsOk = false; this._drops = (this._drops || 0) + 1; trace("ws bontva", document.hidden ? "rejtve" : "láthatóan");
       if (!document.hidden && Date.now() - (this._wokeAt || 0) < 6000) { clearTimeout(this._restTimer); this._refresh("a ws ébredés után szakadt meg"); } // az ébredéskor derült ki, hogy nem él
-    });
+    };
+    c.addEventListener("ready", ready); c.addEventListener("disconnected", down);
+    this._conn = c;
+    this._connOff = () => { c.removeEventListener?.("ready", ready); c.removeEventListener?.("disconnected", down); };
   }
+  // a kapcsolat túléli a panelt: a végleg levett nézet figyelői különben a memóriában tartanák, és a háttérben tovább kérdezne
+  _unwatchConnection() { this._connOff?.(); this._connOff = null; this._conn = null; }
   // Ébredés után: él-e még a websocket? (alvás közben a hálózat némán is megszakadhat – a böngésző ilyenkor percekig nyitottnak hiszi) Él (a
   // ping válaszol): nincs teendő – a valódi panelen mérve 15 perc alvás után is él, a közben érkezett változások ébredéskor az első képkocka
   // előtt feldolgozódnak. A ping válasza a panelen ébredés után 0,7–1 mp (lassú a gép és a wifi ébredése) – ezért a REST csak 1,5 mp néma

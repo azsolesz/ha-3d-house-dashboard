@@ -1,5 +1,5 @@
 // common/domain/cameras.js – kamerák: nevek, élőkép, PTZ, méretarány, „mit lát”.
-import { any, on } from "../model/house.js";
+import { isOwnCar, plateText } from "./plate.js";
 
 // PTZ gombsor (3x3: fel / balra, alaphelyzet, jobbra / le); a felugró ablak és a teljes képernyő is ezt használja
 export const ptzPad = (c, btn) => `<div class="ptz">` +
@@ -72,15 +72,31 @@ export const camSize = (root, depth = 0) => {
   return null;
 };
 // mit lát most egy kamera (cam_alerts bejegyzés alapján): személy mindig elöl, utána autó, motor, bicikli, kutya, macska
-// (az összevont vehicles / animals listák is működnek: „jármű” / „állat” felirattal)
+// alarms: { fajta: érzékelő } – veszélyt jelző hang (füstjelző, tűzjelző, üvegtörés), mindennél előbb; waiting: megállt autó a kapu előtt;
+// plate: az utoljára leolvasott rendszám érzékelője (ismert autónál a neve)
+const ALARM_TEXT = { smoke_detector: "füstjelző szól", fire_alarm: "tűzjelző szól", shatter: "üvegtörés hangja" };
+// a Frigate a rendszámot 1 percig tartja: csak akkor ezé az autóé, ha a mostani észlelés alatt jött (a megállt autóé kicsit előbb is jöhetett,
+// mert a kapu előtti érzékelő késleltetve vált) – különben az előző autó rendszáma ragadna a következőre
+const PLATE_LEAD_MS = 5000, PLATE_LEAD_WAIT_MS = 30000;
+const carName = (h, a, waiting) => {
+  const s = h.states[a?.plate];
+  if (!s) return "";
+  const own = isOwnCar(s.state), text = own ? "" : plateText(s.state);
+  if (!own && !text) return "";
+  const since = (waiting ? a.waiting : a.cars).filter((e) => h.states[e]?.state === "on").map((e) => Date.parse(h.states[e].last_changed));
+  const read = Date.parse(s.last_changed), lead = waiting ? PLATE_LEAD_WAIT_MS : PLATE_LEAD_MS;
+  return read < Math.min(...since) - lead ? "" : own ? "own" : text;
+};
+// (a régi összevont vehicles / animals listák is működnek: „jármű” / „állat” felirattal)
 export const camSees = (h, a) => {
   const any = (l) => (l || []).some((e) => h.states[e]?.state === "on");
-  const car = any(a?.cars), moto = any(a?.motorcycles), bike = any(a?.bicycles), veh = any(a?.vehicles);
+  const waiting = any(a?.waiting), car = any(a?.cars) || waiting, moto = any(a?.motorcycles), bike = any(a?.bicycles), veh = any(a?.vehicles);
   const dog = any(a?.dogs), cat = any(a?.cats), other = any(a?.animals);
-  return { person: any(a?.sensors), car, moto, bike, veh, vehicle: car || moto || bike || veh, dog, cat, other, animal: dog || cat || other };
+  return { alarms: Object.keys(a?.alarms || {}).filter((k) => h.states[a.alarms[k]]?.state === "on"), waiting, carName: car ? carName(h, a, waiting) : "", person: any(a?.sensors), car, moto, bike, veh, vehicle: car || moto || bike || veh, dog, cat, other, animal: dog || cat || other };
 };
 export const seesText = (w, cap = true) => {
-  const t = [w.person && "személy", w.car && "autó", w.moto && "motor", w.bike && "bicikli", w.veh && !w.car && !w.moto && !w.bike && "jármű",
+  const car = w.car && (w.carName === "own" ? "saját autó" : "autó") + (w.waiting ? " áll a kapu előtt" : "") + (w.carName && w.carName !== "own" ? ` – ${w.carName}` : "");
+  const t = [...(w.alarms || []).map((k) => ALARM_TEXT[k]), w.person && "személy", car, w.moto && "motor", w.bike && "bicikli", w.veh && !w.car && !w.moto && !w.bike && "jármű",
     w.dog && "kutya", w.cat && "macska", w.other && !w.dog && !w.cat && "állat"].filter(Boolean).join(" · ");
   return cap && t ? t[0].toUpperCase() + t.slice(1) : t;
 };

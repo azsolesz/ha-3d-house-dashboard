@@ -4,10 +4,11 @@ export const E = Object.freeze({
   // Fűtés: központi állapot, éjszakai határ, hibák, érzékelők
   hvacCentral: "sensor.hvac_central",
   heatingNightLimit: "sensor.heating_night_limit",
-  heatingFault: "binary_sensor.unit_6",
+  heatingFault: "binary_sensor.unit_5",
   heatingBoilerProbeValid: "binary_sensor.heating_boiler_probe_valid",
   heatingWoodBurnout: "binary_sensor.heating_wood_burnout",
   heatingMixedActive: "binary_sensor.heating_mixed_active",
+  heatingWoodRaise: "input_number.heating_wood_raise", // a fa-üzem célemelése (°C), custom_templates/futes.jinja fa_emeles
   mixedStoveTemp: "sensor.mixed_stove_temp",
   gasBoiler: "switch.gas_boiler",
   diningRadiatorHeating: "binary_sensor.etkezo_radiator_on",
@@ -66,10 +67,11 @@ export const E = Object.freeze({
   tvHall: "media_player.tv_hall",
   tvLivingOn: "binary_sensor.tv_living_on",
   tvHallOn: "binary_sensor.tv_hall_on",
+  tvLivingApp: "sensor.tv_living_app",
 
   // Porszívó
   vacuum: "vacuum.vacuum",
-  vacuumBattery: "sensor.unit_13_battery_level",
+  vacuumBattery: "sensor.unit_12_battery_level",
   vacuumFilterLife: "sensor.vacuum_filter_life",
   vacuumCleanArea: "sensor.vacuum_clean_area",
   vacuumCleanTime: "sensor.vacuum_clean_time",
@@ -78,4 +80,38 @@ export const E = Object.freeze({
   // Egyéb
   printer: "sensor.printer",
   guestWifiDevices: "sensor.guest_wifi_devices",
+
+  // Rezsikövető: a háztartás befizetendő számlái (a főoldal Számla chipje és a Számlák ablak)
+  billsDue: "sensor.bills_due",
+
+  // Emlékeztetők (a Jarvisnak bemondottak is ide kerülnek) és az Echo időzítői
+  reminders: "todo.reminders",
+  echoTimers: "timer_list.house_echo_timers",
+
+  // Értesítések: a jelzések forrásai és megjelenésük ideje
+  notificationTimes: "sensor.notification_times",
+  missedRings: "sensor.missed_rings",
+  missedRingsAck: "input_button.missed_rings_ack",
+  vacuumFault: "binary_sensor.unit_8",
+  waterLeak: "binary_sensor.water_leak",
+  waterLeakLaundry: "binary_sensor.water_leak_laundry",
+  waterLeakBath: "binary_sensor.water_leak_bath",
+  lowBatteries: "sensor.low_batteries",
+  trashSelective: "sensor.trash_selective",
+  trashSelectiveAck: "input_boolean.trash_selective_ack",
+  trashCommunal: "sensor.trash_communal",
+  trashCommunalAck: "input_boolean.trash_communal_ack",
+
+  // A napi napló további forrásai
+  doorbellRing: "binary_sensor.doorbell_ring",
+  alarm: "alarm_control_panel.alarm",
+  washerRunning: "binary_sensor.mosokonyha_switch_running",
+  dryerRunning: "binary_sensor.mosokonyha_switch_2_running",
+
+  // Biztonsági mentés
+  backupLast: "sensor.backup_last",
+  backupAttempt: "sensor.backup_attempt",
+  backupNext: "sensor.backup_next",
+  backupSize: "sensor.backup_size",
+  backupState: "sensor.backup_state",
 });

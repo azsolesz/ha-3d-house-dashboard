@@ -14,7 +14,7 @@ export const LOOK_ALARM_CSS = `
       /* ---- élesítő ablak (a PIN-kérő üvegpanelje, benne a két mód): csempék ikonkörrel, keret nélkül ---- */
       .pin.al .al-m button { grid-template-columns: 50px 1fr; padding: 14px 16px 14px 14px; border: 0; border-radius: var(--d-r-block); background: var(--d-surface); }
       .pin.al .al-m button:active { background: rgba(var(--mc), .12); }
-      .pin.al .al-m button.house_button_26 { background: rgba(var(--mc), .12); box-shadow: inset 0 0 0 1px rgba(var(--mc), .38); }
+      .pin.al .al-m button.pick { background: rgba(var(--mc), .12); box-shadow: inset 0 0 0 1px rgba(var(--mc), .38); }
       /* („Élő ítélet”, alarm.js _showAlarmArmDialog): a mód neve mellett a kilépési idő kapszulája, alatta az ítélet – pirula: becsukandó (borostyán) / kimaradó (a mód színe) – vagy egy rövid sor; a fejlécben a nyitott ajtók / ablakok, ill. „Minden ajtó és ablak zárva”, a nem elérhetők külön. Új mozgás nincs (a frissülő pirula a közös pop()-pal). A jelentést az ikon és az ige hordozza, nem csak a szín (a Távol arany köre közel esik a borostyánhoz) */
       .pin.al .al-m button { grid-template-columns: 50px 1fr auto; }
       .pin.al .al-m b { grid-column: 2; grid-row: 1; }

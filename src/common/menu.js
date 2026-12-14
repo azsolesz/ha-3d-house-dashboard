@@ -1,17 +1,17 @@
-import { escapeHtml } from "./data.js";
+import { escapeHtml } from "./core/format.js"; // közvetlenül, nem a data.js gyűjtőn át: az a szobapanelbe a ház fölösleges kódját is behúzná
 import { DESIGN_TOKENS_CSS } from "./design.js";
 
-// =====================================================================================================================
-// menu.js – a dashboard saját lenyíló listája (a house-device-card-ból kiemelve, a house-settings-card is ezt használja). openMenu(gomb,
-// [[érték, felirat], ...], mostani, (érték) => ...): üveg lista a gomb alatt (ha ott nem fér el: fölötte). A böngésző <select> listája a
-// tableten nem illett a dizájnhoz – új választóhoz mindig ezt használd.
-// =====================================================================================================================
-// A document.body-ra kerül (a csempék üvegpaneljei és a görgetett oldal levágnák), a gomb alá vagy – ha ott nem fér el – fölé nyílik. Felugró
-// üveg (a közös --d-* változók a :host-on – a lista a body-ra nyílik, ahol a kártya változói nincsenek), 46 px magas sorok, a kijelölés semleges
-// (fehér lencse és pipa; az arany csak hangsúly); kívülre koppintva, Esc-re vagy görgetésre bezárul.
+// ===================================================================================================================== menu.js – a dashboard
+// saját lenyíló listája. openMenu(gomb, [[érték, felirat],...], mostani, (érték) =>...): üveg lista a gomb alatt (ha ott nem fér el: fölötte).
+// A böngésző <select> listája a tableten nem illett a dizájnhoz – új választóhoz mindig ezt használd.
+// ===================================================================================================================== A document.body-ra
+// kerül (a csempék üvegpaneljei és a görgetett oldal levágnák), a gomb alá vagy – ha ott nem fér el – fölé nyílik. Felugró üveg (a közös --d-*
+// változók a:host-on – a lista a body-ra nyílik, ahol a kártya változói nincsenek), 46 px magas sorok, a kijelölés semleges (fehér lencse és
+// pipa; az arany csak hangsúly); kívülre koppintva, Esc-re vagy görgetésre bezárul. o.solid: élő elmosás nélkül, telt háttérrel – a gyenge fali
+// panelnek (room-panel: ott nincs backdrop-filter)
 let menuHost = null;
 export function closeMenu() { menuHost?._close?.(); }
-export function openMenu(anchor, opts, cur, onPick) {
+export function openMenu(anchor, opts, cur, onPick, o = {}) {
   closeMenu();
   const host = /** @type {any} */ ((menuHost = document.createElement("div"))), root = host.attachShadow({ mode: "open" });
   const r = anchor.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
@@ -20,7 +20,8 @@ export function openMenu(anchor, opts, cur, onPick) {
   root.innerHTML = `<style>
     :host { position: fixed; inset: 0; z-index: 2147483000; ${DESIGN_TOKENS_CSS} font-family: var(--house-font, "Inter", Roboto, system-ui, sans-serif); }
     .m { position: fixed; left: ${left}px; min-width: ${w}px; max-width: min(360px, calc(100vw - 16px)); ${up ? `bottom: ${vh - r.top + 6}px` : `top: ${r.bottom + 6}px`}; max-height: ${maxH}px; overflow-y: auto; scrollbar-width: none; padding: 6px; box-sizing: border-box;
-      border-radius: var(--d-r-panel); background: var(--d-pop-bg); -webkit-backdrop-filter: var(--d-blur); backdrop-filter: var(--d-blur);
+      border-radius: var(--d-r-panel); ${o.solid ? "background: linear-gradient(180deg, rgb(26,30,38), rgb(16,19,25));"
+        : "background: var(--d-pop-bg); -webkit-backdrop-filter: var(--d-blur); backdrop-filter: var(--d-blur);"}
       border: 1px solid var(--d-line); box-shadow: var(--d-hl), 0 10px 30px rgba(0,0,0,.45);
       transform-origin: 50% ${up ? "100%" : "0%"}; animation: in .16s cubic-bezier(.2,.8,.3,1); }
     .m::-webkit-scrollbar { display: none; }
@@ -31,8 +32,8 @@ export function openMenu(anchor, opts, cur, onPick) {
       font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s; }
     button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     button:active { background: var(--d-pressed); }
-    button.house_button_25 { color: #fff; background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
-    button.house_button_25::after { content: ""; flex: none; width: 6px; height: 11px; margin: -3px 4px 0 0; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg); }
+    button.on { color: #fff; background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
+    button.on::after { content: ""; flex: none; width: 6px; height: 11px; margin: -3px 4px 0 0; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg); }
     @media (prefers-reduced-motion: reduce) { .m, button { animation: none; } }
   </style><div class="m" role="listbox">${opts.map(([v, l], i) => `<button role="option" data-i="${i}" style="--i:${i}" class="${v === cur ? "on" : ""}"><span>${escapeHtml(l)}</span></button>`).join("")}</div>`;
   const onKey = (ev) => { if (ev.key === "Escape") host._close(); };

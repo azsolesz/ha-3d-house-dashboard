@@ -1,6 +1,6 @@
-// A hass → a 3D-motor (house-3d-view): napszak, borús idő, lámpák (fénykörök), redőnyök, a modell jelzőcsíkjai (klíma, radiátor),
+// A hass → a 3D-motor (house-3d-view): napszak, borús idő, lámpák (fénykörök), redőnyök, a modell jelzőcsíkjai (klíma),
 // nyíló szárnyak és a szobahatások (kiemelés, riasztás, hő- / páratérkép, takarított szoba).
-import { printing, on, AIRFLOW_UNITS, CENTRAL, CLIMATE_HEATING_STATES, diningRadiatorLayer, NOT_A_LAMP, coverFrac } from "../common/data.js";
+import { printing, on, AIRFLOW_UNITS, CENTRAL, CLIMATE_HEATING_STATES, NOT_A_LAMP, coverFrac } from "../common/data.js";
 import { coverMotion } from "../common/cover-motion.js";
 import { sunInfo } from "../common/ha-compat.js";
 import { isLamp } from "../engine/engine.js";
@@ -26,17 +26,16 @@ export class EngineSyncMixin {
     return h.states[c]?.state === "on" ? 1 : 0;
   }
 
-  // a modell jelzőcsíkjai: klíma (fűt / hűt: "futes" / "hutes"), radiátor és a többi (0 / 1)
+  // a modell jelzőcsíkjai: klíma (fűt / hűt: "futes" / "hutes"), a többi 0 / 1 (a radiátoroké nem csík: house-view/radiator-heat.js)
   _indicatorState(c, kind, h) {
     if (kind === "klima") {
       const grp = c.replace(/^light\./, "").replace(/_ac_indicator$/, ""), a = Object.values(AIRFLOW_UNITS).flat().find((x) => x.grp === grp);
       if (!a) return 0;
       const s = h.states[CENTRAL]?.state, st = h.states[a.climate]?.state;
-      if (CLIMATE_HEATING_STATES.includes(s) && h.states[`binary_sensor.house_state_6${grp}_demand`]?.state === "on" && st === "heat") return "futes";
-      if (s === "COOLING" && h.states[`binary_sensor.house_state_12${grp}_demand`]?.state === "on" && ["cool", "dry"].includes(st)) return "hutes";
+      if (CLIMATE_HEATING_STATES.includes(s) && h.states[`binary_sensor.ac_heat_${grp}_demand`]?.state === "on" && st === "heat") return "futes";
+      if (s === "COOLING" && h.states[`binary_sensor.ac_cool_${grp}_demand`]?.state === "on" && ["cool", "dry"].includes(st)) return "hutes";
       return 0;
     }
-    if (c === E.diningRadiatorHeating) return diningRadiatorLayer.show(h) ? 1 : 0;
     return h.states[c]?.state === "on" ? 1 : 0;
   }
 

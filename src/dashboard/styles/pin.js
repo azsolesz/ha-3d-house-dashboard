@@ -21,7 +21,7 @@ export const PIN_CSS = `
       .pin-k button { width: 72px; height: 72px; border-radius: 50%; font-size: 26px; font-weight: 300;
         --mdc-icon-size: 24px; transition: background .12s, transform .12s; }
       .pin-k button:active { transform: scale(.94); }
-      .pin-k button.house_button_6 { font-weight: 500; }
+      .pin-k button.fn { font-weight: 500; }
       /* bezáró X jobb fent minden PIN-ablakon (eddig csak a riasztóén) – a felugró ablakok közös gombja (common/popup-chrome.js), 44 px */
       .pin .pin-x { position: absolute; z-index: 1; top: 14px; right: 14px; }
       ${closeButtonCss(".pin .pin-x", { size: "44px" })}

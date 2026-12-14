@@ -28,7 +28,7 @@ export class HouseClockCard extends HouseCard {
     this._c = { sun: E.sun, name_day: true, ...(c || {}) };
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._built = false;
-    this._key = null;
+    this._key = this._dh = null; // az újraépített blokkban a dátum sora is üres
     if (this.isConnected) this._render();
   }
 

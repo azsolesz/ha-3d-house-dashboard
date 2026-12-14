@@ -87,9 +87,17 @@ export class LevelSwitchMixin {
   _animateSwap(F, prev) {
     const { A, B, pa, pb, rb, ra } = F;
     let fin = false;
-    const zB = B.style.zIndex;
+    // gyors egymás utáni váltásnál az előző csere vége nem zárhatja le a még futót: csak a legutóbbi enged újra rajzolni
+    const pair = (this._swapPair = [A, B]);
+    const zB = B._swapZ ?? B.style.zIndex;
+    B._swapZ = zB;
     const done = () => {
-      if (fin) return; fin = true; A.removeAttribute("noanim"); B.removeAttribute("noanim"); B.style.zIndex = zB;
+      if (fin) return;
+      fin = true;
+      const last = this._swapPair === pair;
+      for (const el of pair) if (last || !this._swapPair?.includes(el)) el.removeAttribute("noanim");
+      if (last || this._swapPair?.[1] !== B) { B.style.zIndex = zB; B._swapZ = null; }
+      if (!last) return;
       this._swapping = false;
       if (this._swapRenderPending) { this._swapRenderPending = false; this._renderState(); }
     };

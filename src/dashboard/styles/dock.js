@@ -12,8 +12,8 @@ export const DOCK_CSS = `
       .seg { display: flex; align-items: center; height: 82px; padding: 6px; gap: 2px; box-sizing: border-box; border-radius: 28px; /* 108 − 2 × 12 − 2 keret; sarok 40 − 12 */ margin-right: 6px; flex: none; }
       .seg button { display: flex; align-items: center; gap: 8px; height: 70px; padding: 0 16px; border-radius: 22px; /* 28 − 6 */ font-size: 15px; font-weight: 500; color: var(--txt-2); --mdc-icon-size: 24px;
         transition: background .25s, color .25s; }
-      .seg button.house_button_25 { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--rgb-accent), .55); }
-      .seg button.house_button_25:not(.mp) ha-icon { color: var(--c-accent); }
+      .seg button.on { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--rgb-accent), .55); }
+      .seg button.on:not(.mp) ha-icon { color: var(--c-accent); }
       /* a szint kijelölése egy csúszó üveglencse (.ind) – váltáskor megnyúlik, rugózva átúszik, fénycsík fut rajta, az ikon felpattan, szikrák */
       .seg button[data-v] { position: relative; z-index: 1; }
       .seg button[data-v].on { background: none; box-shadow: none; }
@@ -27,13 +27,13 @@ export const DOCK_CSS = `
       .seg button:not(.on) { color: rgba(255,255,255,.82); }
       /* hő- és páratérkép egymás alatt (2 × 34 px a 70 px-es sávban), keskenyebb szintválasztó */
       .seg .mps { display: flex; flex-direction: column; gap: 2px; }
-      .seg button.house_button_22 { width: 56px; height: 34px; padding: 0; justify-content: center; border-radius: 17px; --mdc-icon-size: 22px; }
-      .seg button.house_button_22.on[data-m="temp"] { color: #f5a784; }
-      .seg button.house_button_22.on[data-m="hum"] { color: #a5d6ee; }
-      .seg .mps.na button.house_button_22 { opacity: .38; } /* a Kívül nézetben a hő- / páratérkép nem elérhető (koppintásra tájékoztat) */
+      .seg button.mp { width: 56px; height: 34px; padding: 0; justify-content: center; border-radius: 17px; --mdc-icon-size: 22px; }
+      .seg button.mp.on[data-m="temp"] { color: #f5a784; }
+      .seg button.mp.on[data-m="hum"] { color: #a5d6ee; }
+      .seg .mps.na button.mp { opacity: .38; } /* a Kívül nézetben a hő- / páratérkép nem elérhető (koppintásra tájékoztat) */
       /* a hő- / páratérkép kijelölése is üveglencse (.mind), a szintválasztóéhoz hasonlóan – a saját színével (hő: narancs, pára: kék) bekapcsoláskor felpattan, váltáskor megnyúlva átúszik és átszíneződik, kikapcsoláskor összehúzódik; fénycsík, ikon-pattanás, szikrák */
       .seg .mps { position: relative; }
-      .seg button.house_button_22 { position: relative; z-index: 1; background: none; box-shadow: none; }
+      .seg button.mp { position: relative; z-index: 1; background: none; box-shadow: none; }
       .seg .mind { position: absolute; left: 0; top: 0; width: 56px; height: 34px; border-radius: 17px; z-index: 0; pointer-events: none; overflow: hidden; opacity: 0;
         --mc: 240,138,93;
         }
@@ -61,7 +61,7 @@ export const DOCK_CSS = `
       .db.gate { touch-action: none; } /* a nyomva tartást ne szakítsa meg a böngésző görgetése / hosszú érintése (pointercancel → nincs tipp, nincs nyitás) */
       .db.gate.hold .rg { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1s linear; }
       .db.gate.moving.hold .rg { opacity: 0; transition: none; } /* mozgó kapunál a koppintás megállít – nincs nyomva tartás-gyűrű */
-      /* mozgó kapu – halvány sárga sáv a valódi állás szerint (nyitásnál telik, záródásnál fogy), finoman lüktet. a sáv a kapumodellből 5×/mp kap új értéket (state-render.js _gateLive) – élő modellnél (.live) az átmenet ehhez igazodik, így a sáv egyenletesen, késés nélkül halad */
+      /* mozgó kapu – halvány sárga sáv a valódi állás szerint (nyitásnál telik, záródásnál fogy), finoman lüktet. a sáv a kapumodellből 5×/mp kap új értéket (common/gate.js GateLive) – élő modellnél (.live) az átmenet ehhez igazodik, így a sáv egyenletesen, késés nélkül halad */
       .db.gate > ha-icon, .db.gate .lb { position: relative; z-index: 1; }
       .db.gate .gp { position: absolute; overflow: hidden; opacity: 0; transition: opacity .4s; pointer-events: none; }
       .db.gate .gp::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--gp, 100%);
@@ -101,12 +101,12 @@ export const DOCK_CSS = `
       .db.cv .ud button:disabled { pointer-events: none; }
       /* mozgó redőnyök – a stop gomb ezüst, finoman lüktető alapot kap a stop a menetiránnyal ellentétes gombon van, a menetirány gombjának nyila úszik az irányba */
       /* (animációk): a lüktető alap a gomb álló alapja fölötti réteg átlátszósága (nem háttér-animáció) */
-      .db.cv .ud button.house_button_23 { position: relative; }
-      .db.cv .ud button.house_button_23::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: cvmv 1.6s ease-in-out infinite;  background: rgba(var(--d-cover), .16); }
+      .db.cv .ud button.mv { position: relative; }
+      .db.cv .ud button.mv::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: cvmv 1.6s ease-in-out infinite;  background: rgba(var(--d-cover), .16); }
       .db.cv .ud [data-cv="open"].go > ha-icon { animation: nuArU 1.1s ease-in-out infinite; }
       .db.cv .ud [data-cv="close"].go > ha-icon { animation: nuArD 1.1s ease-in-out infinite; }
       @keyframes nuArU { 0%, 100% { transform: translateY(2px); opacity: .4; } 50% { transform: translateY(-2px); opacity: 1; } }
       @keyframes nuArD { 0%, 100% { transform: translateY(-2px); opacity: .4; } 50% { transform: translateY(2px); opacity: 1; } }
       @keyframes cvmv { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-      /* a tiltás a nyilaknál ugyanazzal a szelektorral (0-5-1), mint az animációjuk – a „button.house_button_7 > ha-icon” (0-4-2) gyengébb lenne, és csökkentett mozgásnál is mozogna az Összes redőny nyila */
-      @media (prefers-reduced-motion: reduce) { .db.cv .ud button.house_button_23::before, .db.cv .ud [data-cv="open"].go > ha-icon, .db.cv .ud [data-cv="close"].go > ha-icon { animation: none; } .db.cv .ud button.house_button_23::before { display: none; } }`;
+      /* a tiltás a nyilaknál ugyanazzal a szelektorral (0-5-1), mint az animációjuk – a „button.go > ha-icon” (0-4-2) gyengébb lenne, és csökkentett mozgásnál is mozogna az Összes redőny nyila */
+      @media (prefers-reduced-motion: reduce) { .db.cv .ud button.mv::before, .db.cv .ud [data-cv="open"].go > ha-icon, .db.cv .ud [data-cv="close"].go > ha-icon { animation: none; } .db.cv .ud button.mv::before { display: none; } }`;

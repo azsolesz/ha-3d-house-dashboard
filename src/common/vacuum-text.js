@@ -8,8 +8,8 @@
 export const VAC_OPT = { Silent: "Csendes", Basic: "Normál", Strong: "Erős", "Full Speed": "Max", "Mop Only": "Mop", Custom: "Egyéni",
   Standard: "Normál", Deep: "Alapos", Off: "Nincs", Level1: "Kevés", Level2: "Közepes", Level3: "Sok" };
 
-// a hibakód (vacuum.house_vacuum = a Roborock error_code-ja) magyarul. A kódok a Home Assistant roborock integrációjáéi (python-roborock
-// RoborockErrorCode); a robot saját szövege (vacuum.house_vacuum_2) angol, hibánál általában csak „Error” – az csak tartalék.
+// a hibakód (vacuum.fault = a Roborock error_code-ja) magyarul. A kódok a Home Assistant roborock integrációjáéi (python-roborock
+// RoborockErrorCode); a robot saját szövege (vacuum.status_desc) angol, hibánál általában csak „Error” – az csak tartalék.
 export const VAC_FAULT = {
   1: "beakadt a lézertorony (LDS)", 2: "beragadt az ütköző", 3: "a kerék nem ér le", 4: "piszkos a leesésgátló érzékelő",
   5: "beakadt a főkefe", 6: "beakadt az oldalkefe", 7: "beakadt a kerék", 8: "elakadt, nem tud kijutni", 9: "hiányzik a portartály",
@@ -48,8 +48,8 @@ const GENERIC = /^(error|fault|hiba|unknown|none|no error|no faults?|ismeretlen 
 // Ismeretlen kódnál „ismeretlen ok (kód: N)”. Semmi használható: "" (a hívó csak „Hiba”-t ír). cap: nagy kezdőbetűvel (mondat elején)
 export function vacuumFaultText(a, cap = false) {
   a = a || {};
-  const code = Math.round(+(a["vacuum.house_vacuum"] ?? a.error_code ?? 0)) || 0;
-  const raw = String(a["vacuum.house_vacuum_2"] || a.status || "").trim(), k = raw.toLowerCase().replace(/[?.!]+$/, "");
+  const code = Math.round(+(a["vacuum.fault"] ?? a.error_code ?? 0)) || 0;
+  const raw = String(a["vacuum.status_desc"] || a.status || "").trim(), k = raw.toLowerCase().replace(/[?.!]+$/, "");
   const t = VAC_FAULT[code] || VAC_FAULT[VAC_FAULT_EN[k]] || (raw && !GENERIC.test(k) ? raw : code ? `ismeretlen ok (kód: ${code})` : "");
   return cap && t ? t[0].toUpperCase() + t.slice(1) : t;
 }

@@ -46,8 +46,6 @@ export const VIEW3D_ROOM_CSS = `
         :host([compact]) .pop .rp-tile { gap: 10px; padding: 10px 10px 10px 10px; min-height: 64px; }
         :host([compact]) .pop .rp-tile .rp-ico { width: 42px; height: 42px; --mdc-icon-size: 22px; }
         :host([compact]) .pop .rp-tile .tn { font-size: 14px; }
-        /* kamera a szobaablakban: keret nélkül, a feliratok a képen (alul-felül sötétülő átmenettel) */
-        .pop .rp-cam::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.28), transparent 26%, transparent 62%, rgba(0,0,0,.55)); }
         .pop .camph { border: 0; background: var(--d-surface); }
         /* széles ablak: a két oszlop egy vonalban végződik – az egyetlen kamerakép kitölti a maradék magasságot */
         .pop.rp.wide .rp-cols { align-items: stretch; }

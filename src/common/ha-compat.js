@@ -1,20 +1,17 @@
-// =====================================================================================================================
-// ha-compat.js – a Home Assistant frontend és a dashboard egyetlen érintkezési rétege.
-//
-// Cél: ha egy HA- (vagy browser_mod-) frissítés a frontend belső működésén változtat, CSAK ezt a fájlt kelljen javítani. Ide
-// tartozik minden, ami nem a kártyák saját kódja:
+// ha-compat.js – a Home Assistant frontend és a Nappali dashboard egyetlen érintkezési rétege
+// Cél: ha egy HA- (vagy browser_mod-) frissítés a frontend belső működésén változtat, CSAK ezt a fájlt kelljen javítani.
+// Ide tartozik minden, ami nem a kártyák saját kódja
 //   - elem-regisztráció (defineElement: kétszeri betöltésnél sem áll le a bundle; a kártyaválasztó listája)
 //   - HA-kártyák létrehozása (cardHelpers / createCard: window.loadCardHelpers, ll-rebuild, hibahatár)
 //   - HA-események (moreInfo, navigate, fire) és a kártyaműveletek (handleAction: tap_action / hold_action formátum)
-//   - szolgáltatáshívás hibakezeléssel (callService, serviceFailText)
-//   - websocket- és REST-kérés, feliratkozás, a kapcsolat állapota (callWS, callApi, subscribeMessage, wsDown); a tools/layers.mjs megállítja a kiadást, ha ezeket valaki közvetlenül a hass-on hívja
+//   - szolgáltatáshívás hibakezeléssel; válaszvárós hívás (callServiceResponse)
+//   - websocket- és REST-kérés, feliratkozás, a kapcsolat állapota (callWS, callApi, subscribeMessage, wsDown); a tools/layers.mjs
+//     megállítja a kiadást, ha ezeket valaki közvetlenül a hass-on hívja
 //   - browser_mod ablakok közös stílusa (withPopupStyle)
 //   - entitás-attribútumok, amelyeket a HA elavultnak jelölt vagy jelölhet (sunInfo, vacuumBattery)
-//
 // Szabály: a kártyák NE hívják közvetlenül a window.loadCardHelpers-t, NE küldjenek maguk hass-more-info / location-changed /
 // ll-custom eseményt, NE hívják a customElements.define-t, és NE olvassák közvetlenül a sun.sun attribútumait – erre valók az
 // alábbi függvények. Új HA-függőség csak ide kerülhet.
-// =====================================================================================================================
 
 import { E } from "./model/entities.js";
 
@@ -169,6 +166,13 @@ export function callService(hass, domain, service, data, target, onError) {
   };
   if (!hass?.callService) return Promise.resolve(false);
   return new Promise((res) => res(hass.callService(domain, service, data, target))).then(() => true, fail);
+}
+// Szolgáltatáshívás, amely a HA válaszát adja vissza (returnResponse – pl. egy szkript stop/response_variable eredménye). A HA hibabuboréka
+// nélkül (notifyOnError = false); hibánál egyszer figyelmeztet a konzolon, és null-t ad (soha nem utasít el), a hívó a null-t hibaként kezeli.
+export function callServiceResponse(hass, domain, service, data) {
+  if (!hass?.callService) return Promise.resolve(null);
+  return new Promise((res) => res(hass.callService(domain, service, data, undefined, false, true)))
+    .then((r) => r?.response ?? null, (e) => { warnOnce(`svc:${domain}.${service}`, `${domain}.${service} hiba:`, e?.message || e); return null; });
 }
 // websocket-kérés a HA felé egy helyen: hibánál egyszer figyelmeztet a konzolon, és továbbdobja a hibát (a hívó dönt)
 export function callWS(hass, msg) {

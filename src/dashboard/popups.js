@@ -5,6 +5,8 @@
 import { calm, animate } from "../common/animations.js";
 import { escapeHtml } from "../common/data.js";
 
+const VERIFY_MAX = 10000; // a kód ellenőrzésének leghosszabb ideje (ms)
+
 /**
  * @typedef {{ frame: () => any, icon: (name: string) => string, pages: () => any }} FramePopupsHost
  */
@@ -108,24 +110,24 @@ export class FramePopups {
       .onfinish = () => { el.remove(); done?.(); };
   }
 
-  // PIN-kérő: 4 számjegy; hibás kódnál megrázza a pöttyöket, 5 hibás próbálkozás után 30 mp-ig zárolva (riasztás közben nem); 30 mp tétlenség után bezárul. o
-  // (opcionális) – más célra (riasztó kikapcsolása): { title, sub, icon, okIcon, cls, len, from (ebből a gombból nő ki), live() → felirat|null, verify(kód) →
-  // Promise<bool>, ok() }; a kódot ekkor a verify ellenőrzi. Animációk: kinövés / visszahúzódás, a pöttyök pattannak, ellenőrzéskor hullámzanak, jó kódnál
-  // zöldre váltanak (az ikon pipás pajzsra), hibásnál a pöttyök megrázkódnak
-  askPin(p, o = null) {
+  // PIN-kérő: 4 számjegy; hibás kódnál megrázza a pöttyöket, 5 hibás próbálkozás után 30 mp-ig zárolva (riasztás közben nem); 30 mp tétlenség után bezárul: o (opcionális) – más célra (riasztó kikapcsolása): { title, sub, icon,
+  // okIcon, cls, len, from (ebből a gombból nő ki), live() → felirat|null, verify(kód) → Promise<true | false | null>, ok() }; a kódot ekkor a verify ellenőrzi (null: nem sikerült ellenőrizni – nem számít hibás kódnak). Animációk:
+  // kinövés / visszahúzódás, a pöttyök pattannak, ellenőrzéskor hullámzanak, jó kódnál zöldre váltanak (az ikon pipás pajzsra), hibásnál a pöttyök megrázkódnak page (csak oldal-PIN-nél, "pin": true): { len, verify(kód) →
+  // Promise<true | false | null> } – a hosszt és az ellenőrzést a HA adja; nélküle a kód a p.pin szövege
+  askPin(p, o = null, page = null) {
     const PK = o ? "_alarmPin" : "_pagePin"; // külön hibaszámláló / zárolás a riasztó és az oldal PIN-jéhez (a saját tárolóban: this._pin)
     this._host.frame().querySelector(".pin")?._close?.(true);
     this._host.frame().querySelector(".pin")?.remove();
-    const len = o ? o.len : String(p.pin).length, el = document.createElement("div"), hint = o?.sub || "Add meg a PIN-kódot";
+    const len = o ? o.len : page ? page.len : String(p.pin).length, el = document.createElement("div"), hint = o?.sub || "Add meg a PIN-kódot";
     el.className = `pin${o?.cls ? ` ${o.cls}` : ""}`;
     el.innerHTML = `<div class="pin-b"><button class="pin-x" data-k="x" title="Bezárás">${this._host.icon("mdi:close")}</button><div class="pin-h">${this._host.icon(o?.icon || "mdi:lock-outline")}<b>${escapeHtml(o ? o.title : this._host.pages().title(p)[0])}</b><small>${escapeHtml(hint)}</small></div>` +
       `<div class="pin-d">${"<i></i>".repeat(len)}</div><div class="pin-k">` +
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join("") +
       `<button class="fn" data-k="x">Mégse</button><button data-k="0">0</button><button class="fn" data-k="b" title="Törlés">${this._host.icon("mdi:backspace-outline")}</button></div></div>`;
-    let code = "", idle, busy = false;
+    let code = "", idle, busy = false, closed = false, noteUntil = 0;
     const msg = el.querySelector("small"), dots = [...el.querySelectorAll(".pin-d i")], keys = [...el.querySelectorAll(".pin-k button:not(.fn)")];
     const hIc = el.querySelector(".pin-h > ha-icon"), hB = el.querySelector(".pin-h b");
-    const close = (instant) => { clearTimeout(idle); clearInterval(el._lockTimer); clearInterval(el._liveTimer); if (instant) el.remove(); else this.popOut(el, o?.from); };
+    const close = (instant) => { closed = true; clearTimeout(idle); clearInterval(el._lockTimer); clearInterval(el._liveTimer); if (instant) el.remove(); else this.popOut(el, o?.from); };
     /** @type {any} */ (el)._close = close;
     el._title = (t, ic) => { hB.textContent = t; if (ic) hIc.setAttribute("icon", ic); };
     // 30 mp érintés nélkül bezárul – kivéve, ha o.sticky() igaz (belépési késleltetés / riasztás alatt a PIN-ablak nyitva marad)
@@ -141,8 +143,16 @@ export class FramePopups {
       msg.textContent = left > 0 ? `Túl sok próbálkozás – várj ${left} mp-et` : hint;
       if (left <= 0) clearInterval(el._lockTimer);
     };
+    // 5 hibás próbálkozás után 30 mp zárolás – kivéve a belépési késleltetés / riasztás alatt (o.sticky()): akkor a gazda bármeddig próbálkozhat,
+    // a kódot úgyis az Alarmo ellenőrzi. Visszatérés: zárolt-e
+    const failed = () => {
+      const n = (this._pin[PK + "Fails"] = (this._pin[PK + "Fails"] || 0) + 1);
+      if (n < 5 || o?.sticky?.()) return false;
+      this._pin[PK + "Fails"] = 0; this._pin[PK + "Lock"] = Date.now() + 30000;
+      return true;
+    };
     if (o?.live) {
-      const lv = () => { if (!busy && !el.classList.contains("err") && !el.classList.contains("ok") && !((this._pin[PK + "Lock"] || 0) > Date.now())) msg.textContent = o.live() || hint; };
+      const lv = () => { if (!busy && Date.now() > noteUntil && !el.classList.contains("err") && !el.classList.contains("ok") && !((this._pin[PK + "Lock"] || 0) > Date.now())) msg.textContent = o.live() || hint; };
       el._liveTimer = setInterval(lv, 500);
       lv();
     }
@@ -150,23 +160,38 @@ export class FramePopups {
       arm();
       if (el._out) return;
       if (ev.target === el) { close(); return; }
-      if (busy) return;
       const k = ev.target.closest("[data-k]")?.dataset.k;
-      if (!k) return;
-      if (k === "x") { close(); return; }
+      if (k === "x") { close(); return; } // ellenőrzés közben is bezárható (elakadt kérésnél se maradjon a képernyőn)
+      if (busy || !k) return;
       if (k === "b") { code = code.slice(0, -1); show(); return; }
       if (code.length >= len || (this._pin[PK + "Lock"] || 0) > Date.now()) return;
       code += k;
       show();
       if (code.length < len) return;
       let good;
-      if (o) {
+      const check = o ? o.verify : page?.verify;
+      if (check) {
         busy = true; msg.textContent = "Ellenőrzés…";
         dots.forEach((d, i) => (d.style.animationDelay = `${i * .1}s`));
         el.classList.add("busy");
-        good = await o.verify(code).catch(() => false);
+        // legfeljebb VERIFY_MAX ms: megszakadt kapcsolatnál a kérés válasz nélkül maradhat
+        let late = 0;
+        good = await Promise.race([check(code).catch(() => null), new Promise((r) => { late = setTimeout(() => r(null), VERIFY_MAX); })]);
+        clearTimeout(late);
         el.classList.remove("busy"); busy = false;
       } else good = code === String(p.pin);
+      if (closed) { // közben bezárták: az oldal már nem nyílik meg, de a riasztó sikere és a hibás próbálkozás számít
+        if (good && o) { this._pin[PK + "Fails"] = 0; o.ok?.(); }
+        else if (good === false) failed();
+        return;
+      }
+      if (good == null) { // nem derült ki, jó-e a kód: nem számít hibás próbálkozásnak
+        noteUntil = Date.now() + 4000;
+        msg.textContent = "Nem sikerült ellenőrizni – nincs kapcsolat, próbáld újra";
+        code = ""; show();
+        setTimeout(() => { if (!closed && !busy && Date.now() >= noteUntil) msg.textContent = o?.live?.() || hint; }, 4050);
+        return;
+      }
       if (good) {
         this._pin[PK + "Fails"] = 0;
         if (!o) { close(true); this._host.pages().showUnlocked(p.id); return; }
@@ -185,15 +210,13 @@ export class FramePopups {
         close(); o.ok?.();
         return;
       }
-      this._pin[PK + "Fails"] = (this._pin[PK + "Fails"] || 0) + 1;
+      const locked = failed();
       navigator.vibrate?.([40, 60, 40]);
       el.classList.add("err");
       msg.textContent = "Hibás PIN-kód";
       setTimeout(() => {
         el.classList.remove("err"); code = ""; show();
-        // 5 hibás próbálkozás után 30 mp zárolás – kivéve a belépési késleltetés / riasztás alatt (o.sticky()): akkor a gazda bármeddig próbálkozhat,
-        // a kódot úgyis az Alarmo ellenőrzi (a zárolás különben a sziréna előtti utolsó másodperceket is elvehetné)
-        if (this._pin[PK + "Fails"] >= 5 && !o?.sticky?.()) { this._pin[PK + "Fails"] = 0; this._pin[PK + "Lock"] = Date.now() + 30000; el._lockTimer = setInterval(lock, 1000); lock(); }
+        if (locked) { clearInterval(el._lockTimer); el._lockTimer = setInterval(lock, 1000); lock(); }
         else msg.textContent = (o?.live && o.live()) || hint;
       }, 450);
     });

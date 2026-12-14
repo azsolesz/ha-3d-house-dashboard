@@ -1,7 +1,9 @@
 // Világítás (house-3d-view): a szoba lámpacsempéi és a kapcsolók hangulatfénye, hosszú nyomás a szobajelölőn: a szoba minden lámpája le.
-// Önálló rész, saját állapot nélkül; a host (house-view.js _lights) adja: hass, szolgáltatáshívás, buborék a keretnek, a csempe rajzolója
-// (room-popup.js). Nyilvános: longPress, moodLight, html.
+// Önálló rész, saját állapot nélkül; a host (house-view.js _lights): hass, szolgáltatáshívás, buborék a keretnek, a csempe rajzolója
+// (room-popup.js). Nyilvános: longPress, moodLight, pickMood, html.
 import { moodOf, escapeHtml } from "../common/data.js";
+import { moodHasEffects, moodEffect, moodEffectLabel, moodMenu, moodCall } from "../common/domain/mood.js";
+import { openMenu } from "../common/menu.js";
 
 /**
  * @typedef {Pick<import("./kits.js").BaseKit, "hass" | "callService"> & { toast: (detail: object) => void,
@@ -50,6 +52,15 @@ export class Lights {
     return id && h.states[id] ? id : null;
   }
 
+  // az esti fény módja – a csempe végén lévő gomb a közös lenyíló listát nyitja (Ki + a módok, common/domain/mood.js); a
+  // választott mód be is kapcsolja a fényt (a Sonoff így működik)
+  pickMood(anchor, r) {
+    const H = this._host, md = anchor.dataset.mdsel, s = H.hass().states[md];
+    if (!moodHasEffects(s)) return;
+    const { opts, cur } = moodMenu(s);
+    openMenu(anchor, opts, cur, (v) => { const [d, sv, data] = moodCall(md, v); H.callService(d, sv, data, `${r.name} – esti fény`); });
+  }
+
   html(r) {
     const h = this._host.hass(), st = (e) => h.states[e];
     return (r.lights || []).map((l) => {
@@ -62,10 +73,16 @@ export class Lights {
       // szabályozható lámpánál a „Be” helyett a fényerő (%), a csempe alján fényerőcsíkkal (a szélessége: --v); ha az esti fény ég, az
       // állapotsorban is (a gyűrű színével): lámpa ki → „Esti fény”, lámpa be → „Be · Esti fény”
       const br = on && typeof s.attributes.brightness === "number" ? Math.max(1, Math.round(s.attributes.brightness / 2.55)) : null;
-      const amb = mood && ms === "on" ? `<span class="amb-t">Esti fény</span>` : "", base = on ? (br != null ? `${br}%` : "Be") : "Ki";
+      // ha a mód ismert, az „Esti fény” helyén a mód neve (lámpa ki → „Buli”, lámpa be → „Be · Buli”); a borostyán szín jelzi, hogy az esti
+      // fényé – a keskeny csempén az „Esti fény · Buli” nem fért ki
+      const fx = mood && moodEffect(st(md)), fxt = fx ? escapeHtml(moodEffectLabel(fx)) : "";
+      const amb = mood && ms === "on" ? `<span class="amb-t">${fxt || "Esti fény"}</span>` : "", base = on ? (br != null ? `${br}%` : "Be") : "Ki";
+      // a mód választója: kis kör a csempe végén (csak ha a kapcsoló esti fényének vannak módjai)
+      const pick = mood && moodHasEffects(st(md))
+        ? `<button class="mdsel${ms === "on" ? " on" : ""}" data-mdsel="${md}" aria-label="Esti fény módja" title="Esti fény módja"><ha-icon icon="mdi:creation-outline"></ha-icon></button>` : "";
       return this._host.tileHtml(`l${un ? " un" : on ? " on" : ""}${mood ? " md" : ""}`, on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline", name,
         un ? "Nem elérhető" : amb ? (on ? `${base} · ${amb}` : amb) : base, (un ? "" : `data-tog="${l.e}"`) + mood, mood ? (ms === "on" ? "amb" : "amb-off") : "",
-        br != null ? `<span class="lvl"><i style="--v:${(br / 100).toFixed(2)}"></i></span>` : "");
+        (br != null ? `<span class="lvl"><i style="--v:${(br / 100).toFixed(2)}"></i></span>` : "") + pick);
     }).join("");
   }
 }

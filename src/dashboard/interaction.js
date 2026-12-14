@@ -62,7 +62,7 @@ export class Interaction {
       if (t.hasAttribute("data-pgx")) { H.pages().show(null); return; }
       if (t.dataset.tog) { H.call("homeassistant", "toggle", { entity_id: t.dataset.tog }); return; } // hibakezeléssel
       if (t.dataset.hold) return; // a hosszú nyomást lent kezeljük
-      if (t.dataset.act) { // a beállítás actions.<név> művelete (bell, shopping, wifi, music)
+      if (t.dataset.act) { // a beállítás actions.<név> művelete (bell, day, reminders, bills, shopping, wifi, music)
         const cfg = H.config().actions[t.dataset.act];
         H.pages().toggleMore(false);
         if (cfg) H.action(cfg);

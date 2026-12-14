@@ -4,10 +4,12 @@
 // kell rajzolni, a figyelő hass, a riasztó gombja) a keret _renderState-jében van. Nyilvános: render, gateLive, invalidate, invalidateChips,
 // dispose.
 import { calm, animate, play, pop, leave, EASE } from "../common/animations.js";
-import { ROOMS, escapeHtml } from "../common/data.js";
-import { mergeRoom, NIGHT_ENTITY, NIGHT_RGB, nightLimit } from "../common/helpers.js";
-import { gatePos } from "../common/gate.js";
+import { escapeHtml } from "../common/data.js";
+import { NIGHT_ENTITY, NIGHT_RGB, nightLimit } from "../common/helpers.js";
+import { gatePos, GateLive } from "../common/gate.js";
 import { E } from "../common/model/entities.js";
+import { dueSummary, chipText } from "../common/domain/bills.js";
+import { activeNotifications } from "../common/domain/notifications.js";
 
 // a zene-chip „szól” jele
 export const EQUALIZER_HTML = `<span class="eq"><i></i><i></i><i></i></span>`;
@@ -20,6 +22,7 @@ export const EQUALIZER_HTML = `<span class="eq"><i></i><i></i><i></i></span>`;
  * @property {() => any} header  a fejléc (header.js)
  * @property {() => any} pages  a Több panel és az oldalak (pages.js)
  * @property {() => any} dock  a dokk gyorsgombjai (dock-actions.js)
+ * @property {() => any} reminders  az emlékeztetők és az időzítők (reminders.js)
  * @property {() => void} layout  újra-elrendezés
  * @property {() => void} infoFitSoon  az infó-sáv igazítása (telefonon a chipek alatt)
  * @property {(name: string) => string} icon
@@ -27,7 +30,10 @@ export const EQUALIZER_HTML = `<span class="eq"><i></i><i></i><i></i></span>`;
  */
 export class StateRender {
   /** @param {StateRenderHost} host */
-  constructor(host) { this._host = host; this._chipsKey = null; this._titleStateKey = null; this._seenChips = null; this._gateTimer = null; }
+  constructor(host) {
+    this._host = host; this._chipsKey = null; this._titleStateKey = null; this._seenChips = null;
+    this._gateLive = new GateLive(() => this._gateNow(), (el, pos) => { const pe = el.querySelector(".pc"), t = `${Math.round(pos)}%`; if (pe && pe.textContent !== t) pe.textContent = t; });
+  }
   // új beállításnál a chipek és az oldalcímek újra kirajzolódnak
   invalidate() { this._chipsKey = this._titleStateKey = this._seenChips = null; }
   // a chipek a következő rajzoláskor újra kirajzolódnak (pl. egy chip kikapcsolása után – interaction.js)
@@ -53,27 +59,12 @@ export class StateRender {
     });
   }
 
-  // Mozgó kapunál a csempe állása (kapszula + sáv) másodpercenként 5-ször frissül a kapumodellből (common/gate.js); csak a csempéhez
-  // nyúl, nem rajzolja újra a keretet. Ha a kapu megáll vagy végállásba ér, a következő állapotrajz veszi át (az állapotváltás úgyis
-  // rajzoltat).
-  gateLive(on) {
-    if (!on) { clearTimeout(this._gateTimer); this._gateTimer = null; return; }
-    if (this._gateTimer) return;
-    const tick = () => {
-      this._gateTimer = null;
-      const g = this._host.frame()?.querySelector(".gate");
-      if (!this._host.hass() || !g || !this._host.isConnected()) return;
-      const p = gatePos(this._host.hass(), this._host.config().gate);
-      // végállásban (Nyitva / Zárva) nincs kapszula: azt már az állapotrajz intézte, ide ne írjunk vissza
-      const gs = this._host.hass().states[this._host.config().gate.state]?.state;
-      if (isFinite(p.pos) && (p.moving || gs?.startsWith("Megállt"))) {
-        const pe = g.querySelector(".pc"), t = `${Math.round(p.pos)}%`;
-        if (pe && pe.textContent !== t) pe.textContent = t;
-        g.style.setProperty("--gp", `${p.pos.toFixed(1)}%`);
-      }
-      if (p.moving || p.settle) this._gateTimer = setTimeout(tick, 200);
-    };
-    this._gateTimer = setTimeout(tick, 200);
+  // mozgó kapunál a csempe állása (kapszula + sáv) 5×/mp a kapumodellből (common/gate.js GateLive) – csak a csempéhez nyúl, nem rajzolja újra
+  // a keretet; ha a kapu megáll / végállásba ér, a következő állapotrajz veszi át (az állapotváltás úgyis rajzoltat)
+  gateLive(on) { this._gateLive.run(on); }
+  _gateNow() {
+    const hass = this._host.hass(), el = this._host.frame()?.querySelector(".gate");
+    return hass && el && this._host.isConnected() ? { hass, gate: this._host.config().gate, el } : null;
   }
 
   // a rajz (a mag _renderState-je hívja, a figyelő hass-szal): sorban csengő, chipek (összeállítás, zene, kirajzolás), dokk (kapu, lámpák és bevásárlás jelvénye, redőnyök), oldalcímek
@@ -97,10 +88,7 @@ export class StateRender {
 
   // a fejléc csengője: szín (kritikus / figyelmeztetés), ikon, darabszám; értesítés nélkül rejtve
   _renderBell(h, fr) {
-    const st = (e) => h.states[e]?.state;
-    // riasztások, kivételek
-    const crit = st("binary_sensor.house_state_16") === "on" || st(E.hvacCentral) === "SAFETY_DUMP";
-    const n = parseInt(st(this._host.config().notify)) || 0;
+    const list = activeNotifications(h), crit = list.some((x) => x.level === "crit"), n = list.length;
     const bell = fr.querySelector(".bell");
     bell.classList.toggle("crit", crit);
     bell.classList.toggle("warn", !crit && n > 0);
@@ -109,7 +97,7 @@ export class StateRender {
     // Értesítés nélkül a csengő rejtve van; megjelenéskor felpattan. Rejtve a szél (measureEdge) a személy-körökből mérődik.
     // Megjelenéskor a közös pop(), eltűnéskor a közös leave() fut; a mellette álló személy-jelzők és a zene-chip a csengő helyére /
     // helyéről csúsznak (_flipHeader), nem ugranak 68 px-t
-    const quiet = !crit && !n, wasQuiet = bell.classList.contains("none") || !!bell._leaving;
+    const quiet = !n, wasQuiet = bell.classList.contains("none") || !!bell._leaving;
     if (wasQuiet !== quiet) {
       if (!quiet) {
         if (bell._leaving) { bell._leaving = false; for (const a of bell.getAnimations()) a.cancel(); } // eltűnés közben újra kell: marad
@@ -130,12 +118,12 @@ export class StateRender {
     bell._shown = true;
   }
 
-  // a chipek listája: [szín, ikon, tárgy, lényeg, (nyugtázó), rgb, hosszan nyomva, nincs értesítése, művelet, második sor]
+  // a chipek listája: [szín, ikon, tárgy, lényeg, (nyugtázó), rgb, hosszan nyomva, nincs értesítése, művelet, második sor, haladás (0–100, az ikon körüli gyűrű)]
   _stateChips(h, gs, gna) {
     const st = (e) => h.states[e]?.state;
     // a chip 8. eleme (nb): nincs hozzá értesítés az értesítési központban (ablak, kapu) – koppintásra nem nyitja meg
     const chips = [];
-    if (st("binary_sensor.house_state_16") === "on") chips.push(["crit", "mdi:water-alert", "", "Vízszivárgás!", null, "239,107,94"]);
+    if (st("binary_sensor.water_leak") === "on") chips.push(["crit", "mdi:water-alert", "", "Vízszivárgás!", null, "239,107,94"]);
     if (st(E.hvacCentral) === "SAFETY_DUMP") chips.push(["crit", "mdi:fire-alert", "Kazán", "Túlmelegedés", null, "239,107,94"]);
     if (st(E.heatingFault) === "on") chips.push(["warn", "mdi:radiator-off", "Fűtés", "Hiba", null, "232,161,90"]);
     // Ajtó / ablak nyitva chip nincs: a 3D-s házon látszik, és a huzat is jelzi.
@@ -151,7 +139,7 @@ export class StateRender {
       chips.push(["note", "mdi:account-group", "", "Vendég mód", null, "179,136,255", this._host.config().guest, false, null, names.join(", ")]);
     }
     const sl = this._host.config().sleep; // alatta a Chime néma (a HA alvás-sablonja); az entitás és a név a beállításból jön (a csomag nyilvános)
-    if (sl?.entity && st(sl.entity) === "on") chips.push(["note", "mdi:sleep", sl.name || "", "Alszik", null, "150,170,240", null, true]);
+    if (sl?.entity && st(sl.entity) === "on") chips.push(["note", "mdi:baby-face-outline", sl.name || "", "Alszik", null, "150,170,240", null, true]);
     // éjszakai mód – amíg él a határ (éjjel és a reggeli felfutás alatt): „Éjszakai mód · 21 °C”; hosszan nyomva ma éjjelre szünetel
     // (input_text.house_text = „mind”, reggel törlődik), a szünetelő chipet hosszan nyomva újra él
     const nl = nightLimit(h);
@@ -167,14 +155,42 @@ export class StateRender {
       chips.push(["note", "mdi:pine-tree-fire", "Kazán", // a felirat „Kazán”
         st(E.heatingBoilerProbeValid) === "on" && isFinite(t) ? `${Math.round(t)} °C` : "nincs adat", null, "240,138,93", null, true]);
     }
-    // mosás / szárítás, amíg megy (templates/mosas_szaritas.yaml), az indulás óta eltelt idővel
+    // az Echo futó időzítője (a gyűrű a lement rész) és a 12 órán belüli legközelebbi emlékeztető (common/domain/reminders.js);
+    // koppintásra az Emlékeztetők ablak (actions.reminders) telefonon az emlékeztető csak a csengő és az idő: a felirattal nem férne
+    // ki, és órákig futna a szövege
+    const remAct = this._host.config().actions?.reminders ? "reminders" : null, narrow = !!this._host.frame()?.classList.contains("narrow");
+    for (const c of this._host.reminders().chips()) {
+      const timer = c.kind === "timer";
+      chips.push(["note", timer ? "mdi:timer-outline" : "mdi:bell-ring-outline", timer || !narrow ? c.sub : "", c.val, null, timer ? "111,168,220" : "230,194,122", null, !remAct, remAct, null, c.progress]);
+    }
+    // mosás / szárítás, amíg megy (templates/mosas_szaritas.yaml).: a hátralévő idő, röviden és kiemelve („Mosás · ~34 p”, egy óra fölött „Szárítás · ~1:58 p”; a ~ jelzi,
+    // hogy becslés), az ikon körüli gyűrű a ciklusból lement rész. A gép nem mondja meg a programot, ezért a várható hossz becslés: az utolsó 5 ciklus átlaga
+    // (sensor.*_varhato_idotartam), amíg az nincs, az utolsó ciklus hossza; ha a becslés letelt, de a gép még megy: „mindjárt”, teli gyűrűvel. Becslés nélkül az indulás óta
+    // eltelt idő: „Mosás · 47 p”.
     for (const [machine, ico, nm, rgb] of [["mosogep", "mdi:washing-machine", "Mosás", "111,168,220"], ["szaritogep", "mdi:tumble-dryer", "Szárítás", "232,161,90"]]) {
       if (st(`binary_sensor.${machine}_running`) !== "on") continue;
       const t = h.states[`input_datetime.${machine}_started`]?.attributes?.timestamp;
-      const m = t ? Math.max(0, Math.floor((Date.now() / 1000 - t) / 60)) : null;
-      chips.push(["note", ico, "", m === null ? nm : `${nm} · ${m < 60 ? `${m} p` : `${Math.floor(m / 60)} ó ${m % 60} p`}`, null, rgb, null, true]);
+      const el = t ? Math.max(0, Date.now() / 60000 - t / 60) : null; // eltelt percek
+      const exp = [`sensor.${machine}_expected_duration`, `input_number.${machine}_last_duration`].map((e) => parseFloat(st(e))).find((v) => v >= 10);
+      if (el !== null && exp) {
+        const left = Math.ceil(exp - el);
+        chips.push(["note", ico, nm, left < 1 ? "mindjárt" : left < 60 ? `~${left} p` : `~${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} p`,
+          null, rgb, null, true, null, null, Math.round(Math.min(1, el / exp) * 100)]);
+      } else {
+        const m = el === null ? null : Math.floor(el);
+        chips.push(["note", ico, "", m === null ? nm : `${nm} · ${m < 60 ? `${m} p` : `${Math.floor(m / 60)} ó ${m % 60} p`}`, null, rgb, null, true]);
+      }
     }
-    const low = parseInt(st("sensor.house_sensor_9")) || 0;
+    // befizetendő számla (Rezsikövető) – halk chip a határidővel, 3 napon belül figyelmeztet, lejártnál erősebb színnel (a dizájn ok /
+    // figyelmeztetés / hiba színe; a kritikus, hullámzó jelzés a vízszivárgásé és a kazáné marad); koppintásra a Számlák ablak (actions.bills),
+    // ott „Befizettem”
+    const bill = dueSummary(h.states[E.billsDue]);
+    if (bill) {
+      const [sub, val] = chipText(bill), hasAct = !!this._host.config().actions?.bills;
+      chips.push([bill.level === "due" ? "note" : "warn", "mdi:receipt-text-outline", sub, val, null,
+        bill.level === "overdue" ? "239,107,94" : bill.level === "soon" ? "242,184,75" : "140,197,154", null, !hasAct, hasAct ? "bills" : null]);
+    }
+    const low = parseInt(st("sensor.low_batteries")) || 0;
     if (low) chips.push(["warn", "mdi:battery-alert", "Akku", `${low} merülő`, null, "126,196,230"]); // rövid felirat
     return chips;
   }
@@ -202,19 +218,23 @@ export class StateRender {
 
   // a chipek kirajzolása (legfeljebb 5, több esetén 4 + „még N”); csak ha a lista változott
   _renderStateChips(fr, chips) {
-    const MAXC = 5; // legfeljebb 5 chip egymás alatt (több esetén 4 + „még N”)
+    // legfeljebb 5 chip egymás alatt (több esetén 4 + „még N”); álló telefonon eggyel kevesebb: a személyek sora is a bal oszlopban van, az ötödik a ház jelölőit takarná
+    const MAXC = this._host.frame()?.matches(".narrow:not(.land)") ? 4 : 5;
     const shown = chips.slice(0, chips.length > MAXC ? MAXC - 1 : MAXC);
     const bellMore = chips.slice(shown.length).some((x) => !x[6] && !x[7] && !x[8]); // a „még N” csak akkor nyit, ha a rejtettek közt van értesítéses
     const ck = JSON.stringify(chips);
     if (this._chipsKey !== ck) {
       this._chipsKey = ck;
-      // színes ikonkorong (kategória) + „tárgy · lényeg”, a lényeg kiemelve. Új chip (az előző rajzban nem látszott):
-      // egyszer beúszik; a már látszók nem mozdulnak újra
-      const ic = (i) => `<span class="ic">${i.startsWith("img:") ? `<img src="${escapeHtml(i.slice(4))}" alt="">` : this._host.icon(i)}</span>`, key = (x) => `${x[1]}|${x[2]}`;
+      // színes ikonkorong (kategória) + „tárgy · lényeg”, a lényeg kiemelve
+      // új chip (az előző rajzban nem látszott): egyszer beúszik; a már látszók nem mozdulnak újra
+      // haladás (pr, 0–100): álló gyűrű az ikonkorong körül (mosás / szárítás) – nem animál, a rajzolással lép
+      const ring = (pr) => pr == null ? "" : `<svg class="pr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17.5" pathLength="100"></circle>` +
+        `<circle class="v" cx="19" cy="19" r="17.5" pathLength="100" stroke-dasharray="${pr} 100"></circle></svg>`;
+      const ic = (i, pr) => `<span class="ic">${ring(pr)}${i.startsWith("img:") ? `<img src="${escapeHtml(i.slice(4))}" alt="">` : this._host.icon(i)}</span>`, key = (x) => `${x[1]}|${x[2]}`;
       const was = this._seenChips || new Set();
       this._seenChips = new Set(shown.map(key));
-      fr.querySelector(".chips").innerHTML = shown.map(([c, i, sub, val, , rgb, hold, nb, act, l2], k) => // (az 5. elem – a nyugtázó – nincs használatban)
-        `<button class="chip ${c}${was.has(key(shown[k])) ? "" : " new"}${nb ? " na" : ""}" style="--cc:${rgb}" ${hold ? `data-hold="${hold}" data-name="${escapeHtml(val)}" title="${hold === "night:off" ? "Tartsd nyomva: ma éjjel szünetel" : hold === "night:on" ? "Tartsd nyomva: újra él" : "Tartsd nyomva a kikapcsoláshoz"}"` : nb ? "" : `data-act="${act || "bell"}"`}>${hold ? `<span class="rg"></span>` : ""}${ic(i)}` +
+      fr.querySelector(".chips").innerHTML = shown.map(([c, i, sub, val, , rgb, hold, nb, act, l2, pr], k) => // (az 5. elem – a nyugtázó – nincs használatban)
+        `<button class="chip ${c}${was.has(key(shown[k])) ? "" : " new"}${nb ? " na" : ""}" style="--cc:${rgb}" ${hold ? `data-hold="${hold}" data-name="${escapeHtml(val)}" title="${hold === "night:off" ? "Tartsd nyomva: ma éjjel szünetel" : hold === "night:on" ? "Tartsd nyomva: újra él" : "Tartsd nyomva a kikapcsoláshoz"}"` : nb ? "" : `data-act="${act || "bell"}"`}>${hold ? `<span class="rg"></span>` : ""}${ic(i, pr)}` +
         (l2 ? `<span class="tx two"><b>${escapeHtml(val)}</b><span class="l2">${escapeHtml(l2)}</span></span>` : // kétsoros (Vendég mód + eszköz)
         `<span class="tx">${act === "music" ? `<b>${escapeHtml(val)}</b>${sub ? `<span class="sub"> · ${escapeHtml(sub)}</span>` : ""}` : `${sub ? `<span class="sub">${escapeHtml(sub)} · </span>` : ""}<b>${escapeHtml(val)}</b>`}</span>`) + `${act === "music" && c === "play" ? EQUALIZER_HTML : ""}</button>`).join("") +
         (chips.length > MAXC ? `<button class="chip note${bellMore ? "" : " na"}" style="--cc:159,176,195"${bellMore ? ' data-act="bell"' : ""}>${ic("mdi:dots-horizontal")}<span class="tx"><b>még ${chips.length - shown.length}</b></span></button>` : "");
@@ -227,10 +247,10 @@ export class StateRender {
   _renderGateTile(h, fr, gs) {
     const g = fr.querySelector(".gate");
     let gt = gs && gs !== "Zárva" ? gs : "Kapu", gpc = "";
-    // Mozgás és megállás közben is a kapu állása látszik. A „Záródik – 45%” nem fért ki a csempén (…-tal levágva), ezért a felirat csak a szó,
-    // a százalék az ikon jobb felső sarkában kapszulában áll (mint a Riasztó mód-címkéje); állás nélkül nincs kapszula. Az állás a
-    // kapumodellből jön élőben (common/gate.js, sensor.gate_position), mert a kamera-osztályozó mozgás közben 3–7 mp-et késne és 10%-os
-    // lépésekben ugrálna; mozgás közben a _gateLive frissíti másodpercenként 5-ször
+    // mozgás és megállás közben is a kapu állása.: a „Záródik – 45%” nem fért ki a csempén (…-tal levágva) – a felirat csak a szó, a százalék
+    // az ikon jobb felső sarkában kapszulában (mint a Riasztó mód-címkéje); állás nélkül nincs kapszula.: az állás a kapumodellből élőben
+    // (common/gate.js, sensor.gate_position) (a kamera-osztályozó mozgás közben 3–7 mp-et késne és 10%-os lépésekben ugrálna); mozgás közben a
+    // GateLive frissíti 5×/mp
     const gpo = gatePos(h, this._host.config().gate);
     if (gs === "Nyílik" || gs === "Záródik" || gs?.startsWith("Megállt")) {
       gt = gs.startsWith("Megállt") ? "Megállt" : gs;
@@ -244,13 +264,15 @@ export class StateRender {
     const gpe = g.querySelector(".pc");
     if (gpe && gpe.textContent !== gpc) gpe.textContent = gpc;
     // nyitáskor / zárásnál az ikon „kitárul” / „becsukódik” (összehúzódik, ikoncsere, rugózva szétnyílik)
-    const gi = g.querySelector("ha-icon"), gn = gs && gs !== "Zárva" ? "mdi:gate-open" : "mdi:gate", gold = gi.getAttribute("icon");
+    const gi = g.querySelector("ha-icon"), gn = gs && gs !== "Zárva" ? "mdi:gate-open" : "mdi:gate", gold = gi._iconNext || gi.getAttribute("icon");
     if (gold !== gn) {
       if (gold && gi.animate && !calm()) {
         animate(gi, [{ transform: "none" }, { transform: "scaleX(.15)", opacity: .5, offset: .35 }, { transform: "scaleX(1.22)", opacity: 1, offset: .7 }, { transform: "none" }],
           { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
-        setTimeout(() => gi.setAttribute("icon", gn), 245);
-      } else gi.setAttribute("icon", gn);
+        // a csere a mozgás közepén történik: addig a célt jegyezzük, hogy egy közbeeső rajzolás ne indítsa újra
+        gi._iconNext = gn;
+        setTimeout(() => { if (gi._iconNext !== gn) return; gi.setAttribute("icon", gn); gi._iconNext = null; }, 245);
+      } else { gi._iconNext = null; gi.setAttribute("icon", gn); }
     }
     g.classList.toggle("open", !!gs && gs !== "Zárva");
     const mv = gs === "Nyílik" || gs === "Záródik";

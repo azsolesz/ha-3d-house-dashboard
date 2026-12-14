@@ -157,11 +157,11 @@
                         "title": "Kellékek",
                         "items": [
                           {
-                            "e": "sensor.house_sensor_8",
+                            "e": "sensor.house_sensor_13",
                             "name": "Szűrő",
                             "icon": "mdi:air-filter",
                             "below": 10,
-                            "left": "sensor.house_sensor_7",
+                            "left": "sensor.house_sensor_12",
                             "left_unit": "nap"
                           }
                         ]
@@ -394,12 +394,12 @@
                                         "type": "buttons",
                                         "items": [
                                           {
-                                            "e": "button.house_button_5",
+                                            "e": "button.house_button_2",
                                             "name": "Teszthang",
                                             "icon": "mdi:volume-source"
                                           },
                                           {
-                                            "e": "button.house_button_4",
+                                            "e": "button.house_button",
                                             "name": "Gyorsítótár ürítése",
                                             "icon": "mdi:broom",
                                             "confirm": true
@@ -570,67 +570,67 @@
                                         "type": "buttons",
                                         "items": [
                                           {
-                                            "e": "button.house_button_12",
+                                            "e": "button.house_button_6",
                                             "name": "Kürt",
                                             "icon": "mdi:bullhorn"
                                           },
                                           {
-                                            "e": "button.house_button_9",
+                                            "e": "button.house_button_3",
                                             "name": "Taps",
                                             "icon": "mdi:hand-clap"
                                           },
                                           {
-                                            "e": "button.house_button_16",
+                                            "e": "button.house_button_10",
                                             "name": "Party!",
                                             "icon": "mdi:party-popper"
                                           },
                                           {
-                                            "e": "button.house_button_14",
+                                            "e": "button.house_button_8",
                                             "name": "Let's go",
                                             "icon": "mdi:run-fast"
                                           },
                                           {
-                                            "e": "button.house_button_10",
+                                            "e": "button.house_button_4",
                                             "name": "Hands up",
                                             "icon": "mdi:hand-back-left"
                                           },
                                           {
-                                            "e": "button.house_button_11",
+                                            "e": "button.house_button_5",
                                             "name": "Hey",
                                             "icon": "mdi:hand-wave"
                                           },
                                           {
-                                            "e": "button.house_button_13",
+                                            "e": "button.house_button_7",
                                             "name": "Jump",
                                             "icon": "mdi:arrow-up-bold"
                                           },
                                           {
-                                            "e": "button.house_button_21",
+                                            "e": "button.house_button_15",
                                             "name": "Tetszik",
                                             "icon": "mdi:thumb-up"
                                           },
                                           {
-                                            "e": "button.house_button_20",
+                                            "e": "button.house_button_14",
                                             "name": "Nem tetszik",
                                             "icon": "mdi:thumb-down"
                                           },
                                           {
-                                            "e": "button.house_button_15",
+                                            "e": "button.house_button_9",
                                             "name": "Pac-Man",
                                             "icon": "mdi:pac-man"
                                           },
                                           {
-                                            "e": "button.house_button_17",
+                                            "e": "button.house_button_11",
                                             "name": "Scratch 1",
                                             "icon": "mdi:album"
                                           },
                                           {
-                                            "e": "button.house_button_18",
+                                            "e": "button.house_button_12",
                                             "name": "Scratch 2",
                                             "icon": "mdi:album"
                                           },
                                           {
-                                            "e": "button.house_button_19",
+                                            "e": "button.house_button_13",
                                             "name": "Scratch 3",
                                             "icon": "mdi:album"
                                           }
@@ -690,7 +690,7 @@
                   }
                 ],
                 "cams": [
-                  "camera.cam_7"
+                  "camera.cam_6"
                 ]
               },
               "etkezo": {
@@ -722,12 +722,12 @@
                         "power": "sensor.mosokonyha_power",
                         "power_max": 2500,
                         "plug": "switch.mosokonyha_switch",
-                        "notify": "input_boolean.house_flag_3",
+                        "notify": "input_boolean.house_flag_2",
                         "start": "input_datetime.mosokonyha_switch_started",
-                        "duration": "input_number.house_value_3",
-                        "energy": "input_number.house_value_2",
-                        "today": "sensor.mosokonyha_energy_2",
-                        "month": "sensor.mosokonyha_energy"
+                        "duration": "input_number.mosokonyha_switch_last_duration",
+                        "energy": "input_number.house_value_3",
+                        "today": "sensor.mosokonyha_energy_3",
+                        "month": "sensor.mosokonyha_energy_2"
                       }
                     ]
                   },
@@ -742,12 +742,12 @@
                         "power": "sensor.mosokonyha_power_2",
                         "power_max": 2500,
                         "plug": "switch.mosokonyha_switch_2",
-                        "notify": "input_boolean.house_flag_5",
+                        "notify": "input_boolean.house_flag_4",
                         "start": "input_datetime.mosokonyha_switch_2_started",
-                        "duration": "input_number.house_value_10",
+                        "duration": "input_number.mosokonyha_switch_2_last_duration",
                         "energy": "input_number.house_value_9",
-                        "today": "sensor.mosokonyha_energy_4",
-                        "month": "sensor.mosokonyha_energy_3"
+                        "today": "sensor.mosokonyha_energy_6",
+                        "month": "sensor.mosokonyha_energy_5"
                       }
                     ]
                   }
@@ -867,14 +867,14 @@
             "room_cams": [
               {
                 "room": "gyerekszoba",
-                "camera": "camera.cam_7",
+                "camera": "camera.cam_6",
                 "refresh": 10,
                 "show_when": "binary_sensor.gyerekszoba_state"
               }
             ],
             "cam_streams": {
-              "camera.cam_7": {
-                "small": "cam_7",
+              "camera.cam_6": {
+                "small": "cam_6",
                 "big": "noel_kamera_4k"
               }
             }
@@ -885,314 +885,70 @@
               "browser_mod": {
                 "service": "browser_mod.popup",
                 "data": {
-                  "title": "Értesítési központ",
+                  "title": "Értesítések",
                   "dismissable": true,
                   "size": "normal",
                   "content": {
-                    "type": "vertical-stack",
-                    "cards": [
+                    "type": "custom:house-notifications-card",
+                    "battery_exclude": [
+                      "iphone"
+                    ]
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            },
+            "day": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "browser_mod.popup",
+                "data": {
+                  "title": "Mai nap",
+                  "dismissable": true,
+                  "size": "normal",
+                  "content": {
+                    "type": "custom:house-day-card",
+                    "reminders": "todo.reminders",
+                    "timers": "timer_list.house_echo_timers",
+                    "sleep": {
+                      "entity": "binary_sensor.gyerekszoba_state",
+                      "name": "Bence"
+                    },
+                    "people": [
                       {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.house_sensor",
-                            "state": "0"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "primary": "Nincs aktív értesítés",
-                          "secondary": "Minden rendben",
-                          "icon": "mdi:check-circle",
-                          "icon_color": "green",
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
+                        "entity": "person.house_person_2",
+                        "name": "Ádám"
                       },
                       {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.house_sensor_10",
-                            "state_not": "0"
-                          },
-                          {
-                            "entity": "sensor.house_sensor_10",
-                            "state_not": "unknown"
-                          },
-                          {
-                            "entity": "sensor.house_sensor_10",
-                            "state_not": "unavailable"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "entity": "sensor.house_sensor_10",
-                          "primary": "Csengettek, amíg nem voltatok itthon",
-                          "secondary": "{% set l = state_attr('sensor.house_sensor_10','lista') or [] %}{% if l %}{% set t = as_local(as_datetime(l[-1].ido)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }}{% if l | count > 1 %} · {{ l | count }} csengetés{% endif %} • koppints a felvételhez{% endif %}",
-                          "icon": "mdi:doorbell",
-                          "icon_color": "amber",
-                          "tap_action": {
-                            "action": "fire-dom-event",
-                            "house_camera_log": {
-                              "camera": "cam_3",
-                              "sensor": "sensor.house_sensor_10",
-                              "ack": "input_button.house_input_button"
-                            }
-                          },
-                          "hold_action": {
-                            "action": "perform-action",
-                            "perform_action": "input_button.house_input_button_2",
-                            "target": {
-                              "entity_id": "input_button.house_input_button"
-                            }
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.hvac_central",
-                            "state": "SAFETY_DUMP"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "entity": "sensor.hvac_central",
-                          "primary": "Kazán túlmelegedés – SAFETY_DUMP",
-                          "secondary": "{% set t = state_attr('sensor.house_timestamp','safety_dump') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}Vegyes tüzelés: {{ states('sensor.mixed_stove_temp') }} °C",
-                          "icon": "mdi:fire-alert",
-                          "icon_color": "red",
-                          "tap_action": {
-                            "action": "more-info"
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  background: rgba(239,107,94,.12) !important;\n  box-shadow: inset 0 0 0 1px rgba(239,107,94,.38) !important;\n  border-radius: 18px !important;\n}\n/* 2026-11-21: a kritikus kártya belső gyűrűje megmarad (eddig egy későbbi box-shadow: none felülírta) */\n"
-                          }
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "binary_sensor.unit_6",
-                            "state": "on"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "entity": "binary_sensor.unit_6",
-                          "primary": "Fűtés hiba",
-                          "secondary": "{% set t = state_attr('sensor.house_timestamp','unit_6') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ state_attr('binary_sensor.unit_6', 'hibak') }}",
-                          "icon": "mdi:radiator-off",
-                          "icon_color": "orange",
-                          "multiline_secondary": true,
-                          "tap_action": {
-                            "action": "more-info"
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "binary_sensor.unit_9",
-                            "state": "on"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "entity": "vacuum.vacuum",
-                          "primary": "Poros elakadt vagy hibát jelez",
-                          "secondary": "{% set t = state_attr('sensor.house_timestamp','unit_9') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ state_attr('binary_sensor.unit_9', 'leiras') }}",
-                          "icon": "mdi:robot-vacuum-alert",
-                          "icon_color": "red",
-                          "multiline_secondary": true,
-                          "tap_action": {
-                            "action": "more-info"
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "binary_sensor.house_state_16",
-                            "state": "on"
-                          }
-                        ],
-                        "card": {
-                          "type": "vertical-stack",
-                          "cards": [
-                            {
-                              "type": "custom:mushroom-template-card",
-                              "primary": "Vízszivárgás!",
-                              "secondary": "{% set t = state_attr('sensor.house_timestamp','viz') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{% set mk = is_state('binary_sensor.mosokonyha_leak','on') %} {% set fu = is_state('binary_sensor.furdo_leak','on') %} {{ 'Mosókonyha és Fürdőszoba' if mk and fu else 'Mosókonyha' if mk else 'Fürdőszoba' }}",
-                              "icon": "mdi:water-alert",
-                              "icon_color": "red",
-                              "card_mod": {
-                                "style": "ha-card {\n  background: rgba(239,107,94,.12) !important;\n  box-shadow: inset 0 0 0 1px rgba(239,107,94,.38) !important;\n  border-radius: 18px !important;\n}\n/* 2026-11-21: a kritikus kártya belső gyűrűje megmarad (eddig egy későbbi box-shadow: none felülírta) */\n"
-                              }
-                            },
-                            {
-                              "type": "entities",
-                              "state_color": true,
-                              "entities": [
-                                {
-                                  "entity": "binary_sensor.mosokonyha_leak",
-                                  "name": "Mosókonyha"
-                                },
-                                {
-                                  "entity": "binary_sensor.furdo_leak",
-                                  "name": "Fürdőszoba"
-                                }
-                              ],
-                              "card_mod": {
-                                "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.house_sensor_9",
-                            "state_not": "0"
-                          },
-                          {
-                            "entity": "sensor.house_sensor_9",
-                            "state_not": "unavailable"
-                          }
-                        ],
-                        "card": {
-                          "type": "vertical-stack",
-                          "cards": [
-                            {
-                              "type": "custom:mushroom-template-card",
-                              "primary": "Merülő eszközök",
-                              "secondary": "{% set t = state_attr('sensor.house_timestamp','merulo') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_9') }} eszköz 20% alatt",
-                              "icon": "mdi:battery-alert",
-                              "icon_color": "red",
-                              "card_mod": {
-                                "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                              }
-                            },
-                            {
-                              "type": "custom:auto-entities",
-                              "card": {
-                                "type": "entities",
-                                "state_color": true,
-                                "card_mod": {
-                                  "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                                }
-                              },
-                              "filter": {
-                                "include": [
-                                  {
-                                    "domain": "sensor",
-                                    "attributes": {
-                                      "device_class": "battery"
-                                    },
-                                    "state": "< 20"
-                                  }
-                                ],
-                                "exclude": [
-                                  {
-                                    "state": "unavailable"
-                                  },
-                                  {
-                                    "state": "unknown"
-                                  },
-                                  {
-                                    "entity_id": "sensor.unit_10_battery_level"
-                                  },
-                                  {
-                                    "entity_id": "sensor.unit_8_battery_level"
-                                  }
-                                ]
-                              },
-                              "sort": {
-                                "method": "state",
-                                "numeric": true
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.house_sensor_17",
-                            "state_not": "off"
-                          },
-                          {
-                            "entity": "input_boolean.house_flag_6",
-                            "state": "off"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "primary": "Szelektív hulladék",
-                          "secondary": "{% set t = state_attr('sensor.house_timestamp','szelektiv') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_17') }} • koppints a nyugtázáshoz",
-                          "icon": "mdi:recycle",
-                          "icon_color": "yellow",
-                          "tap_action": {
-                            "action": "perform-action",
-                            "target": {
-                              "entity_id": "input_boolean.house_flag_6"
-                            },
-                            "perform_action": "input_boolean.house_flag_7"
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
-                      },
-                      {
-                        "type": "conditional",
-                        "conditions": [
-                          {
-                            "entity": "sensor.house_sensor_6",
-                            "state_not": "off"
-                          },
-                          {
-                            "entity": "input_boolean.house_flag_2",
-                            "state": "off"
-                          }
-                        ],
-                        "card": {
-                          "type": "custom:mushroom-template-card",
-                          "primary": "Kommunális hulladék",
-                          "secondary": "{% set t = state_attr('sensor.house_timestamp','kommunalis') %}{% if t %}{% set t = as_local(as_datetime(t)) %}{% set d = (now().date() - t.date()).days %}{{ 'ma' if d == 0 else 'tegnap' if d == 1 else ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][t.month-1] ~ ' ' ~ t.day ~ '.' }} {{ t.strftime('%H:%M') }} · {% endif %}{{ states('sensor.house_sensor_6') }} • koppints a nyugtázáshoz",
-                          "icon": "mdi:trash-can",
-                          "icon_color": "white",
-                          "tap_action": {
-                            "action": "perform-action",
-                            "target": {
-                              "entity_id": "input_boolean.house_flag_2"
-                            },
-                            "perform_action": "input_boolean.house_flag_7"
-                          },
-                          "card_mod": {
-                            "style": "ha-card {\n  border-radius: 18px !important;\n  box-shadow: none !important;\n}\n"
-                          }
-                        }
+                        "entity": "person.house_person",
+                        "name": "Éva"
                       }
                     ]
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
+            },
+            "reminders": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "browser_mod.popup",
+                "data": {
+                  "title": "Emlékeztetők",
+                  "dismissable": true,
+                  "size": "normal",
+                  "content": {
+                    "type": "custom:house-reminders-card"
                   },
                   "icon": "mdi:close",
                   "icon_title": "Bezár",
@@ -1831,6 +1587,25 @@
                   ]
                 }
               }
+            },
+            "bills": {
+              "action": "fire-dom-event",
+              "browser_mod": {
+                "service": "popup",
+                "data": {
+                  "title": "Számlák",
+                  "dismissable": true,
+                  "content": {
+                    "type": "custom:house-bills-card"
+                  },
+                  "icon": "mdi:close",
+                  "icon_title": "Bezár",
+                  "icon_class": "house-x",
+                  "style_sequence": [
+                    "initial"
+                  ]
+                }
+              }
             }
           },
           "popup_style": "/* 2026-11-21: a 2026-os dizájn felugró ablaka (AI/prompts/dashboard/PROMPT_design_2026.md 3.): sötétebb, áttetsző elmosott üveg (--d-pop-bg),\n   28 px-es sarok, ~20 px-es belső margó, cím 21/600, a bezáró X 44 px-es halvány kör keret nélkül. A tartalom kártyái (Mushroom, entities,\n   térkép, teendőlista, zenelejátszó) a nyilvános témaváltozókon át kapják az új nyelvet: halvány kitöltés keret nélkül, 18 px-es sarok,\n   15/600-as elsődleges és 13-as másodlagos felirat, halk nagybetűs szakaszcím. A selectorok a HA 2026.11 /\n   browser_mod 3.4.1 párbeszédablakáé (élőben ellenőrizve: ha-dialog > wa-dialog; a tartalom a ha-dialog > .content-ben). */\nha-dialog { --ha-dialog-scrim-backdrop-filter: blur(4px) brightness(62%) !important;\n  --dialog-surface-margin-top: auto !important; --popup-max-height: calc(100svh - 80px) !important;\n  --ha-dialog-surface-background: rgba(19, 23, 30, 0.76);\n  --ha-dialog-surface-backdrop-filter: blur(22px) saturate(160%);\n  --dialog-box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 50px rgba(0,0,0,.45);\n  --ha-dialog-border-radius: 28px;\n  --ha-font-family-body: \"Inter\", Roboto, system-ui, sans-serif;\n  font-family: \"Inter\", Roboto, system-ui, sans-serif;\n  --primary-color: #e6c27a;\n  /* szöveg: fehér; másodlagos .72; harmadlagos .5 */\n  --primary-text-color: #fff; --rgb-primary-text-color: 255,255,255; --secondary-text-color: rgba(255,255,255,.72); --disabled-text-color: rgba(255,255,255,.5);\n  --divider-color: rgba(255,255,255,.08);\n  /* kártya = blokk: halvány kitöltés (--d-surface), keret nélkül, 18 px-es sarok */\n  --ha-card-background: rgba(255,255,255,.05); --ha-card-border-width: 0; --ha-card-border-color: transparent; --ha-card-border-radius: 18px; --ha-card-box-shadow: none;\n  /* Mushroom (a régi, nem csempe alapú kártyáihoz – title-card, chipek): térköz 12, feliratok 15/600 és 13, szakaszcím 12/600 nagybetűs .09em halványan, cím 21/600 */\n  --mush-spacing: 12px; --mush-icon-size: 48px; --mush-icon-symbol-size: .54em;\n  --mush-card-primary-font-size: 15px; --mush-card-primary-font-weight: 600; --mush-card-primary-line-height: 20px;\n  --mush-card-secondary-font-size: 13px; --mush-card-secondary-font-weight: 400; --mush-card-secondary-line-height: 18px;\n  --mush-subtitle-font-size: 12px; --mush-subtitle-font-weight: 600; --mush-subtitle-letter-spacing: .09em; --mush-subtitle-color: rgba(255,255,255,.5);\n  --mush-title-font-size: 21px; --mush-title-font-weight: 600;\n  /* a Mushroom 5 sablonkártyája a HA csempe-elemeiből épül (ha-tile-icon, ha-tile-info): ezek változói */\n  --ha-tile-info-primary-font-size: 15px; --ha-tile-info-primary-font-weight: 600; --ha-tile-info-primary-line-height: 20px; --ha-tile-info-primary-color: #fff;\n  --ha-tile-info-secondary-font-size: 13px; --ha-tile-info-secondary-font-weight: 400; --ha-tile-info-secondary-line-height: 18px; --ha-tile-info-secondary-color: rgba(255,255,255,.72);\n  --tile-icon-opacity: .16; --tile-icon-hover-opacity: .22; --tile-icon-border-radius: 50%;\n  /* a jelentés szerinti színek (nem változnak) – a Mushroom színnevei és a HA állapotszínei ugyanezekre */\n  --mush-rgb-red: 239,107,94; --mush-rgb-orange: 232,161,90; --mush-rgb-deep-orange: 240,138,93; --mush-rgb-amber: 242,184,75; --mush-rgb-yellow: 240,198,116; --mush-rgb-green: 140,197,154; --mush-rgb-light-green: 163,209,174; --mush-rgb-teal: 230,194,122; --mush-rgb-cyan: 126,196,230; --mush-rgb-light-blue: 126,196,230; --mush-rgb-blue: 111,168,220; --mush-rgb-purple: 169,155,214; --mush-rgb-deep-purple: 169,155,214; --mush-rgb-grey: 154,163,173; --mush-rgb-white: 255,255,255;\n  --red-color: #ef6b5e; --deep-orange-color: #f08a5d; --orange-color: #e8a15a; --amber-color: #f2b84b; --yellow-color: #f0c674; --green-color: #8cc59a; --light-green-color: #a3d1ae; --teal-color: #b8c4d0; --cyan-color: #7ec4e6; --light-blue-color: #7ec4e6; --blue-color: #6fa8dc; --purple-color: #a99bd6; --deep-purple-color: #a99bd6; --grey-color: #9aa3ad; --state-climate-heat-color: #f08a5d; --state-climate-cool-color: #6fa8dc;\n  --state-icon-color: #9aa3ad; --state-active-color: #e6c27a;\n  --state-sensor-battery-high-color: #8cc59a; --state-sensor-battery-medium-color: #f2b84b; --state-sensor-battery-low-color: #ef6b5e;\n  --state-binary_sensor-moisture-on-color: #ef6b5e;\n  /* teendőlista jelölőnégyzete */\n  --mdc-checkbox-unchecked-color: rgba(255,255,255,.5); --mdc-theme-secondary: #e6c27a;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n}\n/* a belső margó: a tartalom a két oldalon és alul kb. 20 px-re az ablak szélétől (a régiben 8 px) */\nha-dialog > .content { padding: 0 12px 12px !important; box-sizing: border-box !important; }\n\n/* a cím: 21/600; a bezáró X a fejléc jobb oldalán – halvány kitöltésű kör, keret nélkül (mint a szobaablak X-e) */\nha-icon-button[slot=\"headerNavigationIcon\"] { display: none; }\nspan.title[slot=\"headerTitle\"] { padding-inline-start: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; color: #fff; }\nha-icon-button.house-x { --ha-icon-button-size: 44px; --mdc-icon-button-size: 44px; --mdc-icon-size: 20px; width: 44px; height: 44px;\n  box-sizing: border-box; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); margin-inline-end: 4px; }\n",
@@ -1988,7 +1763,7 @@
           "people": [
             {
               "entity": "person.house_person_2",
-              "device": "unit_10",
+              "device": "unit_9",
               "tap_action": {
                 "action": "fire-dom-event",
                 "browser_mod": {
@@ -1999,11 +1774,11 @@
                     "content": {
                       "type": "custom:house-person-detail-card",
                       "entity": "person.house_person_2",
-                      "device": "unit_10",
+                      "device": "unit_9",
                       "body": "bodymiscale.house_bodymiscale_2",
                       "goals": {
-                        "steps": "input_number.house_value_14",
-                        "weight": "input_number.house_value_13"
+                        "steps": "input_number.house_value_13",
+                        "weight": "input_number.house_value_12"
                       },
                       "calculation_mode": "science",
                       "impedance_mode": "standard",
@@ -2038,7 +1813,7 @@
             },
             {
               "entity": "person.house_person",
-              "device": "unit_8",
+              "device": "unit_7",
               "tap_action": {
                 "action": "fire-dom-event",
                 "browser_mod": {
@@ -2049,7 +1824,7 @@
                     "content": {
                       "type": "custom:house-person-detail-card",
                       "entity": "person.house_person",
-                      "device": "unit_8",
+                      "device": "unit_7",
                       "body": "bodymiscale.house_bodymiscale",
                       "goals": {
                         "steps": "input_number.house_value_5",
@@ -2116,7 +1891,7 @@
             "state": "input_select.gate_state",
             "position": "sensor.gate_position_camera"
           },
-          "ring": "binary_sensor.house_state_15",
+          "ring": "binary_sensor.doorbell_ring",
           "close": "/dashboard-main/fooldal"
         }
       ]
@@ -2675,6 +2450,7 @@
   "_pages": [
     "redonyok",
     "futes",
+    "energia",
     "rendszer",
     "beallitasok"
   ]

@@ -25,6 +25,10 @@ export const ROOF_CUT_PLANES = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), -2.
 export const CUT_HEIGHT = { emelet: 5.705, foldszint: 2.755 };
 export const FLOOR_DATA_NAME = { szuterin: "Szuterin", foldszint: "Földszint", emelet: "Emelet" };
 export const PIXEL_BUDGET_STILL = 3.2, PIXEL_BUDGET_MOVING = 1.1;
+// telefon (a képernyő rövidebb oldala 600 CSS-képpontnál kisebb): a fény- és lámpatérképek 1024 px-esek, a fénytérképek egyesével töltődnek.
+// Miért: az iPhone-on a 2048-as térképekkel (~480 MB) a lap a memóriakeret szélén járt, és a háttérből visszatérve, a ház újratöltésekor az iOS
+// leállította. A tablet és a gép nem változik.
+export const PHONE = typeof screen !== "undefined" && Math.min(screen.width, screen.height) < 600;
 // millió képpont nézetenként: nyugalomban / mozgás közben Csak a falitableten (window.fully; Teclast, Mali-G57 MP1), ahol a forgatás
 // akadozott: TABLET_MOVING_SCALE: forgatás közben a 3D felbontása 0,75× (−44 % pixel; a keret a tableten csak ~0,77 millió pixel, így a
 // PIXEL_BUDGET_MOVING ott sosem lépett életbe), megálláskor éles képkocka; TABLET_ORBIT_FRAME_MS: forgatás közben egyenletes ~30 kép/mp (60

@@ -27,8 +27,8 @@ export const SHELL_TV_POPUP_CSS = `
         .pop .tvap button, .pop .tvmz, .pop .lgbar button { position: relative; }
         .pop .tvap button { border-radius: var(--r-inner); }
         .pop .tvap button > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .pop .tvap button.house_button_25 { color: #fff; }
-        .pop .tvap button.house_button_25 .lgo {  border-color: rgb(var(--vr)); box-shadow: 0 0 0 2px rgba(var(--vr), .35); }
+        .pop .tvap button.on { color: #fff; }
+        .pop .tvap button.on .lgo {  border-color: rgb(var(--vr)); box-shadow: 0 0 0 2px rgba(var(--vr), .35); }
         .pop .tvmz { width: 100%; margin-top: 12px; display: flex; align-items: center; box-sizing: border-box;
           color: #fff; font: inherit; text-align: left;
           cursor: pointer; --mdc-icon-size: 22px; -webkit-tap-highlight-color: transparent; transition: transform var(--press-t) ease-out, background .2s;  padding: 12px 14px; gap: 12px; border: 0; border-radius: var(--d-r-block); background: var(--d-surface); }

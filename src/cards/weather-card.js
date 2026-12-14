@@ -158,6 +158,13 @@ export class HouseWeatherCard extends HouseCard {
       .st.col .r1 { display: flex; align-items: center; gap: 8px; height: 42px; }
       .st.col .sh { margin-left: 0; justify-content: space-between; }
       .st.col .sh > div { width: auto; flex: 1; }
+      /* a bővebb telefonos kártya: csapadék-sor, alatta a napok a tableti sorok szerint, fél szélességre szűkítve (a napi mm nélkül) */
+      .st.col .sx { flex-direction: row; align-items: center; gap: 5px; padding-left: 4px; font-size: 13px; --mdc-icon-size: 16px; }
+      .st.col .sx b { font-size: 13px; }
+      .st.col .sd { margin-top: 2px; padding: 4px 0 2px 4px; border-top: 1px solid rgba(255,255,255,.07); }
+      .st.col .d { grid-template-columns: 24px 20px 28px minmax(0, 1fr) 28px; gap: 5px; height: 26px; font-size: 13px; }
+      .st.col .d .p { display: none; }
+      .st.col .d .wi { width: 20px; height: 20px; }
       /* kinézet: vonalak helyett halvány mezők, a betűméretek a közös skálán. A sormagasságok (a napok 34 px-e, a fejléc kis sorai) NEM változnak: a _fitAlerts ezekkel számol. A színes időjárás-ikonok a régiek. */
       ${HOST_TOKENS_CSS}
       .sum { color: var(--d-t2); }
@@ -249,18 +256,18 @@ export class HouseWeatherCard extends HouseCard {
     </style><ha-card><div class="wait">Időjárás betöltése…</div></ha-card>`;
     bindTap(this.shadowRoot.querySelector("ha-card"), (e) => {
       const c = this._c;
-      if (this.hasAttribute("strip")) { runTapAction(this, c.hourly_action || c.tap_action, c.entity); return; } // a sáv: óránkénti előrejelzés
+      if (this.hasAttribute("strip") && !tappedClass(e, "sd")) { runTapAction(this, c.hourly_action || c.tap_action, c.entity); return; } // a sáv: óránkénti előrejelzés, a napok sorai a napié
       // riasztás – a jelzés nyitja / zárja az ablakot, az X bezárja (és ez a riasztás többé nem nyitja magától); zárásnál
       // az ablak előbb visszahúzódik a háromszögbe (_closeBubble), utána rajzol újra
       const ax = tappedClass(e, "alx", "alc", "alb");
       if (ax === "alx") { this._closeBubble(() => { try { localStorage.setItem("house-weather-alert-closed", this._alKey || ""); } catch (er) { /* nem baj */ } this._albOpen = false; this._render(); }); return; }
       if (ax === "alc") { if (this._albVisible) this._closeBubble(() => { this._albOpen = false; this._render(); }); else { this._albOpen = true; this._render(); } return; }
       if (ax === "alb") return;
-      const part = tappedClass(e, "hc2", "dl");
-      let a = (part === "hc2" ? c.hourly_action : part === "dl" ? c.daily_action : null) || c.tap_action;
+      const part = tappedClass(e, "hc2", "dl", "sd"), dayRow = part === "dl" || part === "sd";
+      let a = (part === "hc2" ? c.hourly_action : dayRow ? c.daily_action : null) || c.tap_action;
       // egy napra koppintva a részletes ablak arra a napra áll és jelzi – a művelet mély másolata kapja a focus_day-t (csak browser_mod ablak
       // custom:house-forecast-card tartalommal; az élő beállítás nem változik)
-      const day = part === "dl" && e.composedPath().find((n) => n.dataset?.day)?.dataset.day;
+      const day = dayRow && e.composedPath().find((n) => n.dataset?.day)?.dataset.day;
       if (day && a?.browser_mod?.data?.content?.type === "custom:house-forecast-card") { a = JSON.parse(JSON.stringify(a)); a.browser_mod.data.content.focus_day = day; }
       runTapAction(this, a, c.entity);
     });
@@ -477,6 +484,40 @@ export class HouseWeatherCard extends HouseCard {
     dl.classList.toggle("fe", dl.scrollTop + dl.clientHeight < dl.scrollHeight - 4);
   }
 
+  // a következő csapadék fajtája és ideje a megadott órákból; nincs: null. Most is csapadékos: „most”
+  _nextRain(s, next, now) {
+    const wetNow = WET_CONDITIONS.includes(s.state), nw = wetNow ? { condition: s.state, datetime: now.toISOString() } : next.find(isWetHour);
+    if (!nw) return null;
+    const cd = String(nw.condition || ""), [kind, icon, cls] = /lightning/.test(cd) ? ["Zivatar", "mdi:weather-lightning", "th"] : /snow/.test(cd) ? ["Havazás", "mdi:snowflake", "sn"]
+      : ["Eső", "mdi:umbrella-outline", "rn"];
+    const d = new Date(nw.datetime), days = Math.round((+new Date(d.toDateString()) - +new Date(now.toDateString())) / 864e5);
+    return { kind, icon, cls, when: wetNow || d <= now ? "most" : `${days === 0 ? "ma" : days === 1 ? "holnap" : "holnapután"} ${d.getHours()} órától` };
+  }
+
+  // a telefonos kártya bővebb része: a következő csapadék egy sorban és a napok
+  _stripDetails(nr, days) {
+    return (nr ? `<div class="nx sx ${nr.cls}"><ha-icon icon="${nr.icon}"></ha-icon><b>${nr.kind}</b><i>${nr.when}</i></div>` : "") + (days ? `<div class="sd">${days}</div>` : "");
+  }
+  // csak egész sorok maradnak: ami a keret adta magasságba nem fér, alulról kikerül (kis telefonon az eddigi két soros kártya marad)
+  _fitStrip(card) {
+    const extra = [...card.querySelectorAll(".sx, .sd .d")];
+    while (extra.length && this.offsetHeight > this._stripRoom) extra.pop().remove();
+    const sd = card.querySelector(".sd");
+    if (sd && !sd.firstElementChild) sd.remove();
+  }
+
+  // telefonos két sáv: a keret adja meg, milyen magas lehet a kártya (dashboard/layout.js _infoFit: az infó-sáv fele) – a napok sorai ezt töltik ki
+  setStripRoom(px) {
+    const v = px > 0 ? Math.floor(px) : 0;
+    if (v === (this._stripRoom || 0)) { // rejtett állapotban rajzolt sáv: a sorok most mérhetők
+      const card = v && this.hasAttribute("col") && this.shadowRoot?.querySelector("ha-card");
+      if (card) this._fitStrip(card);
+      return;
+    }
+    this._stripRoom = v;
+    if (this.hasAttribute("col")) this._render();
+  }
+
   getCardSize() { return 6; }
   connectedCallback() {
     super.connectedCallback();
@@ -541,13 +582,13 @@ export class HouseWeatherCard extends HouseCard {
     const days = daily.filter((d) => new Date(d.datetime) >= new Date(now.toDateString())).slice(0, this._c.days);
     const lo = Math.min(...days.map((d) => d.templow ?? d.temperature)), hi = Math.max(...days.map((d) => d.temperature)), span = Math.max(1, hi - lo);
     const pc = (v) => ((v - lo) / span) * 100;
-    const dHtml = days.map((d) => {
+    const dRows = days.map((d) => {
       const a = d.templow ?? d.temperature, b = d.temperature, dt = new Date(d.datetime), p = d.precipitation;
       const td = isToday(d), dot = td && t != null && t >= a - 3 && t <= b + 3 ? `<b style="left:${Math.max(0, Math.min(100, pc(t)))}%"></b>` : "";
       const dk = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`; // a koppintott nap (helyi ÉÉÉÉ-HH-NN) – a részletes ablak erre áll
       return `<div class="d" data-day="${dk}"><span class="n">${td ? "Ma" : WEEKDAY_ABBR[dt.getDay()]}</span>${ic(d.condition, false)}<span class="p">${p >= 0.5 ? `${Math.round(p)} mm` : ""}</span>` +
         `<span class="lo">${r0(a)}</span><div class="bar"><i style="left:${pc(a)}%;right:${100 - pc(b)}%;background:linear-gradient(90deg,${tempColor(a)},${tempColor(b)})"></i>${dot}</div><span class="hi">${r0(b)}</span></div>`;
-    }).join("");
+    }), dHtml = dRows.join("");
     // telefonos sáv: ikon, hőfok, ma ↑/↓, riasztás-pötty, a következő órák (ahány kifér)
     if (this.hasAttribute("strip")) {
       const x = this._x, ab = this._alerts(h).top || (h.states[x.storm]?.state === "on" ? "s" : "");
@@ -558,7 +599,8 @@ export class HouseWeatherCard extends HouseCard {
         (today ? `<span class="hl">↑ ${r0(today.temperature)}<br>↓ ${r0(today.templow)}</span>` : "") + (ab ? `<span class="ab ${ab}" title="Riasztás"></span>` : "");
       card.innerHTML = `<div class="st${col ? " col" : ""}">${col ? `<div class="r1">${now1}</div>` : now1}` +
         `<div class="sh">${nx.map((y) => { const d = new Date(y.datetime), hh = d.getHours(), pp = y.precipitation_probability;
-          return `<div>${hh === 0 ? WEEKDAY_ABBR[d.getDay()] : String(hh).padStart(2, "0")}${ic(y.condition, nightAt(d))}<b>${r0(y.temperature)}</b>${pp >= 40 ? `<i>${pp}%</i>` : ""}</div>`; }).join("")}</div></div>`;
+          return `<div>${hh === 0 ? WEEKDAY_ABBR[d.getDay()] : String(hh).padStart(2, "0")}${ic(y.condition, nightAt(d))}<b>${r0(y.temperature)}</b>${pp >= 40 ? `<i>${pp}%</i>` : ""}</div>`; }).join("")}</div>${col && this._stripRoom ? this._stripDetails(this._nextRain(s, next, now), dRows.slice(days.length && isToday(days[0]) ? 1 : 0).join("")) /* a mai nap ↑ / ↓ értéke fent van */ : ""}</div>`;
+      if (col && this._stripRoom) this._fitStrip(card);
       this.dispatchEvent(new Event("house-strip", { bubbles: true, composed: true }));
       return;
     }
@@ -628,15 +670,10 @@ export class HouseWeatherCard extends HouseCard {
       this._alKey = this._alKeyWas = null; this._albVisible = false;
       // riasztás nélkül: a következő csapadék (eső / hó / zivatar) és mikor – ha a látható órákban nincs, üres (az állapot szava az ikont ismételte).
       // Most is csapadékos: „most”
-      const wetNow = WET_CONDITIONS.includes(s.state), nw = wetNow ? { condition: s.state, datetime: now.toISOString() } :
-        next.find(isWetHour);
-      if (nw) {
-        const cd = String(nw.condition || ""), kind = /lightning/.test(cd) ? ["Zivatar", "mdi:weather-lightning", "th"] : /snow/.test(cd) ? ["Havazás", "mdi:snowflake", "sn"]
-          : ["Eső", "mdi:umbrella-outline", "rn"];
-        const d = new Date(nw.datetime), days = Math.round((new Date(d.toDateString()) - new Date(now.toDateString())) / 864e5);
-        const when = wetNow || d <= now ? "most" : `${days === 0 ? "ma" : days === 1 ? "holnap" : "holnapután"} ${d.getHours()} órától`;
+      const nr = this._nextRain(s, next, now);
+      if (nr) {
         // az ikon közvetlenül a fajtája előtt áll, alatta mikor
-        cornerHtml = `<span class="nx ${kind[2]}"><b><ha-icon icon="${kind[1]}"></ha-icon>${kind[0]}</b><i>${when}</i></span>`;
+        cornerHtml = `<span class="nx ${nr.cls}"><b><ha-icon icon="${nr.icon}"></ha-icon>${nr.kind}</b><i>${nr.when}</i></span>`;
       }
     }
     // görgetési helyzet megtartása az újrarajzoláskor; az órás sávban a bal szélen álló óra (az időpontja szerint) marad a bal szélen – különben óraváltáskor

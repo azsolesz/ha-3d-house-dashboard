@@ -39,7 +39,7 @@ export const FULLSCREEN_CONTROLS_CSS = `
         .hq.seg > button { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; box-sizing: border-box; margin: 0; border: 0; background: none;
           padding: 0 calc(var(--fb) * .32); border-radius: 999px; cursor: pointer; font: 700 calc(var(--fb) * .29)/1 sans-serif; letter-spacing: .5px; color: var(--d-t2);
           transition: color .25s; -webkit-tap-highlight-color: transparent; }
-        .hq.seg > button.house_button_25 { color: #fff; cursor: default; }
+        .hq.seg > button.on { color: #fff; cursor: default; }
         .hq.seg > .ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
           transform: translateX(calc(var(--i) * (100% + 4px))); border-radius: 999px; overflow: hidden; pointer-events: none; z-index: 0;
           background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }

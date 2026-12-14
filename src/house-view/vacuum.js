@@ -3,7 +3,7 @@
 // (jelölők, színpad, 3D-kapcsolat) és a Poros-ablak (vacuum-popup.js) a state()-en át olvassa. A házzal a host felületen beszél (house-view.js
 // _vac). Nyilvános: build, state, worldPoint, layout, place3d, update, stats, batteryPercent, hideDone.
 import * as THREE from "three";
-import { VAC_TO_HOUSE, VAC_ORIGIN, VAC_DEF, VAC_HEIGHTS, vacHomography, applyHomography, vacMode, VAC_COL, vacRoom, VAC_TXT, vacCal, vacuumFaultText } from "../common/data.js";
+import { escapeHtml, VAC_TO_HOUSE, VAC_ORIGIN, VAC_DEF, VAC_HEIGHTS, vacHomography, applyHomography, vacMode, VAC_COL, vacRoom, VAC_TXT, vacCal, vacuumFaultText } from "../common/data.js";
 import { vacuumBattery } from "../common/ha-compat.js";
 import { FLOOR_HEIGHT } from "../engine/engine.js";
 import { E } from "../common/model/entities.js";
@@ -135,7 +135,7 @@ export class Vacuum {
     const fx = !!this._host.config().effects;
     // A hibakód és a robot szövege is (hibaállapotban a hiba oka változhat úgy is, hogy az állapot marad).
     const va = vs?.attributes || {};
-    const key = [vs?.state, vs?.last_changed, vacuumBattery(h, c.entity, c.battery), ps?.state, ms?.state, fx, va["vacuum.house_vacuum"], va["vacuum.house_vacuum_2"]].join("|");
+    const key = [vs?.state, vs?.last_changed, vacuumBattery(h, c.entity, c.battery), ps?.state, ms?.state, fx, va["vacuum.fault"], va["vacuum.status_desc"]].join("|");
     if (key === V.key) return;
     V.key = key;
     const mode = vacMode(vs?.state), busy = ["run", "pause", "ret"];
@@ -323,8 +323,8 @@ export class Vacuum {
       this._doneToast = t;
     }
     const st = this.stats(vs), rooms = [...(V.visited || [])].join(", ");
-    t.innerHTML = `<ha-icon icon="mdi:check-circle"></ha-icon><div><b>${V.c.name} végzett</b>` +
-      `<small>${[rooms, st.area, st.mins].filter(Boolean).join(" · ") || "visszaért a töltőre"}</small></div>`;
+    t.innerHTML = `<ha-icon icon="mdi:check-circle"></ha-icon><div><b>${escapeHtml(V.c.name)} végzett</b>` +
+      `<small>${[escapeHtml(rooms), st.area, st.mins].filter(Boolean).join(" · ") || "visszaért a töltőre"}</small></div>`;
     requestAnimationFrame(() => t.classList.add("on"));
     clearTimeout(this._doneTimer);
     this._doneTimer = H.later(() => t.classList.remove("on"), 20000); // leválásnál törlődik

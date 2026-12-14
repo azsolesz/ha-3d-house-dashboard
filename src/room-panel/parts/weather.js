@@ -79,7 +79,7 @@ export class RoomPanelWeatherMixin {
   // és amíg a feliratkozás néma, 15 percenként frissítjük. (A panelen az élő feliratkozás nem mindig ad adatot.)
   _fetchWeather() {
     const h = this._hass, c = this._c;
-    if (!h?.callWS || !this.isConnected) return;
+    if (!h?.callWS || !this._live) return; // _live: az átépítés idejére levett nézetnél a 15 perces ütem nem szakadhat meg
     let need = false;
     for (const t of ["daily", "hourly"]) {
       if (this._forecast[t].length && !this._weatherPolled?.[t]) continue;

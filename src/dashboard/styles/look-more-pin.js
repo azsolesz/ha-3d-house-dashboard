@@ -10,13 +10,13 @@ export const LOOK_MORE_PIN_CSS = `
       .more button .mi ha-icon { display: flex; width: var(--mdc-icon-size); height: var(--mdc-icon-size); color: #dfe5ec; }
       .more button .ml { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       /* bekapcsolva (Vendég mód): színezett csempe + gyűrű, az ikon köre erősebb, az ikon telt */
-      .more button.house_button_25 { background: rgba(var(--d-accent), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .38); }
-      .more button.house_button_25 .mi { background: rgba(var(--d-accent), .22); }
-      .more button.house_button_25 .mi ha-icon { color: var(--c-accent); }
+      .more button.on { background: rgba(var(--d-accent), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .38); }
+      .more button.on .mi { background: rgba(var(--d-accent), .22); }
+      .more button.on .mi ha-icon { color: var(--c-accent); }
       /* az elválasztó vonal helyett csak térköz */
       .more hr { height: 0; margin: 0; background: none; }
-      .more button.house_button_31 { height: 60px; }
-      .more button.house_button_31 .mi { width: 40px; height: 40px; }
+      .more button.wide { height: 60px; }
+      .more button.wide .mi { width: 40px; height: 40px; }
       /* a számláló jelvény az ikon körének sarkán (arany, sötét szám) */
 
       /* ---- PIN-kérő: felugró üveg; a billentyűk kitöltött korongok keret nélkül, az üres pötty halvány kitöltés ---- */
@@ -26,7 +26,7 @@ export const LOOK_MORE_PIN_CSS = `
       .pin-d i { border: 0; background: var(--d-track); }
       .pin-k button { border: 0; background: var(--d-raised); }
       .pin-k button:active { background: var(--d-pressed); }
-      .pin-k button.house_button_6 { background: none; font-size: 15px; color: var(--d-t2); }
-      .pin-k button.house_button_6:active { background: var(--d-surface); }
+      .pin-k button.fn { background: none; font-size: 15px; color: var(--d-t2); }
+      .pin-k button.fn:active { background: var(--d-surface); }
       /* riasztó-sürgősség: a panel gyűrűje belül, ragyogás nélkül (az ikon lüktetése és a hullámgyűrű a régi) */
 `;

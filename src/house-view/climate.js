@@ -41,8 +41,8 @@ export class Climate {
     const h = this._host.hass();
     for (const a of this._airflows) {
       const s = h.states[CENTRAL]?.state, st = h.states[a.climate]?.state;
-      const mode = CLIMATE_HEATING_STATES.includes(s) && h.states[`binary_sensor.house_state_6${a.grp}_demand`]?.state === "on" && st === "heat" ? "heat"
-        : s === "COOLING" && h.states[`binary_sensor.house_state_12${a.grp}_demand`]?.state === "on" && ["cool", "dry"].includes(st) ? "cool" : null;
+      const mode = CLIMATE_HEATING_STATES.includes(s) && h.states[`binary_sensor.ac_heat_${a.grp}_demand`]?.state === "on" && st === "heat" ? "heat"
+        : s === "COOLING" && h.states[`binary_sensor.ac_cool_${a.grp}_demand`]?.state === "on" && ["cool", "dry"].includes(st) ? "cool" : null;
       a.el.classList.toggle("on", !!mode && fx);
       a.el.classList.toggle("cool", mode === "cool");
     }

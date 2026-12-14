@@ -1,7 +1,7 @@
 // Betöltés: a modell (haz.glb), a manifest és a fénytérképek, az anyagok és az egyenruhák felépítése.
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { SUN_LAYER_SLOTS, ROOF_CUT_PLANES, BASE_LAYERS, FLOOR_LEVEL, VIEW_LEVEL, CUT_HEIGHT } from "./constants.js";
+import { SUN_LAYER_SLOTS, ROOF_CUT_PLANES, BASE_LAYERS, FLOOR_LEVEL, VIEW_LEVEL, CUT_HEIGHT, PHONE } from "./constants.js";
 import { flightRecorderMark } from "../common/flight-recorder.js";
 import { reportError } from "../common/error-report.js";
 
@@ -172,14 +172,16 @@ export class LoaderMixin {
       oldMats.add(old);
       o.geometry.deleteAttribute("normal"); if (!x.cover && !x.lamella) o.geometry.deleteAttribute("uv1");
       if (x.glass) { o.material = shared.glass || (shared.glass = this.glassMaterial = new THREE.MeshBasicMaterial({ color: 0xb9d3e0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [this.TOP_CUT, this.BOT_CUT] })); o.renderOrder = 2; }
+      // a radiátor jelzőlapja (jelzo: radiator / led) nem rajzolódik: a fűtést a hőfodor-réteg mutatja (house-view/radiator-heat.js) – a
+      // felhasználónak a radiátor elé tett telt narancs lap „nagyon csúnya” volt; a lap csak a helyét adja (engine.heatPanels)
+      else if (x.jelzo && x.jelzo !== "klima") { o.visible = false; this.heatNodes.push(o); }
       else if (x.jelzo) {
         const e = old.userData || {};
         const m = new THREE.ShaderMaterial({ vertexShader: INDICATOR_VERTEX_SHADER, fragmentShader: INDICATOR_FRAGMENT_SHADER, transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, clippingPlanes: [this.TOP_CUT],
           uniforms: { uColor: { value: new THREE.Color(...(e.szin || e.szin_futes || [1, 0.4, 0.1])) }, uAlpha: { value: new THREE.Vector2(...(e.alfa_alul_felul || [1, 1])) }, uStr: { value: 0 } } });
         o.material = m; o.renderOrder = 3;
         let J = this.indicators.get(x.circuit);
-        if (!J) this.indicators.set(x.circuit, (J = { c: x.circuit, kind: x.jelzo, state: 0, nodes: [], mats: [] }));
-        if (x.jelzo === "klima") J.kind = "klima";
+        if (!J) this.indicators.set(x.circuit, (J = { c: x.circuit, kind: "klima", state: 0, nodes: [], mats: [] }));
         J.nodes.push(o); J.mats.push({ m, e });
       } else if (x.lamella) { old.map.anisotropy = Math.min(8, maxAniso); keep.add(old.map); o.material = this._createMaterial(x.atlas, null, { map: old.map, plane: this.TOP_CUT }); }
       else if (x.cover) {
@@ -187,6 +189,7 @@ export class LoaderMixin {
         old.map.anisotropy = Math.min(8, maxAniso); keep.add(old.map);
         o.material = this._createMaterial(x.atlas, null, { map: old.map, plane: new THREE.Plane(new THREE.Vector3(0, -1, 0), y0) });
         x.y0 = y0; x.h = r.pancel_magassag_m; this.covers.push(o);
+        this.coverOpenings.set(x.cover, { top: r.origo_glb_xyz, h: r.nyilas_magassag_m ?? r.pancel_magassag_m });
       } else {
         const a = x.atlas;
         if (old.name === `atlasz_${a}` && U[a].tAlb.value === this.BLACK) { const t = old.map; t.anisotropy = Math.min(4, maxAniso); U[a].tAlb.value = t; keep.add(t); }
@@ -209,7 +212,7 @@ export class LoaderMixin {
     for (const m of oldMats) { for (const k of TEX_KEYS) { const t = m?.[k]; if (t && !keep.has(t)) t.dispose(); } m?.dispose?.(); }
     for (const t of keep) { t.onUpdate = () => { t.onUpdate = null; t.image?.close?.(); }; try { this.renderer.initTexture(t); } catch (e) { uploadFailed(e); } }
     this._sizes = await sizes;
-    const F = man.fenyterkepek, jobs = [], LB = 2048, LC = 1024;
+    const F = man.fenyterkepek, jobs = [], LB = PHONE ? 1024 : 2048, LC = 1024; // telefonon kisebb (constants.js PHONE)
     for (const a of [1, 2, 3]) {
       for (const [k, tk, sk] of [["day_zart", "tDay", "sDay"], ["night", "tNight", "sNight"], ["day", "tOpen", "sOpen"], ["night_belso", "tNB", "sNB"], ["night_teto", "tNT", "sNT"]]) {
         const f = F[k]?.atlaszok?.[a]; if (f) jobs.push(() => this._loadTexture(f.fajl, LB, true, f.px).then((t) => { U[a][tk].value = t; U[a][sk].value = f.skala; }));
@@ -238,7 +241,8 @@ export class LoaderMixin {
         this._progress(0.7 + (0.29 * ++done) / jobs.length);
       }
     };
-    const pending = Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker)).then(() => res0);
+    // telefonon egyesével: kisebb a memória csúcsa (egyszerre egy kép van kicsomagolva)
+    const pending = Promise.all(Array.from({ length: Math.min(PHONE ? 1 : 4, jobs.length) }, worker)).then(() => res0);
     // a nézetek burka a fénytérképek töltődése közben készül (framing.js _hullsEarly), nem a betöltés végén, amikor a fő szálat foglalná
     try { this._hullsEarly(); } catch (e) { console.warn("haz-3d: burok", e); }
     const res = await pending;

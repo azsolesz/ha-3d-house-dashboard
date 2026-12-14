@@ -22,6 +22,7 @@ export class FloorsMixin {
     el.addEventListener("house-camera-busy", () => this._bg.syncFloorPrecip());
     el.addEventListener("house-popup-rect", () => this._syncUnderMarks()); // a nyitott ablak alatt a többi szint jelölői sem ütnek át
     el.addEventListener("house-target-box", () => this._layout()); // megjött a forgatási csomag – más a ház doboza
+    el.addEventListener("house-markers-placed", () => this._clampMarksSoon()); // méretváltozás után a jelölők az új helyükön: a szélre igazítás ehhez mér
     el.addEventListener("house-vacuum-done", (ev) => this._popups.showVacuumDone(ev.detail)); // a „Poros végzett” buborék a keret rétegében, a dokk fölött (popups.js)
     // a kicsi szintre koppintva helycsere (az új nagy alaphelyzetből indul; csak a nagy forog)
     el.addEventListener("click", (ev) => { if (el.hasAttribute("mini")) { ev.stopPropagation(); el.resetView("in", true); this._setView(f); } });

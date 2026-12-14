@@ -1,17 +1,16 @@
-// =====================================================================================================================
 // design.js – a ház dizájnrendszerének közös része: a változók (DESIGN_TOKENS_CSS), az ikonbőr és az üveg módja.
-//
-// IKONBŐR. A kód több száz helyen <ha-icon icon="mdi:…">-t ír ki, név szerint keresi, cseréli és animálja őket. Ezeket nem írjuk át: a
-// Solar-rajzok CSS-ből kerülnek rájuk. Az oldal gyökerére ikononként két változó kerül (a rajz adat-URL-je: --hi-<név> = vonalas,
-// --hi-<név>-on = kéttónusú telt), a megosztott szabályok pedig ezt maszkként a <ha-icon>-ra festik, az eredeti rajzot elrejtve (a HA
-// ikonja a --icon-primary-color színével rajzol). Így az ikoncsere (setAttribute("icon")), a méret (--mdc-icon-size), a szín (color) és
-// minden animáció változatlanul működik. Amihez nincs megfelelő rajz (icons.js MDI_TO_ICON), ott az MDI marad.
-//   adoptSharedStyles(gyökér)   az ikonbőr és az üveg megosztott stíluslapja a komponens árnyék-DOM-jába (a szabályok fajsúlya nulla: a komponens saját szabályai mindig erősebbek); minden saját komponens az attachShadow után hívja
-//   iconOnCss("választó")       a „bekapcsolt” állapot telt ikonjai, pl. iconOnCss(".seg button.house_button_25")
-//
+// A szabálykönyv:.: a régi kinézet és a dizájnváltó (design: "2026", setDesign /
+// currentDesign / bindDesign) megszűnt – a 2026-os kinézet az egyetlen.
+// IKONBŐR. A kód több száz helyen <ha-icon icon="mdi:…">-t ír ki, név szerint keresi, cseréli és animálja őket. Ezeket nem írjuk át
+// a Solar-rajzok CSS-ből kerülnek rájuk. Az oldal gyökerére ikononként két változó kerül (a rajz adat-URL-je: --hi-<név> = vonalas
+// -hi-<név>-on = kéttónusú telt), a megosztott szabályok pedig ezt maszkként a <ha-icon>-ra festik, az eredeti rajzot elrejtve (a HA
+// ikonja a --icon-primary-color színével rajzol). Így az ikoncsere (setAttribute("icon")), a méret (--mdc-icon-size), a szín (color)
+// és minden animáció változatlanul működik. Amihez nincs megfelelő (icons.js MDI_TO_ICON), az MDI marad.
+//   adoptSharedStyles(gyökér) az ikonbőr és az üveg megosztott stíluslapja a komponens árnyék-DOM-jába (a szabályok fajsúlya nulla
+//                               a komponens saját szabályai mindig erősebbek); minden saját komponens az attachShadow után hívja
+//   iconOnCss("választó") a „bekapcsolt” állapot telt ikonjai, pl. iconOnCss(".seg button.on")
 // ÜVEG. glass: "pre" (a keret beállítása) = előre elmosott háttér élő elmosás (backdrop-filter) helyett; nélküle élő elmosás.
-//   setGlass("pre") / setGlass("")   a kapcsoló az oldal gyökerén (html[data-house-glass]); currentGlass() a mostani érték
-// =====================================================================================================================
+//   setGlass("pre") / setGlass("") a kapcsoló az oldal gyökerén (html[data-house-glass]); currentGlass() a mostani érték
 import { MDI_TO_ICON, iconDataUrl, hasIcon } from "./icons.js";
 
 const ROOT = document.documentElement, STYLE_ID = "house-design-vars";
