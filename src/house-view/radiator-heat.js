@@ -1,9 +1,10 @@
-// Hőfodor: a fűtő radiátor fölött felszálló meleg levegő a radiátor elé tett telt narancs lap helyett („nagyon csúnya”; a próbák közül a
-// felszálló hőfodrot választotta, „nem kell túl feltűnőnek se lenni”). A rajz a nyitott ablak meleg huzatának szélvonalai
-// (wind-lines.js,.drf.warm): a radiátor felső élétől felfelé szállnak és remegnek. A réteg CSS-animáció, mint a klíma légárama: a 3D-s jelenet
-// nem rajzolódik újra miatta; a helyét a motor képkockái (_onEngineFrame) adják, forgatáskor követi a házat, a fal takarja. Tartós állapot,
-// ezért HEAT_LIVE_MS után halkabb és lassabb (calm), amíg a radiátor fűt. Önálló rész: a saját állapotát (a radiátorok rétegei) csak ő írja; a
-// házzal a host felületen beszél (house-view.js _heat). Nyilvános: list, build, update, place3d, updateOcclusion.
+// Hőfodor (house-3d-view): a fűtő radiátor fölött felszálló meleg levegő – halk, nem feltűnő jelzés (a radiátor elé tett telt
+// narancs lap helyett). A rajz a nyitott ablak meleg
+// huzatának szélvonalai (wind-lines.js, .drf.warm): a radiátor felső élétől felfelé szállnak és remegnek. A réteg CSS-animáció, mint a klíma
+// légárama: a 3D-s jelenet nem rajzolódik újra miatta; a helyét a motor képkockái (_onEngineFrame) adják, forgatáskor követi a házat, a fal
+// takarja. Tartós állapot, ezért HEAT_LIVE_MS után halkabb és lassabb (calm), amíg a radiátor fűt.
+// Önálló rész: a saját állapotát (a radiátorok rétegei) csak ő írja; a házzal a host felületen beszél (house-view.js _heat).
+// Nyilvános: list, build, update, place3d, updateOcclusion.
 import * as THREE from "three";
 import { pointInPolygon, FLOOR_NAME } from "./room-geometry.js";
 import { CUT_HEIGHT } from "../engine/engine.js";
@@ -13,13 +14,13 @@ import { diningRadiatorLayer } from "../common/data.js";
 import { E } from "../common/model/entities.js";
 
 // HEAT_LIVE_MS: a fűtés indulása után ennyi ideig teljes erejű, utána halk (a tartós jelzés „egy idő után halkabban”); a fodrok útja a falak
-// tetejénél (a nézet vágásánál) ér véget a ház fala fölé ne menjenek; HEAD_K: a képen a pálya ennyiszerese, mert a fonal feje túlér a pálya
-// végén; IN_FRONT_M: a fodrok síkja a radiátor lapja előtt, a szoba felé (m)
+// tetejénél (a nézet vágásánál) ér véget – a ház fala fölé ne menjenek; HEAD_K: a képen a pálya
+// ennyiszerese, mert a fonal feje túlér a pálya végén; IN_FRONT_M: a fodrok síkja a radiátor lapja előtt, a szoba felé (m)
 const HEAT_LIVE_MS = 180000, HEAD_K = 0.75, IN_FRONT_M = 0.08;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
- * @typedef {import("./kits.js").BaseKit & { engine: () => any, view: () => any, placeNow: () => void }} RadiatorHeatHost
+ * @typedef {import("./kits.js").BaseKit & { scene: () => import("./scene.js").Scene, placeNow: () => void }} RadiatorHeatHost
  */
 export class RadiatorHeat {
   /** @param {RadiatorHeatHost} host */
@@ -43,14 +44,14 @@ export class RadiatorHeat {
 
   // a modell radiátorlapjaiból (engine.heatPanels) a nézet szintjének rétegei; a szoba felőli irány a szobapoligonokból. Igaz, ha most épült
   _ensure() {
-    const eng = this._host.engine(), floor = this._host.floor();
-    if (!eng?.loaded || this._eng === eng || !this._stage) return false;
+    const S = this._host.scene(), eng = S.instance, floor = this._host.floor();
+    if (!S.loaded || this._eng === eng || !this._stage) return false;
     this._eng = eng;
     for (const d of this._list) d.el.remove();
     this._list = [];
     const name = FLOOR_NAME[floor], plan = HOUSE_ROOMS[name];
     if (!name || !plan) return false;
-    for (const P of eng.heatPanels()) {
+    for (const P of S.heatPanels()) {
       if (P.floor !== name) continue;
       const n = new THREE.Vector3(-P.along[1], 0, P.along[0]), t = P.top.clone().addScaledVector(n, 0.35);
       if (!plan.rooms.some((r) => pointInPolygon(t.x, t.z, r.pts))) n.negate();
@@ -99,11 +100,11 @@ export class RadiatorHeat {
   // a motor képkockái után (_onEngineFrame): a látszó rétegek helye és iránya – a fonalak a képen a „fel” irányba szállnak
   place3d(W, H) {
     this._ensure();
-    const eng = this._host.engine(), v = this._host.view(), cut = CUT_HEIGHT[this._host.floor()];
+    const S = this._host.scene(), cut = CUT_HEIGHT[this._host.floor()];
     for (const d of this._list) {
       if (!d.el.dataset.on) continue;
       const rise = Math.max(0.3, (cut ?? d.a3.y + 2) - d.a3.y); // a radiátor tetejétől a fal tetejéig (m)
-      const p0 = eng.project(v, d.a3), p1 = eng.project(v, d.a3.clone().addScaledVector(UP, rise)), ps = eng.project(v, d.a3.clone().addScaledVector(d.along, d.w / 2));
+      const p0 = S.project(d.a3), p1 = S.project(d.a3.clone().addScaledVector(UP, rise)), ps = S.project(d.a3.clone().addScaledVector(d.along, d.w / 2));
       if (!p0 || !p1) { d.el.classList.add("occ3"); d.geo = false; continue; }
       d.geo = true;
       const ax = (p0[0] / 100) * W, ay = (p0[1] / 100) * H, dx = ((p1[0] - p0[0]) / 100) * W, dy = ((p1[1] - p0[1]) / 100) * H;
@@ -120,12 +121,12 @@ export class RadiatorHeat {
   }
 
   // takarás a 3D-ből (a jelölők takarás-frissítése hívja – markers.js _updateOcclusion): rejtett, ha a radiátor teteje vagy a fölötte lévő levegő
-  // bármelyik pontja takarva van kívülről nézve a ház falára ne rajzolódjon (a fal felső része a nézet vágása fölött van, ott a takarás nem fogja
-  // meg, ezért egy takart pont is elég)
+  // bármelyik pontja takarva van – kívülről nézve a ház falára ne rajzolódjon (a fal felső része a nézet
+  // vágása fölött van, ott a takarás nem fogja meg, ezért egy takart pont is elég)
   updateOcclusion() {
-    const eng = this._host.engine(), v = this._host.view();
+    const S = this._host.scene();
     for (const d of this._list) if (d.el.dataset.on) {
-      d.occ = [0, 0.15, 0.6].some((t) => eng.occluded(v, d.a3.clone().addScaledVector(UP, t)));
+      d.occ = [0, 0.15, 0.6].some((t) => S.occluded(d.a3.clone().addScaledVector(UP, t)));
       d.el.classList.toggle("occ3", !d.geo || d.occ);
     }
   }

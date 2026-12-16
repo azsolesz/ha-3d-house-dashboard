@@ -7,7 +7,7 @@ export const LOOK_DOCK_CSS = `
       /* a térkép lencséje: a térkép színével színezett lapka + gyűrű (be van kapcsolva) */
       .seg button.mp:active, .seg button[data-v]:not(.on):active { background: var(--d-surface); }
       /* műveleti csempék: lenyomva halvány kitöltés + a meglévő benyomódás; az ikon árnyék nélkül */
-      /* amíg a Több panel nyitva van, a „Több” gomb kijelölt (pages.js toggleMore:.on) – a szintválasztó semleges fehér lencséjével */
+      /* amíg a Több panel nyitva van, a „Több” gomb kijelölt (pages.js toggleMore: .on) – a szintválasztó semleges fehér lencséjével */
       .db[data-more].on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); }
       .db .bd { top: 5px; border: 0; background: var(--c-accent); color: #1a1d22; font-weight: 700; -webkit-backdrop-filter: none; backdrop-filter: none; }
       /* Kapu – nyitva / mozog: sárgával színezett csempe + gyűrű, telt ikon; megállt: ugyanez korallal. A mozgás sávja (az állás szerint telik / fogy)

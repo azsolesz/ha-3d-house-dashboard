@@ -1,6 +1,6 @@
 // Poros a felugró ablakokban (house-3d-view): a saját ablaka (vezérlés, mód, karbantartás) és a szoba ablakának takarítás-része.
-// Önálló rész: a robotot (vacuum.js) csak a nyilvános felületén át látja (state, stats, batteryPercent); a házzal a host felületen
-// beszél (house-view.js _vacPop). Nyilvános: segment, roomHtml, action, render.
+// Önálló rész: a robotot (vacuum.js) csak a nyilvános felületén át látja (state, stats, batteryPercent); a házzal a host
+// felületen beszél (house-view.js _vacPop). Nyilvános: segment, roomHtml, action, render.
 import { escapeHtml, vacMode, VAC_COL, VAC_TXT, VAC_ORIGIN, applyHomography, ROOMS, VAC_OPT, vacuumFaultText } from "../common/data.js";
 import { enter } from "../common/animations.js";
 import { fitMarquee } from "../common/marquee.js";
@@ -30,15 +30,16 @@ export class VacuumPopup {
     const col = VAC_COL[mode || "dock"];
     const sent = p?._vacuumSent?.seg === seg && Date.now() - p._vacuumSent.at < 5000;
     const dis = (on) => (on ? "" : "disabled");
-    // Indítás mellett Szünet és Haza is (a Poros-ablak gombjai szerint).
+    // indítás mellett Szünet és Haza is (a Poros-ablak gombjai szerint)
     const go = here && mode === "pause" ? `<button class="rp-btn go" data-vcmd="start"><ha-icon icon="mdi:play"></ha-icon>Folytatás</button>`
       : sent ? `<button class="rp-btn ok" disabled><ha-icon icon="mdi:check"></ha-icon>Elindítva</button>`
       : `<button class="rp-btn go" data-vseg="${seg}" ${dis(mode && !(here && mode === "run"))} title="Csak ezt a szobát takarítja"><ha-icon icon="mdi:play"></ha-icon>Takarítás</button>`;
     {
-      // Egy sor, két gomb – töltőn Takarítás + Több szoba; ha itt takarít: Szünet + Haza; ha máshol takarít vagy hazafelé tart: Takarítás (ez a
-      // szoba) + Szünet; szünetben Folytatás / Takarítás + Haza; hibánál Takarítás + Haza. A szoba saját gombja (csak ezt a szobát) így mindig
-      // megmarad, amikor nyomható; ami a sorból kimarad (Haza / Szünet / Több szoba), az a Poros-ablakban van, amely az ikonról mindig nyílik.
-      // Az akku ikonnal a sor végén. A gombok adatai (data-vseg / data-vcmd / data-vpop) és a tiltások a Poros-ablakéval azonosak.
+      // egy sor, két gomb – töltőn Takarítás + Több szoba; ha itt takarít: Szünet + Haza; ha máshol takarít vagy
+      // hazafelé tart: Takarítás (ez a szoba) + Szünet; szünetben Folytatás / Takarítás + Haza; hibánál Takarítás + Haza. A szoba saját gombja
+      // (csak ezt a szobát) így mindig megmarad, amikor nyomható; ami a sorból kimarad (Haza / Szünet / Több szoba), az a
+      // Poros-ablakban van, amely az ikonról mindig nyílik. Az akku ikonnal a sor végén. A gombok adatai (data-vseg / data-vcmd / data-vpop)
+      // és a tiltások a régiek
       const B = {
         pause: `<button class="rp-btn" data-vcmd="pause" title="Szünet"><ha-icon icon="mdi:pause"></ha-icon>Szünet</button>`,
         home: `<button class="rp-btn" data-vcmd="return_to_base" title="Haza a töltőre" ${dis(mode && mode !== "dock" && mode !== "ret")}><ha-icon icon="mdi:home-import-outline"></ha-icon>Haza</button>`,
@@ -62,7 +63,7 @@ export class VacuumPopup {
   action(ds, p) {
     const H = this._host, V = H.vacuum().state();
     if (!V) return false;
-    // A szobaablakból (csak onnan jön vpop) lapozva nyílik, a robot ikonja repül a fejlécbe (popups.js push).
+    // a szobaablakból (csak onnan jön vpop) lapozva nyílik, a robot ikonja repül a fejlécbe (popups.js push)
     if ("vpop" in ds) { this._preselect = ds.vpre ? [+ds.vpre] : []; H.push("vac", ".rp-ico.vc"); return true; }
     if (ds.vseg) {
       const [dom, svc] = V.c.segment_script.split(".");
@@ -93,10 +94,12 @@ export class VacuumPopup {
       p.className = "pop rp";
       p.dataset.r = "vac";
       p._anchor = par ? P.inherit(p, par) : this._robotAnchor(); // megnyitáskor rögzítve: mozgó robotnál se ugráljon az ablak; a szobaablakból nyitva a szoba helyén
-      p._vacuumSelection = this._preselect || []; this._preselect = null; // a kijelölt szobák, a koppintás sorrendjében (a szobaablakból nyitva az a szoba már ki van jelölve)
+      // a kijelölt szobák, a koppintás sorrendjében (a szobaablakból nyitva az a szoba már ki van jelölve)
+      p._vacuumSelection = this._preselect || []; this._preselect = null;
       p.style.width = "min(460px, calc(100% - 12px))";
-      // A négy szakasz egy szinten, ebben a sorrendben: Vezérlés, Szobák, Mód, Karbantartás. Egy oszlopban egymás alatt; szélesen (.vw) a
-      // Vezérlés és a Karbantartás teljes szélességű, a Szobák és a Mód egymás mellett, egyforma magasan (styles.js .vcols.v26).
+      // a négy szakasz egy szinten, ebben a sorrendben: Vezérlés, Szobák, Mód,
+      // Karbantartás. Egy oszlopban egymás alatt; szélesen (.vw) a Vezérlés és a Karbantartás teljes szélességű, a Szobák és a Mód egymás
+      // mellett, egyforma magasan (styles.js .vcols.v26)
       const cols = `<div class="vcols v26"><section class="rs" data-k="ctl" style="--i:0"></section><section class="rs" data-k="seg" style="--i:1"></section>` +
         `<section class="rs" data-k="md" style="--i:2"></section><section class="rs" data-k="wr" style="--i:3"></section></div>`;
       p.innerHTML = `<div class="hd">${par ? P.BACK_BTN : ""}<div class="ri"><ha-icon icon="mdi:robot-vacuum"></ha-icon></div>` +
@@ -132,7 +135,7 @@ export class VacuumPopup {
       // (a széles szobaablakból nyitva is széles: az üveg mérete a lapozáskor ne ugorjon)
       if ((par?.classList.contains("wide") || p.scrollHeight > layer.clientHeight - 12) && layer.clientWidth >= 600) {
         p.classList.add("vw");
-        // A szobaablak széles méretével (--pop-w-wide, 900 px), hogy a szobák neve és ikonja kiférjen.
+        // a szobaablak széles méretével (--pop-w-wide, 900 px), hogy a szobák neve és ikonja kiférjen
         p.style.width = "min(var(--pop-w-wide), calc(100% - 12px))";
       }
     }
@@ -162,11 +165,12 @@ export class VacuumPopup {
     const sub = [bat != null ? `Akku ${bat}%` : "", stat ? `${["run", "pause", "ret"].includes(mode) ? "eddig" : "legutóbb"} ${stat}` : ""].filter(Boolean).join(" · ");
     const dis = (on) => (on ? "" : "disabled");
     {
-      // Egy sor gomb, felirattal, mint a szobaablak takarítás-sora – csak ami az adott állapotban nyomható (nem 2 × 2 gomb: keskeny
-      // oszlopban a „Teljes takarítás” levágódna). A Keresés mindig a sor végén. Töltőn: Teljes takarítás + Keresés; takarítás közben:
+      // egy sor gomb, felirattal, mint a szobaablak takarítás-sora – csak ami az adott
+      // állapotban nyomható (nem 2 × 2 gomb: keskeny oszlopban a „Teljes takarítás” levágódna). A gombok,
+      // a parancsok és a tiltási feltételek a régiek; a Keresés mindig a sor végén. Töltőn: Teljes takarítás + Keresés; takarítás közben:
       // Szünet + Haza + Keresés; szünetben: Folytatás + Haza + Keresés; hazafelé: Teljes takarítás + Szünet + Keresés; hibánál és egyéb
-      // állapotban: Teljes takarítás + Haza + Keresés; nem elérhető: Teljes takarítás + Keresés tiltva. A gombok egyforma szélesek, ha nem
-      // férnek ki egy sorba (keskeny telefon), a felirat nem vágódik le, a gomb új sorba tördelődik (styles.js .vfl).
+      // állapotban: Teljes takarítás + Haza + Keresés; nem elérhető: Teljes takarítás + Keresés tiltva. A gombok egyforma szélesek, ha
+      // nem férnek ki egy sorba (keskeny telefon), a felirat nem vágódik le, a gomb új sorba tördelődik (styles.js .vfl)
       const bl = (t) => `<span class="bl">${t}</span>`;
       const B = {
         start: `<button class="rp-btn go" data-vcmd="start" title="${mode === "pause" ? "Folytatás" : "Indítás (az egész lakás)"}" ${dis(mode && mode !== "run")}><ha-icon icon="mdi:play"></ha-icon>${bl(mode === "pause" ? "Folytatás" : "Teljes takarítás")}</button>`,
@@ -188,9 +192,10 @@ export class VacuumPopup {
         [...p.querySelectorAll('[data-k="ctl"] .vfl > .rp-btn')].forEach((b, i) => { if (!was.split(",").includes(set[i])) enter(b, i, 0); });
       }
     }
-    // Szobák kijelölése: csak a kijelölteket takarítja (a meglévő script, több szobaazonosítóval).
+    // szobák kijelölése: csak a kijelölteket takarítja (a meglévő script, több szobaazonosítóval)
     const srs = (ROOMS[c.floor] || []).filter((r) => c.segments?.[r.id]), n = p._vacuumSelection.length, sent = p._vacuumSent && Date.now() - p._vacuumSent.at < 5000;
-    // A gombban a szoba ikonja, neve és – ha ki van jelölve – a sorszáma (a script a koppintás sorrendjében takarít).
+    // a gombban a szoba ikonja, neve és – ha ki van jelölve – a sorszáma
+    // (a script a koppintás sorrendjében takarít)
     const room = (r) => {
       const id = c.segments[r.id], k = p._vacuumSelection.indexOf(id);
       return `<button class="${k >= 0 ? "on" : ""}" data-vroom="${id}"><ha-icon icon="${r.icon}"></ha-icon><span class="nm">${escapeHtml(r.name)}</span><i class="ord">${k >= 0 ? k + 1 : ""}</i></button>`;
@@ -205,11 +210,11 @@ export class VacuumPopup {
       const cur = p._selected?.e === e && Date.now() - p._selected.at < 4000 ? p._selected.o : s.state;
       const opts = (s.attributes.options || []).filter((o) => o !== "Custom" || o === cur); // az „Egyéni” csak az appból állítható
       const btns = opts.map((o) => `<button class="${o === cur ? "on" : ""}" data-vsel="${e}" data-o="${o}">${VAC_OPT[o] || o}</button>`).join("");
-      // Csúszó lencsés választó (.seg + .ind + .sh, a mozgás: segLens → lens).
+      // csúszó lencsés választó (.seg + .ind + .sh, a mozgás: segLens → lens)
       return `<span>${label}</span><div class="vseg seg" data-seg="${e}" style="--n:${opts.length};--i:${Math.max(0, opts.indexOf(cur))}">${btns}${H.popups.SEG_LENS}</div>`;
     };
-    // A felmosó indítógombok (c.mop_buttons) a választók alatt, egy sorban, felirattal – mint a Vezérlés gombjai; takarítás közben és nem elérhető
-    // robotnál tiltva (mint a Teljes takarítás). Koppintás után 5 mp-ig pipa és „Elindítva”.
+    // a felmosó indítógombok (c.mop_buttons) a választók alatt, egy sorban, felirattal – mint a Vezérlés gombjai; takarítás közben és
+    // nem elérhető robotnál tiltva (mint a Teljes takarítás). Koppintás után 5 mp-ig pipa és „Elindítva”
     const pr = p._vacuumPressed && Date.now() - p._vacuumPressed.at < 5000 ? p._vacuumPressed.e : null;
     const mb = (c.mop_buttons || []).filter(([e]) => h.states[e]).map(([e, n, ic]) => e === pr
       ? `<button class="rp-btn ok" disabled><ha-icon icon="mdi:check"></ha-icon><span class="bl">Elindítva</span></button>`
@@ -220,12 +225,12 @@ export class VacuumPopup {
     const rows = (c.wear || []).map(([e, n, ic]) => {
       const v = parseFloat(h.states[e]?.state);
       if (isNaN(v)) return "";
-      // Alkatrészenként egy elem (ikon, név, %, alatta a sáv) – szélesen egymás mellett, keskenyen soronként (styles.js .vwr.v26 .wi).
+      // alkatrészenként egy elem (ikon, név, %, alatta a sáv) – szélesen egymás mellett, keskenyen soronként (styles.js .vwr.v26 .wi)
       return `<div class="wi"><ha-icon icon="${ic}"></ha-icon><span>${n}</span><b>${Math.round(v)}%</b><div class="bar"><i class="${v <= 10 ? "c" : v <= 25 ? "w" : ""}" ` +
         `style="width:${Math.max(0, Math.min(100, v))}%"></i></div></div>`;
     }).join("");
     put("wr", rows ? `<div class="rs-t">Karbantartás</div><div class="rp-blk"><div class="vwr v26">${rows}</div></div>` : "");
-    // Az újonnan kiválasztott szoba felpattan; a módválasztón a lencse úszik át (segLens).
+    // az újonnan kiválasztott szoba felpattan; a módválasztón a lencse úszik át (segLens, nem felpattanás)
     H.popups.segLens(p.querySelector('[data-k="md"]'));
     H.popups.newlyOn(p.querySelector('[data-k="seg"]'), ".vrooms button");
   }

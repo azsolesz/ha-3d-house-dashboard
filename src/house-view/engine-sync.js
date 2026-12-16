@@ -43,10 +43,10 @@ export class EngineSyncMixin {
   _syncEngine() {
     const eng = this._engine, h = this._hass;
     if (!eng || !h) return;
-    // a rejtett szint (PC-n és mobilon a másik szint, tableten a Kívül nézetnél) nem kap hass-t a kerettől, ezért a késleltetett _update-jei (TV,
-    // porszívó, redőny: 0,6–20 mp) a régi állapotát írnák a közös motorba (pl. a közben lehúzott redőny újra nyitva, a felkapcsolt lámpa
-    // kialudna). Ezért a közös állapotot (napszak, lámpák, redőnyök, jelzők, szárnyak) csak a látható szint küldi, a rejtett csak a saját
-    // nézetének szobahatásait
+    // a rejtett szint (PC-n és mobilon a másik szint, tableten a Kívül nézetnél) nem kap hass-t a kerettől, így a késleltetett
+    // _update-jei (TV, porszívó, redőny: 0,6–20 mp) a régi állapotát írták a közös motorba (pl. a közben lehúzott redőny újra nyitva, a
+    // felkapcsolt lámpa kialudt). A közös állapotot (napszak, lámpák, redőnyök, jelzők, szárnyak) csak a látható szint küldi, a rejtett csak a
+    // saját nézetének szobahatásait
     if (this.hidden) { eng.setRoomFx(this._view3d, this._roomEffects()); return; }
     const t = this._nightLevel();
     eng.setNight(t);
@@ -60,8 +60,8 @@ export class EngineSyncMixin {
     for (const c of eng.circuits()) {
       if (!c.includes(",")) continue;
       const parts = c.split(","), all = parts.every((e) => h.states[e]?.state === "on");
-      // a közös kör nappal ugyanazt a súlyt kapja, mint a tagjai (lk) – különben a nappali közös köre (mennyezeti + fali lámpa)
-      // nappal is teljes éjszakai erővel adódna a képhez, és kiégetné a nappalit / konyhát
+      // a közös kör nappal ugyanazt a súlyt kapja, mint a tagjai (lk) – különben a 3d_13 csomag nappali közös köre
+      // (mennyezeti + fali lámpa) nappal is teljes éjszakai erővel adódna a képhez, és kiégetné a nappalit / konyhát
       lamps.set(c, all ? (parts.every(isLamp) ? lk : 1) : 0);
       if (all) for (const e of parts) if (lamps.has(e)) lamps.set(e, 0);
     }
@@ -88,8 +88,8 @@ export class EngineSyncMixin {
       if (TAP_ONLY_ROOMS[q.name]) continue;
       const nm = ROOM_ALIAS[q.name] || q.name, r = (this._rooms || []).find((x) => x.name === nm);
       if (!r) continue;
-      // a nyitott ablak / ajtó nem színezi (és nem lükteti) sárgán a szobát; a 3D-ben a nyíló szárny, mellette a huzat (drafts.js), a jelölő
-      // ikonja és a szintgomb jelzi. A fűtéshiba (sárga), a vízszivárgás és a vészhűtés (piros) marad
+      // a nyitott ablak / ajtó nem színezi (és nem lükteti) sárgán a szobát; a 3D-ben a nyíló szárny, mellette
+      // a huzat (drafts.js), a jelölő ikonja és a szintgomb jelzi. A fűtéshiba (sárga), a vízszivárgás és a vészhűtés (piros) marad
       const al = this._alarms.level(r, true), v = !this._heatMapMode || r.nomap ? null : this._heatMapMode === "temp" ? this._climate.roomTemperature(r) : this._climate.roomHumidity(r);
       list.push({ pts: q.pts, sel: (this._popupRoomId() ?? this._viewPopups.fxHoldRoom) === r.id, warn: al === "warn", crit: al === "crit",
         heat: v != null ? (this._heatMapMode === "temp" ? this._climate.heatColor(v) : this._climate.humidityColor(v)).map(Math.round) : null,

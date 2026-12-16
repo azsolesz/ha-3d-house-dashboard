@@ -10,21 +10,22 @@ export const PHONE_CSS = `
       .fr.narrow .clock .nn { font-size: 14px; margin-top: 4px; }
       .fr.narrow .hdr { padding: 12px 14px 0; height: 100px; }
       .fr.wide .dock { left: 0; right: 0; margin: 0 auto; width: min(1280px, calc(100% - 16px)); } /* PC – a dokk középre zárva */
-      .fr.narrow .dock { left: 8px; right: 8px; bottom: 8px; height: 92px; padding: 0 11px; gap: 4px; /* 0 → 4 px, a „Bevásárlás” és az „Összes redőny” ne érjen össze */ } /* itt is 12 px körben */
+      .fr.narrow .dock { left: 8px; right: 8px; bottom: 8px; height: 92px; padding: 0 11px;
+        gap: 4px; /* 0 → 4 px, a „Bevásárlás” és az „Összes redőny” ne érjen össze */ } /* itt is 12 px körben */
       .fr.narrow .seg { display: none; }
       .fr.narrow .db { height: 66px; font-size: var(--fs-xs); gap: 2px; --mdc-icon-size: 24px; } .fr.narrow .db > ha-icon, .fr.narrow .db.cv .ud { height: 40px; }
       .fr.narrow .more { left: 8px; right: 8px; bottom: 108px; }
       .fr.narrow .nseg { display: flex; }
-      .fr.narrow .pg-h { padding: 14px 12px 10px; } .fr.narrow .pg-h h1 {  font-size: 21px; } .fr.narrow .pg-b { padding: 84px 12px 24px; }
+      .fr.narrow .pg-h { padding: 14px 12px 10px; } .fr.narrow .pg-h h1 {  font-size: 21px; } .fr.narrow .pg-b { padding: 84px 12px 24px; scroll-padding-top: 84px; }
       .fr.narrow .hac { grid-template-columns: 1fr; }
       .fr.fs .hdr { top: var(--safe-area-top); }
       .fr.fs .clk { top: calc(6px + var(--safe-area-top)); }
       .fr.fs.narrow .dock { bottom: calc(8px + var(--safe-area-bottom)); }
       .fr.fs.narrow .more { bottom: calc(108px + var(--safe-area-bottom)); }
       .fr.fs.narrow .pg-h { padding-top: calc(14px + var(--safe-area-top)); }
-      .fr.fs.narrow .pg-b { padding-top: calc(84px + var(--safe-area-top)); padding-bottom: calc(24px + var(--safe-area-bottom)); }
+      .fr.fs.narrow .pg-b { padding-top: calc(84px + var(--safe-area-top)); scroll-padding-top: calc(84px + var(--safe-area-top)); padding-bottom: calc(24px + var(--safe-area-bottom)); }
       .fr.fs .snack { bottom: calc(140px + var(--safe-area-bottom)); }
-      .fr.fs.narrow .snack { bottom: calc(166px + var(--safe-area-bottom)); }
+      .fr.fs.narrow .snack { bottom: calc(166px + var(--safe-area-bottom)); } /* A jelzés a dokk fölött marad. */
       /* telefonon a szintválasztó egy üvegkapszula, a dokk szegmensválasztójának stílusában (különálló, átlátszó pirulák helyett) */
       .nseg { display: none; position: absolute; left: 8px; right: 8px; bottom: 108px; z-index: 3; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto;
         align-items: center; gap: 2px; padding: 4px; box-sizing: border-box; border-radius: var(--r-pill); background: var(--surf-1);
@@ -41,13 +42,19 @@ export const PHONE_CSS = `
       .nseg button[data-v]:not(.on) ha-icon { display: none; }
       @media (max-width: 359px) { .nseg button[data-v] { padding: 0 9px; } }
       .fr.fs .nseg { bottom: calc(108px + var(--safe-area-bottom)); }
-      /* fekvő telefon (alacsony, széles keret – layout.js: LOW_H, LAND_L, LAND_R): a szintválasztó felül középre kerül, a ház a teljes magasságot kapja a dokk fölött; az infó-sáv jobbra, a ház mellé (252 px), a chipek balra, az óra alá (180 px); a buborék a dokk fölött, a Több panel jobbra */
+      /* fekvő telefon (alacsony, széles keret – layout.js: LOW_H, LAND_L, LAND_R): a szintválasztó felül középre kerül, a ház a teljes
+         magasságot kapja a dokk fölött; az infó-sáv jobbra, a ház mellé (252 px), a chipek balra, az óra alá (180 px); a buborék a dokk fölött, a Több panel jobbra */
       .fr.land .nseg, .fr.fs.land .nseg { top: calc(8px + var(--safe-area-top, 0px)); bottom: auto; }
       .fr.land .info.strip.col { left: calc(100% - 244px) !important; }
       .fr.land .chips { right: auto; width: 180px; }
       .fr.narrow.land .snack, .fr.fs.narrow.land .snack { bottom: calc(108px + var(--safe-area-bottom, 0px)); }
       .fr.narrow.land .more, .fr.fs.narrow.land .more { left: auto; }
-      /* a keret óta pontosan képernyőmagas, és nem görgethető – a magas felugró rétegek alacsony keretben (fekvő telefon 360–430 px) kilógnának belőle. A PIN-kérő (a Beállításoké és a riasztó belépési PIN-je) fekvő helyzetben két oszlopban: balra a fejléc és a pöttyök, jobbra a billentyűzet 60 px-es gombokkal (~300 px magas; a 4 × 72 px-es sorok ~500 px-esek, az alsó sor – Mégse / 0 / ⌫ – a kereten kívül esne, a 0-t tartalmazó PIN nem lenne beírható). Telefonon minden ilyen panel legfeljebb a keret magasságú, ami nem fér el, a panelen belül görgethető. A Több panel a dokk fölötti helyen belül marad (740 × 360-on másképp a teteje −39 px-en lenne, az első gombsor félig látszana): fekvő helyzetben alacsonyabb gombokkal, és ha így sem fér el, görgethető */
+      /* a keret óta pontosan képernyőmagas, és nem görgethető – a magas felugró rétegek alacsony keretben (fekvő telefon,
+         360–430 px) kilógnának belőle. A PIN-kérő (a Beállításoké és a riasztó belépési PIN-je) fekvő helyzetben két oszlopban: balra a fejléc és a
+         pöttyök, jobbra a billentyűzet 60 px-es gombokkal (~300 px magas; a 4 × 72 px-es sorok ~500 px-esek, az alsó sor – Mégse / 0 / ⌫ – a kereten
+         kívül esne, a 0-t tartalmazó PIN nem lenne beírható). Telefonon minden ilyen panel legfeljebb a keret magasságú, ami nem fér el, a panelen belül
+         görgethető. A Több panel a dokk fölötti helyen belül marad (740 × 360-on másképp a teteje −39 px-en lenne, az első gombsor félig látszana): fekvő
+         helyzetben alacsonyabb gombokkal, és ha így sem fér el, görgethető */
       .fr.narrow .pin { grid-template-rows: 100%; }
       .fr.narrow .pin-b { max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
       .fr.narrow .pin-b::-webkit-scrollbar { display: none; }

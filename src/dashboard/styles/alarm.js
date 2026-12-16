@@ -1,8 +1,12 @@
 // Riasztó gomb, élesítő ablak, PIN-pöttyök.
 export const ALARM_CSS = `
-      /* Riasztó (Alarmo) – a dokk gombja. Élesítve üveglencse (Távol: arany, Éjszaka: kék) lassú „lélegzéssel”; élesedéskor a lencse kitöltődik (a kilépési idő), belépéskor fogy (a hátralévő idő), sárgán lüktet; riasztáskor piros villogás, hullámgyűrűk, remegő ikon. Állapotváltáskor: ikoncsere rugózva, élesedéskor fénycsík + szikrák + gyűrű, kikapcsoláskor „kinyíló lakat” billenés */
+      /* Riasztó (Alarmo) – a dokk gombja. Élesítve üveglencse (Távol: arany, Éjszaka: kék) lassú „lélegzéssel”; élesedéskor a lencse
+         kitöltődik (a kilépési idő), belépéskor fogy (a hátralévő idő), sárgán lüktet; riasztáskor piros villogás, hullámgyűrűk, remegő ikon.
+         Állapotváltáskor: ikoncsere rugózva, élesedéskor fénycsík + szikrák + gyűrű, kikapcsoláskor „kinyíló lakat” billenés */
       .db.alarm { --ac: var(--rgb-accent); }
-      .db.alarm .md {  display: block; position: absolute; z-index: 2; top: 5px; left: calc(50% + 4px); height: 18px; padding: 0 6px; border-radius: 9px; font: 700 10px/18px var(--house-font); letter-spacing: .02em; white-space: nowrap; color: #14181d; background: rgb(var(--ac)); box-shadow: 0 1px 3px rgba(0,0,0,.35); text-shadow: none; pointer-events: none; } /* a mód-címke */
+      .db.alarm .md {  display: block; position: absolute; z-index: 2; top: 5px; left: calc(50% + 4px); height: 18px; padding: 0 6px; border-radius: 9px;
+        font: 700 10px/18px var(--house-font); letter-spacing: .02em; white-space: nowrap; color: #14181d; background: rgb(var(--ac));
+        box-shadow: 0 1px 3px rgba(0,0,0,.35); text-shadow: none; pointer-events: none; } /* a mód-címke */
       .db.alarm.nt { --ac: 111,168,220; }
       .db.alarm .ap { position: absolute; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .45s, background .45s, box-shadow .45s;  inset: 0; border-radius: inherit; }
       .db.alarm .ap .sh { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; transform: translateX(-120%) skewX(-20deg); opacity: 0;
@@ -14,7 +18,8 @@ export const ALARM_CSS = `
       .db.alarm.on ha-icon, .db.alarm.on .lb { color: rgb(var(--ac)); }
       .db.alarm.on .ap { opacity: 1;
          background: rgba(var(--ac), .12); box-shadow: inset 0 0 0 1px rgba(var(--ac), .38); }
-      /* (animációk): az élesített csempe lélegző fénye (árnyék-animáció helyett): az erősebb fény egy előre megrajzolt rétegen (a csempe:after-je, az.ap helyén) van, annak az átlátszósága lélegzik */
+      /* az élesített csempe lélegző fénye (árnyék-animáció helyett): az erősebb
+         fény egy előre megrajzolt rétegen (a csempe ::after-je, az .ap helyén) van, annak az átlátszósága lélegzik */
       .db.alarm.on::after { content: ""; position: absolute; pointer-events: none; opacity: 0;
         animation: albr 4.5s ease-in-out infinite; }
       @keyframes albr { 50% { opacity: 1; } }
@@ -41,7 +46,8 @@ export const ALARM_CSS = `
       @keyframes alrip { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { .db.alarm .ap, .db.alarm.on::after, .db.alarm > ha-icon, .db.alarm .rr { animation: none !important; } }
       /* élesítő ablak (a PIN-kérő üvegpanelje, benne a két mód); a panel a Riasztó gombból nő ki és oda húzódik vissza */
-      .pin.al .pin-b { position: relative; width: min(380px, calc(100% - 16px)); } /* 360–379 px-es telefonon különben kilógna jobbra (a bezáró ✕ félig levágva) */
+      .pin.al .pin-b { position: relative;
+        width: min(380px, calc(100% - 16px)); } /* 360–379 px-es telefonon különben kilógna jobbra (a bezáró ✕ félig levágva) */
       /* a bezáró ✕ (.pin-x) a PIN-ablakéval közös: dashboard/styles/pin.js */
       .pin.al .al-m { display: grid; margin: 18px 0 0;  gap: 8px; margin-top: 20px; }
       .pin.al .al-m button { --mc: var(--rgb-accent); position: relative; overflow: hidden; display: grid; align-items: center; column-gap: 14px; row-gap: 2px;

@@ -1,7 +1,7 @@
 // A mérőcsík (?perf az URL-ben): képkocka / mp, leghosszabb feladat, hass-frissítés / perc, DOM-beli képek.
 
-// Önálló diagnosztikai rész (?perf): a saját állapota a képkocka-hurok; a kerettel a host felületen át beszél (house-dashboard.js _perf).
-// Nyilvános: start, stop.
+// Önálló rész (diagnosztika – ?perf): a saját állapota a képkocka-hurok; a kerettel a host felületen beszél (house-dashboard.js
+// _perf). Nyilvános: start, stop.
 /** @typedef {{ frame: () => any, floors: () => any, hassUpdateCount: () => number }} PerfOverlayHost */
 export class PerfOverlay {
   /** @param {PerfOverlayHost} host */

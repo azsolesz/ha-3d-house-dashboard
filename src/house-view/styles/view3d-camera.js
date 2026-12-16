@@ -1,10 +1,10 @@
 // A kameraablak: fejléc, vezérlők a képen.
 export const VIEW3D_CAMERA_CSS = `
         /* =========================== kameraablak =========================== */
-        .pop.campop { padding: var(--pc-pad); gap: 14px; } /* a fejléc, a margó a közös keretből (popup-chrome.js) – eddig 14 px, 44-es ikon, 17-es cím */
+        .pop.campop { padding: var(--pc-pad); gap: 14px; } /* a fejléc, a margó a közös keretből (popup-chrome.js) */
         /* a fejléc gombjai: Napló kapszula, HD / 4K választó (a kiválasztott arany) */
         .pop.campop .hd .hq span { display: grid; place-items: center; height: 100%; box-sizing: border-box; padding: 0 11px; font-size: 12px; font-weight: 600; color: var(--d-t2); }
-        /* a HD | 4K gombokból és lencséből áll (.seg, a közös szabályok fent); az érintési felület a régi (:after) */
+        /* a HD | 4K gombokból és lencséből áll (.seg, a közös szabályok fent); az érintési felület a régi (::after) */
         .pop.campop .hd .hq.seg { display: grid; align-items: stretch; }
         .pop.campop .hd .hq.seg > button { height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; border-radius: var(--d-r-pill); background: none;
           font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--d-t2); cursor: pointer; -webkit-tap-highlight-color: transparent; }

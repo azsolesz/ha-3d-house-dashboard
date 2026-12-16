@@ -46,3 +46,13 @@ describe("moodCall – a választás hívása", () => {
   it("„Ki” → light.turn_off", () => assert.deepEqual(M.moodCall("light.x", "off"), ["light", "turn_off", { entity_id: "light.x" }]));
   it("mód → light.turn_on a móddal", () => assert.deepEqual(M.moodCall("light.x", "Party"), ["light", "turn_on", { entity_id: "light.x", effect: "Party" }]));
 });
+
+// (szigorú típusok): nem lista módlista (a HA így nem küldi) – nincs választható mód, a lista csak a „Ki”
+describe("hibás módlista", () => {
+  it("nem lista: nincs mód, a menü csak a „Ki”, a mostani mód null", () => {
+    const s = { state: "on", attributes: { effect_list: "Party", effect: "Party" } };
+    assert.equal(M.moodHasEffects(s), false);
+    assert.equal(M.moodEffect(s), null);
+    assert.deepEqual(M.moodMenu({ ...s, state: "off" }).opts, [["off", "Ki"]]);
+  });
+});

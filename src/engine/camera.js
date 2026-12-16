@@ -61,8 +61,8 @@ export const TMP_CAMERA = new THREE.PerspectiveCamera();
 export const TMP_QUATERNION = new THREE.Quaternion();
 // a kicsiben mutatott szint: mindig alaphelyzetben
 export const FIXED_ORBIT = { az: 0, pol: 0, zoom: 1 };
-// A 3D-s szintnézet (Földszint, Emelet egy-egy szint nagyban) doboza: a ház minden forgatási szögből és döntésből beférjen az 1920 ×
-// 1200-as képbe – ha kell, a kamera távolabb kerül (b.zb < 1); a keret ehhez a dobozhoz igazít (mint a Kívül nézet)
+// a 3D-s szintnézet (Földszint, Emelet egy-egy szint nagyban) doboza: a ház minden forgatási szögből és döntésből
+// beférjen az 1920 × 1200-as képbe – ha kell, a kamera távolabb kerül (b.zb < 1); a keret ehhez a dobozhoz igazít (mint a Kívül nézet)
 const FIT_CACHE = {};
 export function fitBox(floor) {
   if (floor === "kulso") return OUTSIDE_FIT_BOX;

@@ -10,15 +10,17 @@ import { ReminderFeed } from "../common/reminder-feed.js";
 import { dayTimeText } from "../common/domain/day-text.js";
 import { timerLeft, timerProgress, clockText, untilText, quickTimes, dueStamp, inputStamp, durationStamp } from "../common/domain/reminders.js";
 
-// ===================================================================================================================== house-reminders-card – az
-// Emlékeztetők ablak tartalma: az Echo futó időzítői, az emlékeztetők listája és új emlékeztető felvétele. ami a Jarvisnak bemondva a listára kerül, az
-// a dashboardon is látsszon, és innen is lehessen törölni, felvenni. Nyílik: a főoldal Időzítő / emlékeztető chipjéről és a nap ablakából (a keret
-// saját ablaka, actions.reminders). Adat: common/reminder-feed.js (élő). Megszólalás: a HA automatizmusa (percenként nézi a listát: a telefonok és az
-// Echo). Törlés / leállítás: azonnal megtörténik, a sor 8 mp-ig „Törölve · Visszavonás” (a visszavonás ugyanazt újra felveszi; az időzítő a hátralévő
+// =====================================================================================================================
+// house-reminders-card – az Emlékeztetők ablak tartalma: az Echo futó időzítői, az emlékeztetők listája és új emlékeztető felvétele.
+// Ami Nabunak bemondva a listára kerül, az a dashboardon is látszik, és innen is törölhető, felvehető.
+// Nyílik: a főoldal Időzítő / emlékeztető chipjéről és a nap ablakából (a keret saját ablaka, actions.reminders).
+// Adat: common/reminder-feed.js (élő). Megszólalás: a HA automatizmusa (percenként nézi a listát: a telefonok és az Echo).
+// Törlés / leállítás: azonnal megtörténik, a sor 8 mp-ig „Törölve · Visszavonás” (a visszavonás ugyanazt újra felveszi; az időzítő a hátralévő
 // idejével indul újra). Új emlékeztető: szöveg + gyorsgomb vagy saját időpont; a felvétel mindkettő nélkül megrázza a gombot és megmondja, mi hiányzik.
-// Az űrlap saját, állandó DOM-rész: a lista újrarajzolása közben a begépelt szöveg és a fókusz megmarad. A visszaszámlálás mp-enként csak a saját
-// szövegét írja, és csak futó időzítőnél, látható lapon jár. Beállítás: { type: custom:house-reminders-card, reminders?: todo-lista, timers?:
-// timer_list entitás } =====================================================================================================================
+// Az űrlap saját, állandó DOM-rész: a lista újrarajzolása közben a begépelt szöveg és a fókusz megmarad. A visszaszámlálás mp-enként csak a
+// saját szövegét írja, és csak futó időzítőnél, látható lapon jár.
+// Beállítás: { type: custom:house-reminders-card, reminders?: todo-lista, timers?: timer_list entitás }
+// =====================================================================================================================
 const UNDO_MS = 8000, MIN = 60e3, WHERE = "A telefonokon és az Echón szól";
 const ring = (pr) => `<svg class="pr" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" pathLength="100"></circle>` +
   `<circle class="v" cx="20" cy="20" r="18.5" pathLength="100" stroke-dasharray="${pr ?? 0} 100"></circle></svg>`;
@@ -171,18 +173,22 @@ export class HouseRemindersCard extends HouseCard {
   }
 
   // ---- törlés, visszavonás ----
+  /** @param {string} key @returns {{ timer: true, item: import("../common/domain/reminders.js").Timer } | { timer: false, item: import("../common/domain/reminders.js").Reminder } | null} */
   _find(key) {
-    return key.startsWith("t:") ? { timer: true, item: this._feed.timers.find((t) => `t:${t.id}` === key) } : { timer: false, item: this._feed.reminders.find((x) => `r:${x.uid}` === key) };
+    if (key.startsWith("t:")) { const item = this._feed.timers.find((t) => `t:${t.id}` === key); return item ? { timer: true, item } : null; }
+    const item = this._feed.reminders.find((x) => `r:${x.uid}` === key);
+    return item ? { timer: false, item } : null;
   }
   _remove(key) {
-    const { timer, item } = this._find(key);
-    if (!item) return;
+    const found = this._find(key);
+    if (!found) return;
+    const { timer, item } = found;
     navigator.vibrate?.(30);
     this._errs.delete(key);
     this._gone.set(key, { item, timer, left: timer ? timerLeft(item) : 0 });
     this._render();
-    const call = timer ? callService(this._hass, "timer_list", "cancel_timer", { entity_id: this._c.timers, timer_id: item.id })
-      : callService(this._hass, "todo", "remove_item", { entity_id: this._c.reminders, item: item.uid });
+    const call = found.timer === true ? callService(this._hass, "timer_list", "cancel_timer", { entity_id: this._c.timers, timer_id: found.item.id })
+      : callService(this._hass, "todo", "remove_item", { entity_id: this._c.reminders, item: found.item.uid });
     call.then((ok) => {
       if (!ok) { this._gone.delete(key); this._errs.set(key, "A törlés nem sikerült – próbáld újra"); this._render(); return; }
       if (timer) this._feed.loadTimers();

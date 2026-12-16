@@ -1,20 +1,20 @@
 // =====================================================================================================================
-// climate-view.js – a szoba klímaállapota és a 12 órás hőmérséklet- / fűtésgörbe, a 3D nélkül. Azért nem a house-view climate.js része,
-// hogy a házkártya szobaablaka ÉS a Fűtés oldal termosztát-csempéje (cards/thermostat-tile.js) ugyanazzal a logikával és ugyanazzal a
-// rajzzal dolgozzon (a climate.js a three.js-t is behúzza, a kártyacsomagba az nem kerülhet). Elvárt a befogadó osztályon: this._hass,
-// this._config.mode_entity, this._config.hvac_entity; a szobák leírása a common/data.js ROOMS. Ha az előzmény megjött:
-// this._onClimateHistory(r) – a házkártyán ez a nyitott szobaablak újrarajzolása.
+// climate-view.js – a szoba klímaállapota és a 12 órás hőmérséklet- / fűtésgörbe, a 3D nélkül. Azért nem a
+// house-view climate.js része, hogy a házkártya szobaablaka ÉS a Fűtés oldal termosztát-csempéje (cards/thermostat-tile.js)
+// ugyanazzal a logikával és ugyanazzal a rajzzal dolgozzon (a climate.js a three.js-t is behúzza, a kártyacsomagba az nem kerülhet).
+// Elvárt a befogadó osztályon: this._hass, this._config.mode_entity, this._config.hvac_entity; a szobák leírása a common/data.js ROOMS.
+// Ha az előzmény megjött: this._onClimateHistory(r) – a házkártyán ez a nyitott szobaablak újrarajzolása.
 // =====================================================================================================================
 import { CLIMATE_HEATING_STATES } from "./data.js";
 import { reportError } from "./error-report.js";
-import { callWS } from "./ha-compat.js";
+import { hasWebSocket, callWS } from "./ha-compat.js";
 import { hm } from "./core/format.js";
 import { roomHvac, HVAC_GRP, roomNight, nightLimit, NIGHT_ENTITY } from "./helpers.js";
 
-// a görbe időtengelyén a kerek órák felirata ne fedje a jobb szélen álló „most”-ot, se egymást, és ne lógjon ki balra – a valódi (kirajzolt)
-// helyük szerint: ami ütközne, rejtve marad (visibility, a hely nem változik). Egy rögzített küszöb (pl. x < 80 %) telefonon (keskeny görbe)
-// kevés: a „12:00” és a „most” egymásra futna. root: a görbét tartó elem (a nyitott ablak); a szélesség változásakor újra kell hívni – csak
-// akkor mér újra, ha a tengely szélessége vagy tartalma változott
+// a 2026-os görbe időtengelyén a kerek órák felirata ne fedje a jobb szélen álló „most”-ot, se egymást, és ne lógjon ki
+// balra – a valódi (kirajzolt) helyük szerint: ami ütközne, rejtve marad (visibility, a hely nem változik). Egy rögzített
+// küszöb (pl. x < 80 %) telefonon (keskeny görbe) kevés: a „12:00” és a „most” egymásra futna. root: a görbét tartó elem
+// (a nyitott ablak); a szélesség változásakor újra kell hívni – csak akkor mér újra, ha a tengely szélessége vagy tartalma változott
 export function fitChartAxis(root) {
   for (const ax of root?.querySelectorAll?.(".rp-chart .ax") || []) {
     const w = ax.clientWidth, key = `${w}|${ax.childElementCount}|${ax.textContent}|${document.fonts?.status}`;
@@ -85,7 +85,8 @@ export const chartCss = (s = "") => `
   ${s}.rp-chart .ln { fill: none; stroke: rgb(var(--sp-rgb)); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   ${s}.rp-chart .set { stroke: rgba(255,255,255,.34); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
   ${s}.rp-chart .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.05); }
-  /* a fűtési / hűtési szakasz sávja nem megy a görbe vonala fölé – a sáv az SVG-ben van, a görbe alatti területre vágva (nem teljes magasságú téglalap a rajz mögött);.hb: a sáv,.hf: az alsó, erős csík */
+  /* a fűtési / hűtési szakasz sávja nem megy a görbe vonala fölé – a sáv az SVG-ben van, a görbe alatti területre vágva
+     (nem teljes magasságú téglalap a rajz mögött); .hb: a sáv, .hf: az alsó, erős csík */
   ${s}.rp-chart .hf { fill: rgba(var(--sp-rgb), .85); }
   ${s}.rp-chart .ex { position: absolute; margin-left: 5px; transform: translateY(-50%); font-size: 11px; line-height: 1; color: var(--d-t3); white-space: nowrap; text-shadow: 0 0 3px rgba(18,21,27,.9), 0 0 6px rgba(18,21,27,.8); pointer-events: none; }
   ${s}.rp-chart .dot { position: absolute; right: -4px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: rgb(var(--sp-rgb)); box-shadow: 0 0 0 3px rgba(18,21,27,.95); }
@@ -183,11 +184,11 @@ export class ClimateViewMixin {
       e, kind, state, temp: !isNaN(tv) ? tv : a.current_temperature, hum: isNaN(hv) ? null : Math.round(hv),
       // határ és lépésköz mindig az entitásból (min_temp / max_temp / target_temp_step)
       set: a.temperature, min: a.min_temp, max: a.max_temp, step: a.target_temp_step || (/klima|gree/.test(e) ? 1 : 0.5),
-      // éjszakai mód – ha a szoba célját most az éjszakai határ fogja vissza: „éjszakai mód: 21° alatt fűt”; ha a szoba ma éjjel kivétel (kézzel
-      // feljebb állították): „ma éjjel kivétel: a saját céljára fűt”
+      // éjszakai mód – ha a szoba célját most az éjszakai határ fogja vissza: „éjszakai mód: 21° alatt fűt”; ha a szoba ma éjjel kivétel
+      // (kézzel feljebb állították): „ma éjjel kivétel: a saját céljára fűt”
       note: state === "idle" && kind === "heat" && win ? `áll, mert nyitva ${win}` : kind === "heat" && !off ? this._nightNote(r) : "",
-      // ha a fűtés most az éjszakai mód miatt áll, az ikon hold, a szobajelölő gyűrűjének kékes szürkéjével; ha éjjel mégis fűt (a határ alá
-      // hűlt), marad a narancs láng – mint a gyűrűn és a falon lévő szobapanelen; nyitott ablaknál a láng marad
+      // ha a fűtés most az éjszakai mód miatt áll, az ikon hold, a szobajelölő gyűrűjének kékes szürkéjével;
+      // ha éjjel mégis fűt (a határ alá hűlt), marad a narancs láng – mint a gyűrűn és a falon lévő szobapanelen; nyitott ablaknál a láng marad
       night: state === "idle" && kind === "heat" && !win && roomNight(r, h),
     };
   }
@@ -221,10 +222,11 @@ export class ClimateViewMixin {
     return (d.html = this._chartHtml(r, c, set, d, pts, set != null && c.state !== "off"));
   }
 
-  // a 12 órás görbe rajza. Sima (monoton köbös) vonal a mérések között – a hőmérő csak 0,2°-onként jelez, a lépcsős vonal szaggatottnak látszana;
-  // mögötte a fűtés (hűtés) szakaszai halvány oszlopként, alul élénk peremmel, hogy látsszon, mikor fűtött és mit ért el vele; a legkisebb és a
-  // legnagyobb érték felirata; halvány órarács; alul összegzés („fűtött 1 ó 40 p”, a színes négyzet egyben a sávok jelmagyarázata). Ujjal a
-  // rajzon: az adott idő, hőfok és fűtés (bindChartScrub). A rajz 70 px magas, a magasságok px-ben; a vízszintes tengely 0–100 (%)
+  // a 12 órás görbe új rajza. Sima (monoton köbös) vonal a mérések között – a hőmérő
+  // csak 0,2°-onként jelez, a lépcsős vonal szaggatottnak látszott; mögötte a fűtés (hűtés) szakaszai halvány oszlopként, alul élénk
+  // peremmel, hogy látsszon, mikor fűtött és mit ért el vele; a legkisebb és a legnagyobb érték felirata; halvány órarács; alul
+  // összegzés („fűtött 1 ó 40 p”, a színes négyzet egyben a sávok jelmagyarázata). Ujjal a rajzon: az adott idő, hőfok és fűtés (bindChartScrub).
+  // A rajz 70 px magas, a magasságok px-ben; a vízszintes tengely 0–100 (%)
   _chartHtml(r, c, set, d, pts, showSet) {
     const H = CHART_H, PT = CHART_PT, PB = CHART_PB;
     const vals = pts.map((x) => x[1]).concat(showSet ? [set] : []);
@@ -282,7 +284,7 @@ export class ClimateViewMixin {
     if (old?.loading === key) return;
     this._history[r.id] = { ...(old?.key === key ? old : {}), key, loading: key, at: Date.now() };
     const h = this._hass;
-    if (!h.callWS) return;
+    if (!hasWebSocket(h)) return;
     const end = Date.now(), t0 = end - 12 * 3600e3, span = end - t0;
     const climate = src.startsWith("climate.");
     try {

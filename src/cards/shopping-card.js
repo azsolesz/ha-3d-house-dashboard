@@ -1,6 +1,8 @@
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml } from "../common/data.js";
-import { defineElement, navigate, callService, subscribeMessage, hasSubscribe } from "../common/ha-compat.js";
+import { defineElement, navigate, callService } from "../common/ha-compat.js";
+import { itemKey, capitalizeItem, parseItem, formatItem, categoryOf, CATEGORIES, CAT_BY_ID } from "../common/domain/shopping.js";
+import { ShoppingList } from "../common/shopping-list.js";
 import { shake, bindTapFx, FX_CSS, play, pop, burst, sparks, attention, leave, roll, EASE, calm } from "../common/animations.js";
 import { HOST_TOKENS_CSS, bindScrollFade } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
@@ -8,94 +10,43 @@ import { closeButtonCss } from "../common/popup-chrome.js";
 import { iconSvg, ICON_CSS } from "../common/icons.js";
 
 // =====================================================================================================================
-// house-shopping-card – bevásárlási javaslatok a lista fölé: beviteli mező, gépelés közben a korábbi termékekből ajánl, alatta „Gyakran vesszük” gombok gyakoriság szerint; ami
-// már a listán van, azt nem ajánlja. Koppintás / Enter: todo.add_item. Tanulás: a HA bevásárlólistája a megvett (kipipált) tételeket megtartja, újra felírva új tétel lesz – a
-// kipipált előfordulások száma + a kiinduló gyakoriság (seed) adja a sorrendet. Beállítás: { type: custom:house-shopping-card, entity: todo.house_todo_2, seed_items?: [{ nev,
-// db }], seed?: <url>, max_chips?: 14, close?,
+// house-shopping-card – bevásárlási javaslatok a lista fölé: beviteli mező, gépelés közben a korábbi termékekből ajánl,
+// alatta „Gyakran vesszük” gombok gyakoriság szerint; ami már a listán van, azt nem ajánlja. Koppintás / Enter: todo.add_item.
+// Tanulás: a HA bevásárlólistája a megvett (kipipált) tételeket megtartja, újra felírva új tétel lesz – a kipipált előfordulások
+// száma + a kiinduló gyakoriság (seed: a tisztítás előtti lista) adja a sorrendet.
+// Beállítás: { type: custom:house-shopping-card, entity: todo.house_todo_4, seed_items?: [{ nev, db }], seed?: <url>, max_chips?: 14, close?,
 //              list?: true, cart_hours?: 3, category_overrides?: { "Kuki": "nasi" }, store?: true, cart_entity?: sensor.house_sensor_2,
 //              category_entity?: todo.house_todo }
-// A kiinduló gyakoriság a beállításban van (seed_items) – a háztartás bevásárlási szokásai nem kerülhetnek a bejelentkezés nélkül olvasható /local alá; a seed URL a próbaoldal
-// kitalált listájához való (www/house/test/test-gyakorisag.json). close – ✕ a kereső mellett, mint a house-doorbell-card close-a: útvonalnál („/dashboard-main/fooldal”) oda
-// navigál (a Bevásárlás nézetből – a „Bevásárlólista” értesítés célja – a kioszk módban nincs fejléc és lapozás, így nem lenne visszaút), entitásnál (input_boolean) kikapcsolja
-// (browser_mod ablak zárása automatizmussal). A főoldal Bevásárlás-ablakában nincs megadva (ott az ablak saját ✕-e zár). list: true – a kártya maga rajzolja a listát is (a HA
-// gyári todo-list kártyájának „kipipáltak törlése” pontja a tanulás alapját, a kipipált tételeket is törölné, ezért nem azt használjuk). A lista:
-//   - csoportok bolti sorrendben (zöldség → pékáru → hús → tejtermék → fagyasztott → kamra → nasi → ital → baba → háztartás → egyéb), a kategória a termék nevéből (KEYWORDS; a konfig category_overrides-a felülírja: termék → kategória-azonosító);
-//   - sorra koppintva kipipál (a kör megtelik, a sor kiúszik, a többi a helyére csúszik), alul „Visszavonás” buborék; a most kipipáltak a „Kosárban” szakaszba kerülnek (cart_hours óráig, eszközönként – localStorage), onnan egy koppintással visszakerülnek a listára;
-//   - mennyiség: a tétel nevének végén „×N” (a HA bevásárlólistájának nincs leírás-mezője: supported_features 15); felírásnál a „2 kenyér”, „2x kenyér”, „kenyér x2” alak is jó; a gyakoriság a mennyiség nélküli névre gyűlik;
+// A kiinduló gyakoriság a beállításban van (seed_items) – a háztartás bevásárlási szokásai nem lehetnek a bejelentkezés nélkül
+// olvasható /local alatt; a seed URL a próbaoldal kitalált listájához marad (www/house/test/test-gyakorisag.json)
+// close – ✕ a kereső mellett, mint a house-doorbell-card close-a: útvonalnál („/dashboard-main/fooldal”) oda navigál (a Bevásárlás
+//   nézetből – a „Bevásárlólista” értesítés célja – a kioszk módban nincs fejléc és lapozás, így nem lenne visszaút), entitásnál (input_boolean)
+//   kikapcsolja (browser_mod ablak zárása automatizmussal). A főoldal Bevásárlás-ablakában nincs megadva (ott az ablak saját ✕-e zár).
+// list: true – a kártya maga rajzolja a listát is (a HA gyári todo-list kártyájának „kipipáltak törlése” pontja a tanulás alapját, a kipipált
+// tételeket is törölné,
+//   ezért nem azt használjuk). A lista:
+//   - csoportok bolti sorrendben (zöldség → pékáru → hús → tejtermék → fagyasztott → kamra → nasi → ital → baba → háztartás → egyéb), a kategória
+//     a termék nevéből (KEYWORDS; a konfig category_overrides-a felülírja: termék → kategória-azonosító);
+//   - sorra koppintva kipipál (a kör megtelik, a sor kiúszik, a többi a helyére csúszik), alul „Visszavonás” buborék; a most kipipáltak a
+//     „Kosárban” szakaszba kerülnek (cart_hours óráig, eszközönként – localStorage), onnan egy koppintással visszakerülnek a listára;
+//   - mennyiség: a tétel nevének végén „×N” (a HA bevásárlólistájának nincs leírás-mezője: supported_features 15); felírásnál a „2 kenyér”,
+//     „2x kenyér”, „kenyér x2” alak is jó; a gyakoriság a mennyiség nélküli névre gyűlik;
 //   - a sor ceruzája: átnevezés, −/+ mennyiség, törlés (visszavonható); a már listán lévő termék újra felírva nem duplázódik, a sora felvillan;
 //   - a lista kiürülésekor „Minden megvan” szikrákkal. Adat azonnal látszik (nincs belépő mozgás), csak a változás animál.
 //   A „Gyakran vesszük” sor list: true mellett egysoros, vízszintesen görgethető (a lista a fő tartalom); list nélkül tördelt rács.
-//   - a kipipált sorok a helyükön maradnak áthúzva, és együtt úsznak ki, ha SETTLE_MS-ig nem nyúltak a listához (nem soronként: gyors pipálásnál a lista elugrana az ujj alól); a kipipált sorra koppintva visszavonható;
+// Kezelés és közös kosár:
+//   - a kipipált sorok a helyükön maradnak áthúzva, és együtt úsznak ki, ha SETTLE_MS-ig nem nyúltak a listához (nem soronként: gyors pipálásnál a lista
+//     elugrana az ujj alól); a kipipált sorra koppintva visszavonható;
 //   - széles kártyán (≥ 520 px, tablet ablak) a gyakori gombok két sorban tördelve, keskenyen (telefon) egy húzható sorban;
 //   - store: true (a telefonos Bevásárlás nézet) – bolti mód: a kereső és a gyakoriak egy „Felírás” gomb mögött, a ceruzák rejtve;
-//   - szerkesztés hosszú nyomással is (HOLD_MS); a szerkesztőben csoportválasztó (a javítás a category_entity todo-listába kerül „kulcs=azonosító” tételként – közös minden eszközön; entitás nélkül localStorage);
-//   - cart_entity: a közös Kosár (sensor, attribútum cart: { uid: időbélyeg mp }) – a HA oldalán számolódik (templates/bevasarlas.yaml), így a telefonon kipipált tétel a tableten is a Kosárban látszik; a kártya a saját koppintását a válaszig helyben mutatja (_cl, 15 mp);
-//   - fejléc: „Még 16 · 1 a kosárban”; üres lista: „Üres a lista”, „Minden megvan” csak ha van mi a kosárban; a sorok billentyűzettel is elérhetők (Tab, Enter / szóköz), látható fókusz; az üres pipakör világosabb (3:1 fölött).
+//   - szerkesztés hosszú nyomással is (HOLD_MS); a szerkesztőben csoportválasztó (a javítás a category_entity todo-listába kerül
+//     „kulcs=azonosító” tételként – közös minden eszközön; entitás nélkül localStorage);
+//   - cart_entity: a közös Kosár (sensor, attribútum cart: { uid: időbélyeg mp }) – a HA oldalán számolódik (templates/bevasarlas.yaml), így a
+//     telefonon kipipált tétel a tableten is a Kosárban látszik; a kártya a saját koppintását a válaszig helyben mutatja (_cl, 15 mp);
+//   - fejléc: „Még 16 · 1 a kosárban”; üres lista: „Üres a lista”, „Minden megvan” csak ha van mi a kosárban; a sorok billentyűzettel is
+//     elérhetők (Tab, Enter / szóköz), látható fókusz; az üres pipakör világosabb (3:1 fölött).
 // =====================================================================================================================
-export const itemKey = (s) => String(s || "").trim().toLocaleLowerCase("hu").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
-export const capitalizeItem = (s) => { const t = String(s || "").trim().replace(/\s+/g, " "); return t.charAt(0).toLocaleUpperCase("hu") + t.slice(1); };
-
-// mennyiség a névben. „Kenyér ×2” / „Kenyér x 2” / „2× kenyér” / „2x kenyér” / „2 db kenyér” / „2 kenyér” → { name: "Kenyér", qty: 2 }. Mértékegység
-// után nem mennyiség (a „100 g sajt” neve marad); a „Pelenka 4-es” sem az (kötőjel). qty: 1–99.
-const UNIT = /^(g|dkg|dag|kg|l|dl|cl|ml|cm|m|csomag|doboz|üveg|zacskó)\b/i;
-export function parseItem(s) {
-  let t = String(s || "").trim().replace(/\s+/g, " "), q = 1, m;
-  if ((m = t.match(/^(.*\S)(?:\s*×|\s+x)\s*(\d{1,2})$/i))) { t = m[1]; q = +m[2]; }
-  else if ((m = t.match(/^(\d{1,2})\s*(?:×|x|db\.?)?\s+(\S.*)$/i)) && !UNIT.test(m[2])) { q = +m[1]; t = m[2]; }
-  else if ((m = t.match(/^(.*\D)\s+(\d{1,2})\s*(?:×|x|db\.?)$/i))) { t = m[1]; q = +m[2]; }
-  return { name: capitalizeItem(t), qty: Math.min(99, Math.max(1, q || 1)) };
-}
-export const formatItem = (name, qty) => (qty > 1 ? `${name} ×${qty}` : name);
-const baseKey = (s) => itemKey(parseItem(s).name);
-
-// ---- kategóriák ----
-// CATEGORIES: a megjelenés sorrendje (a bolti útvonal). KEYWORDS: a felismerés sorrendje – az első találat dönt, ezért a konkrétabb előbb
-// (fagyasztott borsó → fagyasztott, nem zöldség; Domestos törlőkendő → háztartás, nem baba; Lay's sajtos → nasi, nem tejtermék). Kulcsszó:
-// ékezet nélkül, kisbetűvel; a név valamelyik szavának eleje (≥ 5 betűnél a név bármely része); „=szó”: csak a teljes szó.
-const CATEGORIES = [
-  { id: "zoldseg", n: "Zöldség, gyümölcs", i: "leaf" }, { id: "pek", n: "Pékáru", i: "chef-hat-minimalistic" },
-  { id: "hus", n: "Hús, felvágott", i: "bone" }, { id: "tej", n: "Tejtermék, tojás", i: "fridge" },
-  { id: "fagy", n: "Fagyasztott", i: "snowflake" }, { id: "kamra", n: "Kamra, konzerv", i: "box" },
-  { id: "nasi", n: "Nasi, édesség", i: "cookie" }, { id: "ital", n: "Italok", i: "bottle" },
-  { id: "baba", n: "Baba", i: "hand-heart" }, { id: "haztartas", n: "Háztartás, drogéria", i: "broom" },
-  { id: "egyeb", n: "Egyéb", i: "bag" },
-];
-/** @type {[string, string[]][]} */
-const KEYWORDS = [
-  ["fagy", "fagyasztott fagyi jegkrem mirelit =jeg jegkocka"],
-  ["tej", "joghurt oikos kefir tejberizs puding skyr"], // a tejtermék biztos jelei előre: „Oikos joghurt (kekszes)” ne a nasihoz kerüljön
-  ["haztartas", "domestos kukas kukazsak szemetes szemeteszsak ruhaillat illatosito mosogat portalanito =elem elemek mosopor mososzer mosogel oblito =wc toalettpapir papirtorlo zsebkendo szalveta folia " +
-    "sutopapir fogkrem fogkefe fogselyem sampon balzsam tusfurdo szappan dezodor spray tisztito szivacs ivopohar pohar izzo gyertya zacsko uzsonnas felmos " +
-    "ablaktorlo hypo sidolux =cif =jar vanish ariel lenor persil calgon fertotlenito legfrissito borotva betet tampon"],
-  ["baba", "pelenka cumi popsi torlokendo neogranormon tapszer tejital bebi hipp babapiskota babakeksz babaetel pampers huggies fultisztito vattakorong vattapalcika baba pelanka"],
-  ["nasi", "chips =lay pringles nasi keksz csoki csokolade kinder dormi gumicukor cukorka nyaloka popcorn nachos perec ropi milka muzliszelet sutemeny torta bonbon haribo oreo 7days"],
-  ["ital", "=viz asvanyviz szodaviz icetea jegestea =cola kola pepsi fanta sprite udito =sor =bor pezsgo juice dzsusz szorp =tea teafilter kave itoka innivalo =ital energiaital " +
-    "narancsle almale gyumolcsle multivitamin limonade tonic"],
-  ["kamra", "konzerv liszt cukor =so olaj ecet teszta spagetti makaroni penne tarhonya rizs majonez ketchup mustar szosz fuszer =bors fokhagymapor paprikapor orolt " +
-    "baberlevel oregano bazsalikom kakukkfu fahej nutella lekvar =mez kakao muzli zabpehely pehely leveskocka alaple puree morzsa eleszto sutopor vanilia " +
-    "olajbogyo csicseriborso lencse =bab tonhal szardinia pesto passata kuszkusz bulgur gries buzadara =dara mogyorovaj"],
-  ["pek", "kenyer kifli zsemle bagett kalacs pogacsa kakaoscsiga croissant tortilla pita toast bukta brios"],
-  ["tej", "=tej tejes tejfol tejszin joghurt oikos kefir sajt trapista mozzarella parmezan feta cheddar gouda turo =vaj vajkrem margarin =rama tojas mascarpone gorog"],
-  ["hus", "=hus husos daralt csirke pulyka sertes diszno marha borju comb mell karaj tarja oldalas kolbasz virsli szalami sonka felvagott bacon szalonna majkrem pastetom " +
-    "=hal halrud lazac cordon rantott fasirt debreceni parizsi hamburger gyros kebab csevap"],
-  ["zoldseg", "zoldseg gyumolcs alma banan narancs mandarin citrom =lime szolo korte barack eper malna afonya kivi ananasz dinnye avokado mango grapefruit paprika " +
-    "paradicsom uborka krumpli burgonya hagyma fokhagyma repa salata kaposzta brokkoli karfiol cukkini padlizsan gomba csiperke borso retek petrezselyem kapor " +
-    "spenot =tok sutotok kukorica zeller gyomber"],
-].map(([id, s]) => [id, s.split(/\s+/).filter(Boolean)]);
-const CAT_BY_ID = Object.fromEntries(CATEGORIES.map((c, i) => [c.id, { ...c, o: i }]));
-export function categoryOf(name, overrides = {}) {
-  const k = itemKey(name), ov = overrides[k];
-  if (ov && CAT_BY_ID[ov]) return CAT_BY_ID[ov];
-  const flat = k.replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(), words = flat.split(" ");
-  for (const [id, kws] of KEYWORDS) {
-    for (const kw of kws) {
-      const hit = kw[0] === "=" ? words.includes(kw.slice(1)) : words.some((w) => w.startsWith(kw)) || (kw.length >= 5 && flat.includes(kw));
-      if (hit) return CAT_BY_ID[id];
-    }
-  }
-  return CAT_BY_ID.egyeb;
-}
-
+// a felismerés (kulcs, mennyiség, csoport): common/domain/shopping.js; a lista állapota és a HA-kapcsolat: common/shopping-list.js
 const ic = (n) => iconSvg(n);
 const SETTLE_MS = 1500; // a kipipált sorok ennyi nyugalom után úsznak ki együtt (közben a lista nem mozdul az ujj alatt)
 const HOLD_MS = 500;    // hosszú nyomás: szerkesztés
@@ -106,19 +57,12 @@ export class HouseShoppingCard extends HouseCard {
   setConfig(c) {
     if (!c.entity) throw new Error("entity kell (todo.*)");
     this._c = { seed: null, max_chips: c.list ? 24 : 14, max_match: 8, cart_hours: 3, ...c };
-    this._items = null;
-    this._seed = {};
-    this._ov = new Map();      // uid → optimista állapot a válaszig: checking (a pipa animál) | done | open | gone (törölve)
-    this._busy = new Map();    // uid → a futó hívás ígérete (a visszavonás ezt várja meg, hogy a sorrend biztos legyen)
-    this._prev = null;         // az előző lista állapotai (uid → status): a máshol kipipált tételek is a Kosárba kerülnek
     this._edit = null;         // { uid, name, qty } – a szerkesztett sor
     this._toast = null;
-    this._ovrCfg = Object.fromEntries(Object.entries(c.category_overrides || {}).map(([k, v]) => [itemKey(k), String(v)]));
-    this._catItems = null;     // a category_entity tételei („kulcs=azonosító”)
-    this._cl = new Map();      // közös kosárnál: a saját koppintás a szenzor válaszáig (uid → ±időbélyeg; negatív: kivéve)
-    this._mergeOvr();
-    // új konfignál új feliratkozás (különben a lista üres maradna a következő változásig, más entitásnál a régit követné)
-    this._unsubscribe();
+    // a lista állapota (common/shopping-list.js); új konfignál új feliratkozás (különben a lista üres maradna a következő változásig,
+    // más entitásnál a régit követné)
+    this._data?.unsubscribe();
+    this._data = new ShoppingList(this._c, { hass: this._hass, onItems: () => this._render(), onCategories: () => this._renderList() });
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     const L = !!this._c.list, S = L && !!this._c.store;
     this.shadowRoot.innerHTML = `<style>
@@ -153,14 +97,16 @@ export class HouseShoppingCard extends HouseCard {
       .chip.done { opacity: 0; transform: scale(.85); pointer-events: none; }
       /* a 38 px-es javaslat-chipek 46 px-es érintési felülete (a köztük lévő 8 px-es rés feléig), a látvány nem változik */
       .chip { position: relative;  height: 42px; padding: 0 16px 0 12px; border-color: transparent; background: var(--d-raised); font-size: 15px; } .chip::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
-      /* kinézet: a kereső emelt kapszula keret nélkül, gépelés közben árnyalt + gyűrű a „+” elsődleges gomb (árnyalt arany + gyűrű), a ✕ a felugró ablakok bezáró gombja; a javaslatok emelt kapszulák, a halk szakaszcímmel */
+      /* ---- kinézet: a kereső emelt kapszula keret nélkül, gépelés közben árnyalt + gyűrű;
+         a „+” elsődleges gomb (árnyalt arany + gyűrű), a ✕ a felugró ablakok bezáró gombja; a javaslatok emelt kapszulák, a halk szakaszcímmel ---- */
       ${HOST_TOKENS_CSS}
       .in ha-icon, input::placeholder { color: var(--d-t3); }
       .chip.new { border-color: transparent; background: rgba(var(--d-accent), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .38); }
-      /* a javaslat-chipeken koppintás-hullám (a közös bindTapFx; a chip pozicionált, a hullám rétege maga vág – a chip nem kap overflow: hidden-t, mert az a 46 px-es érintési felületét, a:after-t is levágná) */
+      /* a javaslat-chipeken koppintás-hullám (a közös bindTapFx; a chip pozicionált, a hullám rétege maga vág – a chip nem kap
+         overflow: hidden-t, mert az a 46 px-es érintési felületét, a ::after-t is levágná) */
       ${FX_CSS}
       ${ICON_CSS}
-      /* a lista (list: true) */
+      /* ---- a lista (list: true) ---- */
       /* a „Gyakran vesszük” egy sorban, vízszintesen görgetve (a 4 px-es függőleges belső margó a chipek ::after érintési felületéé); gépelés
          közben (.wrap) a találatok tördelve. A széleken elhalványul, ha van még arra (bindScrollFade: fs / fe) */
       :host([list]:not([wide])) .chips:not(.wrap) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px 4px; margin: -4px -4px; }
@@ -321,13 +267,14 @@ export class HouseShoppingCard extends HouseCard {
         r.querySelector(".addk").addEventListener("click", () => { this.removeAttribute("adding"); this._clear(); });
       }
     }
-    this._loadSeed();
+    this._data.loadSeed(() => this._render());
   }
 
   set hass(h) {
     const first = !this._hass, ce = this._c.cart_entity, cs = ce && h?.states?.[ce];
     this._hass = h;
-    if (first || !this._unsub) this._subscribe();
+    this._data.hass = h;
+    if (first || !this._data.subscribed) this._data.subscribe(this.isConnected);
     if (ce && cs !== this._cartState) { this._cartState = cs; if (!first) this._renderList(); }
   }
 
@@ -335,91 +282,15 @@ export class HouseShoppingCard extends HouseCard {
 
   connectedCallback() {
     super.connectedCallback();
-    if (this._hass && !this._unsub) this._subscribe();
+    if (this._hass && !this._data.subscribed) this._data.subscribe(this.isConnected);
     // nincs belépő mozgás (a kereső és a javaslatok azonnal látszanak)
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._unsubscribe();
+    this._data?.unsubscribe();
     clearTimeout(this._toastT);
     clearTimeout(this._settleT);
-  }
-
-  async _loadSeed() {
-    const add = (list) => { for (const x of Array.isArray(list) ? list : []) if (x?.nev) this._seed[itemKey(x.nev)] = { n: x.nev, db: +x.db || 1 }; };
-    if (Array.isArray(this._c.seed_items)) add(this._c.seed_items);
-    else if (this._c.seed) {
-      try { const r = await fetch(this._c.seed, { cache: "no-cache" }); add(await r.json()); } catch (e) { console.warn("house-shopping-card: seed", e); }
-    } else return;
-    this._render();
-  }
-
-  // a lista élő követése (todo/item/subscribe): felírás, kipipálás azonnal átrendezi a javaslatokat
-  _subscribe() {
-    const h = this._hass;
-    if (!hasSubscribe(h) || !this.isConnected) return;
-    if (this._subErrAt && Date.now() - this._subErrAt < 15000) return; // sikertelen feliratkozás után 15 mp visszatartás (ne próbálja minden hass-frissítésre)
-    const sub = subscribeMessage(h, (m) => { if (this._unsub === sub) { this._items = m.items || []; this._track(); this._render(); } },
-      { type: "todo/item/subscribe", entity_id: this._c.entity });
-    this._unsub = sub;
-    // csak a saját feliratkozását törli (egy elkésett hiba ne dobja el a közben indult újat – az sosem iratkozna le)
-    sub.catch((e) => { console.warn("house-shopping-card", e); if (this._unsub === sub) { this._subErrAt = Date.now(); this._unsub = null; } });
-    // a csoport-javítások közös listája (ha nincs ilyen entitás, a hiba csendben marad: a beépített felismerés dolgozik)
-    if (this._c.category_entity && this._c.list) {
-      const sub2 = subscribeMessage(h, (m) => { if (this._unsub2 === sub2) { this._catItems = m.items || []; this._mergeOvr(); this._renderList(); } },
-        { type: "todo/item/subscribe", entity_id: this._c.category_entity });
-      this._unsub2 = sub2;
-      sub2.catch((e) => { console.warn("house-shopping-card: kategóriák", e); if (this._unsub2 === sub2) this._unsub2 = null; });
-    }
-  }
-
-  _unsubscribe() {
-    this._unsub?.then((u) => u?.()).catch(() => {});
-    this._unsub = null;
-    this._unsub2?.then((u) => u?.()).catch(() => {});
-    this._unsub2 = null;
-  }
-
-  // ---- csoport-javítások: konfig < tárolt (category_entity tételei „kulcs=azonosító”, vagy entitás nélkül localStorage) ----
-  _catLocal() { try { return JSON.parse(localStorage.getItem("house-shopping-cats") || "{}") || {}; } catch (e) { return {}; } }
-  _mergeOvr() {
-    const m = { ...this._ovrCfg };
-    if (this._c.category_entity) {
-      for (const it of this._catItems || []) { const i = String(it.summary).lastIndexOf("="); if (i > 0) m[itemKey(it.summary.slice(0, i))] = it.summary.slice(i + 1).trim(); }
-    } else Object.assign(m, this._catLocal());
-    this._ovr = m;
-  }
-  _setCat(name, id) {
-    const k = itemKey(name), auto = categoryOf(name, this._ovrCfg).id, ent = this._c.category_entity;
-    if (!k) return;
-    if (ent) {
-      const old = (this._catItems || []).find((it) => { const i = String(it.summary).lastIndexOf("="); return i > 0 && itemKey(it.summary.slice(0, i)) === k; });
-      const tgt = { entity_id: ent };
-      if (id === auto) { if (old) callService(this._hass, "todo", "remove_item", { item: [old.uid] }, tgt); }
-      else if (old) callService(this._hass, "todo", "update_item", { item: old.uid, rename: `${k}=${id}` }, tgt);
-      else callService(this._hass, "todo", "add_item", { item: `${k}=${id}` }, tgt);
-    } else {
-      const m = this._catLocal();
-      if (id === auto) delete m[k]; else m[k] = id;
-      try { localStorage.setItem("house-shopping-cats", JSON.stringify(m)); } catch (e) { /* privát mód */ }
-    }
-    if (id === auto) delete this._ovr[k]; else this._ovr[k] = id; // azonnal látszik; a közös lista válasza megerősíti
-  }
-
-  // termékek pontszámmal: kiinduló gyakoriság + kipipált előfordulások; a listán lévők kimaradnak a mennyiség nélküli
-  // névre gyűlik („Kenyér ×2” = Kenyér)
-  _catalog() {
-    const cat = new Map(), open = new Set();
-    for (const [k, v] of Object.entries(this._seed)) cat.set(k, { n: v.n, s: v.db });
-    for (const it of this._items || []) {
-      const p = parseItem(it.summary), k = itemKey(p.name);
-      if (!k) continue;
-      if (this._eff(it) === "needs_action" || this._eff(it) === "checking") { open.add(k); continue; }
-      const c = cat.get(k);
-      if (c) c.s += 1; else cat.set(k, { n: p.name, s: 1 });
-    }
-    return [...cat].filter(([k]) => !open.has(k)).map(([k, v]) => ({ k, ...v }));
   }
 
   _render() {
@@ -430,16 +301,18 @@ export class HouseShoppingCard extends HouseCard {
   _renderChips() {
     const r = this.shadowRoot;
     if (!r) return;
-    const q = r.querySelector("input").value, typed = parseItem(q), qk = itemKey(typed.name), cat = this._catalog();
+    const q = r.querySelector("input").value, typed = parseItem(q), qk = itemKey(typed.name), cat = this._data.catalog();
     r.querySelector(".add").disabled = !qk;
-    let list, title;
+    /** a gombok: javaslat (k, n, s, p) vagy az új tétel felírása (nw) @type {{ k: string, n: string, s?: number, p?: number, nw?: boolean }[]} */
+    let list;
+    let title;
     if (qk) {
       // gépelés közben: szókezdő egyezés előbb, utána a szó belsejében; azon belül gyakoriság szerint
       const hit = cat.map((x) => ({ ...x, p: x.k.startsWith(qk) || x.k.includes(` ${qk}`) ? 0 : x.k.includes(qk) ? 1 : 9 })).filter((x) => x.p < 9);
       hit.sort((a, b) => a.p - b.p || b.s - a.s || a.n.localeCompare(b.n, "hu"));
       list = hit.slice(0, this._c.max_match);
       title = list.length ? "Javaslatok" : "";
-      if (!cat.some((x) => x.k === qk) && !this._openByKey(qk)) list.push({ n: typed.name, k: qk, nw: true });
+      if (!cat.some((x) => x.k === qk) && !this._data.openByKey(qk)) list.push({ n: typed.name, k: qk, nw: true });
       // a beírt mennyiség a javaslatra is érvényes („2 ken” → „Kenyér ×2”)
       if (typed.qty > 1) list = list.map((x) => ({ ...x, n: formatItem(x.n, typed.qty) }));
     } else {
@@ -453,29 +326,25 @@ export class HouseShoppingCard extends HouseCard {
     r.querySelector(".t").textContent = title;
   }
 
-  // a nyitott (még megveendő) tétel a mennyiség nélküli név szerint
-  _openByKey(k) {
-    return (this._items || []).find((it) => { const e = this._eff(it); return (e === "needs_action" || e === "checking") && baseKey(it.summary) === k; });
-  }
-
   _add(name, fromChip) {
     const p = parseItem(name);
     if (!itemKey(p.name) || !this._hass) return;
     const inp = this.shadowRoot.querySelector("input");
-    // ha már a listán van, nem írja fel kétszer, hanem a sora felvillan; új mennyiséggel („3 kenyér”) a mennyiséget írja át
-    const open = this._openByKey(itemKey(p.name));
+    // ha már a listán van, nem írja fel kétszer – a sora felvillan; új mennyiséggel („3 kenyér”) a mennyiséget írja át
+    const open = this._data.openByKey(itemKey(p.name));
     if (open) {
       const cur = parseItem(open.summary);
-      if (p.qty > 1 && p.qty !== cur.qty) this._svc("update_item", { item: open.uid, rename: formatItem(cur.name, p.qty) });
+      if (p.qty > 1 && p.qty !== cur.qty) this._data.svc("update_item", { item: open.uid, rename: formatItem(cur.name, p.qty) });
       this._clear();
       this._flash(open.uid);
       return Promise.resolve(true);
     }
     // a meglévő termék írásmódja (a javaslatból), hogy a gyakoriság egy néven gyűljön
-    const known = this._catalog().find((x) => x.k === itemKey(p.name));
+    const known = this._data.catalog().find((x) => x.k === itemKey(p.name));
     const text = formatItem(known ? known.n : p.name, p.qty);
-    // a közös hívón át (common/ha-compat: callService) – a beírt tétel hibájánál a beviteli mező megrázkódik, és a szöveg visszakerül (ha közben nem írtak bele mást). Visszatérés: true / false
-    const done = callService(this._hass, "todo", "add_item", { item: text }, { entity_id: this._c.entity }, () => {
+    // a közös hívón át (common/ha-compat: callService) – a beírt tétel hibájánál a beviteli mező megrázkódik, és a szöveg visszakerül (ha közben nem
+    // írtak bele mást). Visszatérés: true / false
+    const done = this._data.svc("add_item", { item: text }, () => {
       if (!fromChip && !inp.value) { inp.value = name; this._render(); }
       shake(this.shadowRoot.querySelector(".in"));
     });
@@ -489,69 +358,7 @@ export class HouseShoppingCard extends HouseCard {
     this._render();
   }
 
-  // ---- a lista ----
-  _svc(service, data, onError) {
-    return callService(this._hass, "todo", service, data, { entity_id: this._c.entity }, onError);
-  }
-
-  // a megjelenített állapot: az optimista (a válaszig) vagy a HA-é
-  _eff(it) {
-    const o = this._ov.get(it.uid);
-    return o === "checking" ? "checking" : o === "done" ? "completed" : o === "open" ? "needs_action" : o === "gone" ? "gone" : it.status;
-  }
-
-  // új lista érkezett: a máshol kipipált tételek a Kosárba, a visszatettek ki onnan; az optimista állapot törlődik, ha a HA már ugyanazt mondja
-  _track() {
-    const now = new Map((this._items || []).map((it) => [it.uid, it.status]));
-    if (this._prev) {
-      for (const [uid, st] of now) {
-        const was = this._prev.get(uid);
-        if (was === "needs_action" && st === "completed") this._cartPut(uid);
-        else if (was === "completed" && st === "needs_action") this._cartDel(uid);
-      }
-    }
-    this._prev = now;
-    for (const [uid, o] of this._ov) {
-      const st = now.get(uid);
-      if (st === undefined ? o !== "checking" : (o === "done" && st === "completed") || (o === "open" && st === "needs_action")) this._ov.delete(uid);
-    }
-  }
-
-  // Kosár: a most kipipált tételek (uid → időbélyeg) eszközönként, cart_hours óráig
-  _cartKey() { return `house-shopping-cart:${this._c.entity}`; }
-  _cartLoad() {
-    let m = {};
-    const ent = this._c.cart_entity;
-    if (ent) {
-      const lim = Date.now() - this._c.cart_hours * 3600e3, a = this._hass?.states?.[ent]?.attributes?.cart;
-      for (const [u, t] of Object.entries(a && typeof a === "object" ? a : {})) { const ms = typeof t === "number" ? t * 1000 : Date.parse(t); if (ms > lim) m[u] = ms; }
-      for (const [u, v] of this._cl) {
-        if (Date.now() - Math.abs(v) > 15000) { this._cl.delete(u); continue; }
-        if (v > 0) m[u] ??= v; else delete m[u];
-      }
-      return m;
-    }
-    try { m = JSON.parse(localStorage.getItem(this._cartKey()) || "{}") || {}; } catch (e) { /* sérült: üres */ }
-    const lim = Date.now() - this._c.cart_hours * 3600e3;
-    for (const k of Object.keys(m)) if (!(m[k] > lim)) delete m[k];
-    return m;
-  }
-  _cartSave(m) { try { localStorage.setItem(this._cartKey(), JSON.stringify(m)); } catch (e) { /* privát mód: csak most */ } }
-  _cartPut(uid) { if (this._c.cart_entity) { this._cl.set(uid, Date.now()); return; } const m = this._cartLoad(); if (!m[uid]) { m[uid] = Date.now(); this._cartSave(m); } }
-  _cartDel(uid) { if (this._c.cart_entity) { this._cl.set(uid, -Date.now()); return; } const m = this._cartLoad(); if (m[uid]) { delete m[uid]; this._cartSave(m); } }
-
-  _rows() {
-    const open = [], cart = [], m = this._cartLoad();
-    let checking = 0;
-    for (const it of this._items || []) {
-      const e = this._eff(it);
-      if (e === "needs_action" || e === "checking") { open.push(it); if (e === "checking") checking++; }
-      else if (e === "completed" && m[it.uid]) cart.push(it);
-    }
-    cart.sort((a, b) => m[b.uid] - m[a.uid]);
-    return { open, cart, checking };
-  }
-
+  // ---- a lista ------------------------------------------------------------------------------------------
   _rowHtml(it, cls, f, l) {
     const p = parseItem(it.summary), uid = escapeHtml(it.uid), pos = `${f ? " f" : ""}${l ? " l" : ""}`;
     if (this._edit?.uid === it.uid) {
@@ -570,9 +377,9 @@ export class HouseShoppingCard extends HouseCard {
   }
 
   _listHtml() {
-    const { open, cart, checking } = this._rows(), left = open.length - checking, groups = new Map();
+    const { open, cart, checking } = this._data.rows(), left = open.length - checking, groups = new Map();
     for (const it of open) {
-      const c = categoryOf(parseItem(it.summary).name, this._ovr);
+      const c = categoryOf(parseItem(it.summary).name, this._data.ovr);
       if (!groups.has(c.id)) groups.set(c.id, { c, items: [] });
       groups.get(c.id).items.push(it);
     }
@@ -585,11 +392,11 @@ export class HouseShoppingCard extends HouseCard {
       for (const { c, items } of [...groups.values()].sort((a, b) => a.c.o - b.c.o)) {
         items.sort(coll);
         h += `<div class="gh" data-k="g:${c.id}"><span class="gi">${ic(c.i)}</span><span>${c.n}</span></div>`;
-        h += items.map((it, i) => this._rowHtml(it, this._eff(it) === "checking" ? " chk" : "", i === 0, i === items.length - 1)).join("");
+        h += items.map((it, i) => this._rowHtml(it, this._data.eff(it) === "checking" ? " chk" : "", i === 0, i === items.length - 1)).join("");
       }
     } else {
       // „Minden megvan” csak bevásárlás után (van mi a kosárban); különben egyszerűen üres a lista
-      const [ei, et, es] = !this._items ? ["cart-check", "Betöltés…", ""] : cart.length ? ["confetti", "Minden megvan", "Minden tétel a kosárban van."]
+      const [ei, et, es] = !this._data.items ? ["cart-check", "Betöltés…", ""] : cart.length ? ["confetti", "Minden megvan", "Minden tétel a kosárban van."]
         : ["bag", "Üres a lista", "Írj fel valamit, vagy válassz a gyakoriak közül."];
       h += `<div class="empty" data-k="empty"><span class="ei">${ic(ei)}</span><b>${et}</b><span>${es}</span></div>`;
     }
@@ -678,36 +485,36 @@ export class HouseShoppingCard extends HouseCard {
   }
 
   _check(uid, row) {
-    const it = (this._items || []).find((x) => x.uid === uid);
+    const it = (this._data.items || []).find((x) => x.uid === uid);
     if (!it) return;
     if (this._edit) this._closeEdit();
-    this._ov.set(uid, "checking");
+    this._data.ov.set(uid, "checking");
     this._checkedAt = Date.now();
     row.classList.add("chk");
     this._stale(); // a DOM most kézzel változott: a következő rajzolás akkor is írjon, ha a HTML a kattintás előttivel egyezik (pl. hiba után vissza)
     play(row.querySelector(".disc"), [{ transform: "scale(.55)" }, { transform: "scale(1.18)", offset: .6 }, { transform: "none" }], { duration: 380, easing: EASE.spring });
-    this._cartPut(uid);
+    this._data.cartPut(uid);
     this._showToast("check", uid, it.summary);
     // a csoport darabszáma és a fejléc azonnal követi (a sor maga a helyén marad, amíg kiúszik)
     this._patchCounts();
-    const p = this._svc("update_item", { item: uid, status: "completed" }, () => {
-      this._ov.delete(uid); this._cartDel(uid); this._dropFromToast(uid); this._renderList();
+    const p = this._data.svc("update_item", { item: uid, status: "completed" }, () => {
+      this._data.ov.delete(uid); this._data.cartDel(uid); this._dropFromToast(uid); this._renderList();
       const el = this._rowEl(uid); if (el) shake(el);
     });
-    this._busy.set(uid, p);
+    this._data.busy.set(uid, p);
     this._armSettle();
   }
 
   // a kipipált sorok együtt úsznak ki, ha SETTLE_MS-ig nem nyúltak a listához
   _armSettle() { clearTimeout(this._settleT); this._settleT = setTimeout(() => { this._settleT = null; this._settle(); }, SETTLE_MS); }
   _settle() {
-    const uids = [...this._ov].filter(([, o]) => o === "checking").map(([u]) => u);
+    const uids = [...this._data.ov].filter(([, o]) => o === "checking").map(([u]) => u);
     if (!uids.length) return;
     const apply = () => {
       for (const u of uids) {
-        if (this._ov.get(u) !== "checking") continue;
+        if (this._data.ov.get(u) !== "checking") continue;
         // ha a HA közben már jelezte, nincs mire várni; különben „done” a válaszig
-        if (this._prev?.get(u) === "completed") this._ov.delete(u); else this._ov.set(u, "done");
+        if (this._data.prev?.get(u) === "completed") this._data.ov.delete(u); else this._data.ov.set(u, "done");
       }
       this._renderChips(); this._renderList();
     };
@@ -718,12 +525,12 @@ export class HouseShoppingCard extends HouseCard {
   }
 
   _uncheck(uid) {
-    this._ov.set(uid, "open");
-    this._cartDel(uid);
+    this._data.ov.set(uid, "open");
+    this._data.cartDel(uid);
     this._render();
     this._flash(uid);
-    const after = this._busy.get(uid) || Promise.resolve();
-    after.then(() => this._svc("update_item", { item: uid, status: "needs_action" }, () => { this._ov.delete(uid); this._render(); }));
+    const after = this._data.busy.get(uid) || Promise.resolve();
+    after.then(() => this._data.svc("update_item", { item: uid, status: "needs_action" }, () => { this._data.ov.delete(uid); this._render(); }));
   }
 
   // fejléc- és csoportszámláló frissítése teljes újrarajzolás nélkül (a kipipált sor animációja alatt)
@@ -742,10 +549,10 @@ export class HouseShoppingCard extends HouseCard {
 
   // ---- szerkesztés ----
   _openEdit(uid) {
-    const it = (this._items || []).find((x) => x.uid === uid);
+    const it = (this._data.items || []).find((x) => x.uid === uid);
     if (!it) return;
     const p = parseItem(it.summary);
-    this._edit = { uid, name: p.name, qty: p.qty, orig: it.summary, cat: categoryOf(p.name, this._ovr).id };
+    this._edit = { uid, name: p.name, qty: p.qty, orig: it.summary, cat: categoryOf(p.name, this._data.ovr).id };
     if (this._toast) { this._toast = null; this._paintToast(false); } // a buborék ne takarja a szerkesztőt (visszatenni a Kosárból is lehet)
     this._renderList();
     const el = this._rowEl(uid);
@@ -763,22 +570,22 @@ export class HouseShoppingCard extends HouseCard {
     const pp = parseItem(e.name), name = capitalizeItem(pp.name);
     if (!itemKey(name)) { shake(this._rowEl(e.uid)?.querySelector(".en")); return; }
     const text = formatItem(name, pp.qty > 1 ? pp.qty : e.qty); // a névbe írt mennyiség („Kenyér 3x”, „3 kenyér”) is érvényes
-    if (e.cat !== categoryOf(name, this._ovr).id) this._setCat(name, e.cat); // a választott csoport eltér a mostanitól: megjegyzi
+    if (e.cat !== categoryOf(name, this._data.ovr).id) this._data.setCat(name, e.cat); // a választott csoport eltér a mostanitól: megjegyzi
     this._edit = null;
     this._renderList();
-    if (text !== e.orig) this._svc("update_item", { item: e.uid, rename: text }, () => { const el = this._rowEl(e.uid); if (el) shake(el); });
+    if (text !== e.orig) this._data.svc("update_item", { item: e.uid, rename: text }, () => { const el = this._rowEl(e.uid); if (el) shake(el); });
   }
 
   _delete(uid) {
-    const it = (this._items || []).find((x) => x.uid === uid);
+    const it = (this._data.items || []).find((x) => x.uid === uid);
     this._edit = null;
     if (!it) return this._renderList();
-    this._ov.set(uid, "gone");
+    this._data.ov.set(uid, "gone");
     const el = this._rowEl(uid);
     const fin = () => this._render();
     if (el) leave(el, fin); else fin();
     this._showToast("del", uid, it.summary);
-    this._svc("remove_item", { item: [uid] }, () => { this._ov.delete(uid); this._dropFromToast(uid); this._render(); });
+    this._data.svc("remove_item", { item: [uid] }, () => { this._data.ov.delete(uid); this._dropFromToast(uid); this._render(); });
   }
 
   // ---- visszavonás-buborék ----
@@ -814,14 +621,14 @@ export class HouseShoppingCard extends HouseCard {
     this._toast = null;
     this._paintToast(false);
     if (t.kind === "del") {
-      for (const x of t.list) this._svc("add_item", { item: x.summary });
+      for (const x of t.list) this._data.svc("add_item", { item: x.summary });
       return;
     }
     for (const { uid } of t.list) {
-      this._ov.set(uid, "open");
-      this._cartDel(uid);
-      const after = this._busy.get(uid) || Promise.resolve();
-      after.then(() => this._svc("update_item", { item: uid, status: "needs_action" }, () => { this._ov.delete(uid); this._render(); }));
+      this._data.ov.set(uid, "open");
+      this._data.cartDel(uid);
+      const after = this._data.busy.get(uid) || Promise.resolve();
+      after.then(() => this._data.svc("update_item", { item: uid, status: "needs_action" }, () => { this._data.ov.delete(uid); this._render(); }));
     }
     this._render();
   }

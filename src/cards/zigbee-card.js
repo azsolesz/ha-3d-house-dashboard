@@ -1,3 +1,5 @@
+import { zigbeeDevices } from "../common/domain/zigbee.js";
+import { E } from "../common/model/entities.js";
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml, agoText, minutesSince } from "../common/core/format.js";
 import { defineElement, moreInfo, callService } from "../common/ha-compat.js";
@@ -6,16 +8,17 @@ import { PANEL_CSS } from "../common/glass.js";
 import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 
 // =====================================================================================================================
-// house-zigbee-card – Zigbee hálózat az Eszközök oldalra: bridge állapota, eszközszám, offline eszközök, a leggyengébb jelű (LQI) és a
-// régóta nem jelentkező eszközök, párosítás gomb. Adat: a Zigbee2MQTT eszközei a HA eszköz-regiszteréből (a bridge „via” eszközei), azok
-// *_linkquality és *_last_seen szenzorai (recorder nélkül). Csak akkor rajzol újra, ha ezek közül valami változott. Beállítás: { type:
-// custom:house-zigbee-card, bridge?: binary_sensor.house_connectivity, permit_join?, version?, update?,
+// house-zigbee-card – Zigbee hálózat az Eszközök oldalra: bridge állapota, eszközszám, offline eszközök, a leggyengébb
+// jelű (LQI) és a régóta nem jelentkező eszközök, párosítás gomb. Adat: a Zigbee2MQTT eszközei a HA eszköz-regiszteréből (a bridge
+// „via” eszközei), azok *_linkquality és *_last_seen szenzorai (recorder nélkül). Csak akkor rajzol újra, ha ezek közül valami változott.
+// Beállítás: { type: custom:house-zigbee-card, bridge?: binary_sensor.zigbee_bridge, permit_join?, version?, update?,
 //   weak?: 5 (ennyi leggyengébb), lqi_warn?: 50, silent_h?: 25 (ennyi óra csend után „néma”) }
 // =====================================================================================================================
 export class HouseZigbeeCard extends HouseCard {
   setConfig(c) {
-    this._c = { bridge: "binary_sensor.house_connectivity", permit_join: "switch.house_switch_21",
-      version: "sensor.house_sensor_22", update: "update.house_update", weak: 5, lqi_warn: 50, silent_h: 25, ...c };
+    this._c = { bridge: E.zigbeeBridge, permit_join: "switch.house_switch_21",
+      version: "sensor.house_sensor_19", update: "update.house_update", weak: 5, lqi_warn: 50, silent_h: 25, ...c };
+    this.dataset.anchor = "zigbee"; // a Rendszer oldal áttekintő csempéje ide görget
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; }
@@ -52,13 +55,13 @@ export class HouseZigbeeCard extends HouseCard {
         --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .2s, border-color .2s;  margin-top: 10px; border: 0; background: var(--d-raised); font-size: 15px; }
       .pj:active { transform: scale(.98);  background: var(--d-pressed); }
       .pj.on ha-icon {  color: rgb(var(--d-accent)); }
-      @keyframes pjp { 0%, 100% { box-shadow: 0 0 0 0 rgba(230,194,122,.0); } 50% { box-shadow: 0 0 14px 0 rgba(230,194,122,.35); } }
       @media (prefers-reduced-motion: reduce) { }
       @media (max-width: 700px) { .st { grid-template-columns: repeat(2, 1fr); } .cols { grid-template-columns: 1fr; } }
       /* koppintás-hullám (közös bindTapFx) a párosítás gombján és a sorokon – a hullám rétegének pozicionált szülő kell */
       ${FX_CSS}
       .r, .pj { position: relative; }
-      /* kinézet: a négy szám és a két lista keret nélküli, halvány csempe; a címkék a halk szakaszcímek; a párosítás gombja emelt kapszula, aktívan arany kitöltés + belső gyűrű (a végtelen lüktetés helyett egyszeri felpattanás) */
+      /* ---- kinézet: a négy szám és a két lista keret nélküli, halvány csempe; a címkék a halk
+         szakaszcímek; a párosítás gombja emelt kapszula, aktívan arany kitöltés + belső gyűrű (a végtelen lüktetés helyett egyszeri felpattanás) ---- */
       ${PANEL_CSS}
       .st, .cols { gap: 10px; }
       .t, .l { border: 0; background: var(--d-surface); border-radius: var(--d-r-block); }
@@ -99,17 +102,7 @@ export class HouseZigbeeCard extends HouseCard {
   getCardSize() { return 6; }
 
   _index() {
-    const h = this._hass, ents = Object.values(h.entities || {}), bridgeDev = h.entities?.[this._c.bridge]?.device_id;
-    const byDev = {};
-    for (const e of ents) if (e.device_id) (byDev[e.device_id] ||= []).push(e.entity_id);
-    this._devs = Object.values(h.devices || {})
-      .filter((d) => d.id !== bridgeDev && (d.via_device_id === bridgeDev || (d.identifiers || []).some((i) => String(i[1]).startsWith("zigbee2mqtt_0x"))))
-      .map((d) => {
-        const es = byDev[d.id] || [];
-        // av: az elérhetőség jelzője – a Z2M elérhetőségnél az eszköz minden entitása egyszerre lesz unavailable, egy elég
-        const lqi = es.find((e) => e.endsWith("_linkquality"));
-        return { name: d.name_by_user || d.name || d.id, av: h.states[lqi] ? lqi : es.find((e) => h.states[e]), lqi, seen: es.find((e) => e.endsWith("_last_seen")) };
-      }).filter((d) => d.av);
+    this._devs = zigbeeDevices(this._hass, this._c.bridge);
     // újrarajzolás csak ezekre (a last_seen minden üzenetnél változik – a „néma” eszközökhöz elég a 10 perces frissítés)
     this._ids = this._devs.flatMap((d) => [d.av, d.lqi]).filter(Boolean);
   }
@@ -135,8 +128,8 @@ export class HouseZigbeeCard extends HouseCard {
     const att = [...offl.map((d) => `<div class="r two" data-e="${d.av}" data-mv><span>${escapeHtml(d.name)}</span><em class="bad">offline</em></div>`),
       ...silent.map((d) => `<div class="r two" data-e="${d.seen}" data-mv><span>${escapeHtml(d.name)}</span><em class="warn">${ago(d.t)}</em></div>`)].slice(0, c.weak).join("");
     const wasOn = this._pjOn; this._pjOn = pj;
-    // csak akkor íródik újra, ha a látható tartalom változott – a kulcsban minden eszköz LQI-je benne van (pár mp-enként változik), a teljes
-    // újraépítés elnyelhetné a koppintást is (a sor a lenyomás és a felengedés között kicserélődött)
+    // csak akkor íródik újra, ha a látható tartalom változott – a kulcsban minden eszköz LQI-je benne van (pár mp-enként változik),
+    // a teljes újraépítés elnyelhetné a koppintást is (a sor a lenyomás és a felengedés között kicserélődött)
     const html =
       `<div class="st">` +
       tile("", "Bridge", `<i class="${online ? "" : "off"}"></i>${online ? "Online" : "Offline"}`,

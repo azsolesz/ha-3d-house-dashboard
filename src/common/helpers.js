@@ -12,9 +12,9 @@ export const DOMAIN_ICON = {
   humidifier: "mdi:air-humidifier", camera: "mdi:cctv", lock: "mdi:lock", button: "mdi:gesture-tap-button",
 };
 
-// a központi agy (sensor.hvac_central) és a klímacsoportok igényei: Gree -> nappali + gyerekszoba, földszinti klíma -> hálószoba + nappali
-// (+ folyosó), emeleti klíma -> vendég 1/2 + dolgozó (+ folyosó) unit: a csoport beltéri egysége (ugyanaz, mint az AIRFLOW_UNITS climate-je)
-// – a roomHvac ezzel nézi, megy-e ténylegesen
+// a központi agy (sensor.hvac_central) és a klímacsoportok igényei:
+// Gree -> nappali + gyerekszoba, földszinti klíma -> hálószoba + nappali (+ folyosó), emeleti klíma -> vendég 1/2 + dolgozó (+ folyosó)
+// unit: a csoport beltéri egysége (ugyanaz, mint az AIRFLOW_UNITS climate-je) – a roomHvac ezzel nézi, megy-e ténylegesen
 export const HVAC_GRP = {
   unit_4: { heat: E.heatDemandGree, cool: E.coolDemandGree, unit: E.acGree },
   foldszint: { heat: E.heatDemandGround, cool: E.coolDemandGround, unit: E.acGround },
@@ -60,10 +60,10 @@ export const ringTicks = (a0, a1, on, col, mood = []) => {
 export function roomStatusRing(lOn, mood, dOn, clim, shut) {
   let svg = ringTicks(10, 80, lOn, "#f0c674", mood) + ringTicks(190, 260, dOn, "#a99bd6");
   if (clim) {
-    // a fűtés / hűtés módban álló, de épp nem működő szoba (heatidle / coolidle) szelete a többi kikapcsolt szelet szürke sávja – színes csak a ténylegesen
-    // fűtő / hűtő szoba
+    // a fűtés / hűtés módban álló szoba
+    // (heatidle / coolidle) szelete a többi kikapcsolt szelet szürke sávja – színes csak a ténylegesen fűtő / hűtő szoba. Eddig halvány narancs / kék volt
     const st = { heat: `${ringGlow("#f08a5d")} class="br"`, cool: `${ringGlow("#6fa8dc")} class="br"`,
-      // éjszakai mód: a szoba fűtés módban van, de a célját most az éjszakai határ fogja vissza: kékes szürke (a kikapcsolt szürkétől
+      // éjszakai mód – a szoba fűtés módban van, de a célját most az éjszakai határ fogja vissza: kékes szürke (a kikapcsolt szürkétől
       // megkülönböztethető, a hűtés kékjével nem keveredik: az éjszakai mód csak Fűtés üzemmódban él)
       nightidle: `stroke="${NIGHT_RING_COLOR}"` }[clim] || `stroke="${RING_TRACK_COLOR}"`;
     svg += `<path d="${ringArc(100, 170)}" ${st}/>`;
@@ -81,10 +81,10 @@ export function roomHvac(r, h, central) {
   const on = (e) => !!e && h.states[e]?.state === "on";
   // kazánház: a vegyes kazán ég (az Agy szerint), vagy a gázkazán relé ténylegesen be van kapcsolva
   if (r.grp === "kazan") return ["HEAT_WOOD", "SAFETY_DUMP"].includes(s) || on(E.gasBoiler) ? "heat" : null;
-  // a klíma csak akkor számít, ha a szobát kiszolgáló beltéri egység ténylegesen abban az üzemmódban megy (fűtés: heat, hűtés: cool / dry) –
-  // kézzel kikapcsolt klímánál az igény megmarad, de a szoba ne „fűtsön” (mint a légáram, render-state.js). A fűtéslogika nem változik, csak a
-  // megjelenítés. A szoba egységei: a saját csoportjáé, és amelyik csoport igénye (szobak) a szoba termosztátját is felsorolja (a nappalit 30
-  // perc igény után a földszinti klíma is fűti / hűti)
+  // a klíma csak akkor számít, ha a szobát kiszolgáló beltéri egység ténylegesen abban az üzemmódban megy (fűtés: heat,
+  // hűtés: cool / dry) – kézzel kikapcsolt klímánál az igény megmarad, de a szoba ne „fűtsön” (mint a légáram, render-state.js). A fűtéslogika
+  // nem változik, csak a megjelenítés. A szoba egységei: a saját csoportjáé, és amelyik csoport igénye (szobak) a szoba termosztátját is
+  // felsorolja (a nappalit 30 perc igény után a földszinti klíma is fűti / hűti)
   const acRuns = (k) => Object.entries(HVAC_GRP).some(([id, x]) => {
     if (id !== r.grp && !(r.climate && (h.states[x[k]]?.attributes?.szobak || []).includes(r.climate))) return false;
     const st = h.states[x.unit]?.state;
@@ -141,7 +141,7 @@ export function mergeRoom(r, o) {
       return (r.extras || []).find((d) => d.e === x) || { e: x, more: true };
     });
   }
-  // devices – a szoba eszközei a hozzájuk tartozó eszközkártyákkal:
+  // devices – a szoba eszközei a hozzájuk tartozó eszközkártyákkal (az egykori Eszközök oldal house-device-card beállításai):
   //   [{ entity?, name?, icon?, cards: [{ type: custom:house-device-card, kind, … }, …] }]
   // Mindegyik csempe lesz a szobaablak Eszközök szakaszában, a koppintása az eszközablakot nyitja (house-view/device-popup.js). A csempe entitása
   // az entity, ha nincs, az első kártya entity / tv / status mezője. Ha az alapbeállításban (data.js extras) már van ilyen entitású csempe, az
@@ -149,7 +149,7 @@ export function mergeRoom(r, o) {
   if (Array.isArray(o.devices)) {
     const ex = [...(m.extras || [])];
     for (const d of o.devices) {
-      const c0 = d?.cards?.[0] || {}, e = d?.entity || c0.entity || c0.status; // a tv kind (c0.tv) már nem létezik
+      const c0 = d?.cards?.[0] || {}, e = d?.entity || c0.entity || c0.status;
       if (!e) continue;
       const i = ex.findIndex((x) => x.e === e), old = i >= 0 ? ex[i] : {};
       ex[i >= 0 ? i : ex.length] = { ...old, e, name: d.name || old.name || c0.name || null, icon: d.icon || old.icon || c0.icon || null, dev: d };

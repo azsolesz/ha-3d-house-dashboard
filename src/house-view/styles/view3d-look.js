@@ -12,13 +12,20 @@ const BLINDS_HALF = (w) => `url("data:image/svg+xml,${encodeURIComponent(`<svg x
 const blindsHalfCss = (scope) => `${scope} ha-icon[icon="mdi:blinds-horizontal"]{--icon-primary-color:transparent;display:inline-flex;background-color:currentColor;` +
   `-webkit-mask:${BLINDS_HALF(1.5)} center/contain no-repeat;mask:${BLINDS_HALF(1.5)} center/contain no-repeat}`;
 export const VIEW3D_LOOK_CSS = `
-        /* kinézet */
+        /* ---- kinézet ---- */
         ${MARQUEE_CSS}
-        /* a közös mozgások rétegei (hullám, szikra, gyűrű) – a választók lencséjének szikráihoz (lens → sparks:.spk) kell; a régi kinézet szabályai erősebbek (.pop.rp-ico.burst), azokon nem változtat */
+        /* a közös mozgások rétegei (hullám, szikra, gyűrű) – a választók lencséjének szikráihoz (lens → sparks: .spk) kell; a régi
+           kinézet szabályai erősebbek (.pop .rp-ico .burst), azokon nem változtat */
         ${FX_CSS}
         /* ami megy / be van kapcsolva, annak az ikonja telt */
         ${iconOnCss(`.pop :is(.rp-tile.on .rp-ico, .rp-ico.cl.active, .rp-ico.vc.run, .ri.lit, .tvmz.on, .ccb.on, .vrooms button.on)`)}
         ${solidCss(".pop")}
+        ${iconOnCss(".mk.boiler", ["pine-tree-fire"])}
+        .mk.boiler { padding: 0; font: inherit; color: rgb(var(--d-heat)); }
+        .mk.boiler::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+        :host([mini]) .mk.boiler { display: none; }
+        ${iconOnCss(".mk.asleep", ["power-sleep"])}
+        .mk.asleep > ha-icon { color: rgb(150,170,240); }
         ${blindsHalfCss(":host")}
 
         /* ---- változók: a közös 2026-os értékek + a régi stíluslap változóinak új értéke (ahol ennyi elég, ott nincs külön szabály) ---- */

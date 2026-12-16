@@ -1,23 +1,17 @@
-// =====================================================================================================================
 // nu-anim.js – a Nappali dashboard közös animációi
-//
 // Egy helyen van minden újrahasználható mozgás: a kártyák innen hívják, nem írnak saját keyframe-eket.
-//
-// Szabályok:
+// Leírás és katalógus
+// Szabályok (teljesítménymérés szerint)
 //   - csak transform / opacity (WAAPI), egyszeri lefutás; nyugalomban semmi nem mozog
 //   - háttér, szín, árnyék nem animál (az üvegpanel elmosása miatt minden képkockán újrafestene); a „tint” csak beállít és visszavesz
 //   - prefers-reduced-motion vagy NU_ANIM.off alatt egyik függvény sem csinál semmit (a hívónak nem kell vizsgálnia)
-//
-// Közös kezelés: NU_ANIM.speed (1 = alap; 0.5 = kétszer gyorsabb, 2 = lassabb), NU_ANIM.off (minden animáció ki). Külön: NU_ANIM.level
-// – a főoldal szintválasztója és a szintek beúszása (a speed nem hat rá). A böngésző konzoljából is állítható: houseAnimation.speed =
-// 1.5 / houseAnimation.off = true (a próbákhoz).
-//
-// Etalon a főoldal: a közös mozgások üteme a keret és a szobaablak mozgásaié, azokon változtatni nem szabad. A keret (haz-nappali), a
-// 3D kártya (haz-render-card), a havi naptár és az előrejelzés minden WAAPI-hívása az animate()-en megy át.
-// =====================================================================================================================
+// Közös kezelés: NU_ANIM.speed (1 = alap; 0.5 = kétszer gyorsabb, 2 = lassabb), NU_ANIM.off (minden animáció ki).
+// Külön: NU_ANIM.level – a főoldal szintválasztója és a szintek beúszása (a speed nem hat rá).
+// A böngésző konzoljából is állítható: houseAnimation.speed = 1.5 / houseAnimation.off = true (a próbákhoz).
+// Etalon a főoldal: a közös mozgások üteme a keret és a szobaablak mozgásaié, azokon változtatni nem szabad.
+// A keret (haz-nappali), a 3D kártya (haz-render-card), a havi naptár és az előrejelzés minden WAAPI-hívása az animate()-en megy át.
 
-// speed: minden animáció közös sebessége; level: a főoldal szintválasztójáé és a szintek beúszásáé – ez KÜLÖN áll (a szintválasztó sebessége le
-// van választva a többitől): a speed nem hat rá, és ő sem a többire.
+// speed: minden animáció közös sebessége; level: a főoldal szintválasztójáé és a szintek beúszásáé – ez KÜLÖN áll: a speed nem hat rá, és ő sem a többire.
 export const ANIMATION_SETTINGS = (window.houseAnimation = window.houseAnimation || { speed: 1, level: 1, off: false });
 // a hívás sebesség-szorzója: opts.group === "level" → a szintválasztó saját sebessége, különben a közös
 const rate = (o) => { const g = o.group; delete o.group; return ANIMATION_SETTINGS.off ? 0 : (g === "level" ? ANIMATION_SETTINGS.level : ANIMATION_SETTINGS.speed) || 1; };
@@ -58,7 +52,7 @@ export const FX_CSS = `.rpl { position: absolute; inset: 0; border-radius: inher
   .spk { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; z-index: 2; pointer-events: none; background: var(--fx, #e6c27a); box-shadow: 0 0 6px var(--fx, #e6c27a); }
   .burst { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--fx, #e6c27a); pointer-events: none; }`;
 
-// ---- koppintás ----
+// ---- koppintás ---------------------------------------------------------------
 // az ikon mozdulata a neve szerint (az ikon neve a koppintás pillanatáé: pl. a hang gomb „volume-off” → bekapcsol)
 export const playIconFx = (ic, n) => {
   const k = /plus|arrow-up|chevron-up/.test(n) ? [{ transform: "translateY(5px) scale(.8)" }, { transform: "translateY(-4px) scale(1.15)" }, { transform: "none" }]
@@ -106,7 +100,7 @@ export const bindTapFx = (root, sel) => {
       const ic = b.querySelector("ha-icon");
       if (ic) playIconFx(ic, n);
       else play(b, [{ transform: "scale(.85)" }, { transform: "scale(1.1)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.6,.5,1)" }); // pl. HD / 4K
-      // play()-t használ (a közvetlen b.animate-re a közös sebesség / kikapcsoló nem hatna)
+      // play() (a közvetlen b.animate-re a közös sebesség / kikapcsoló nem hatna)
     });
   }, true);
 };
@@ -121,9 +115,9 @@ export const slideIn = (el, index = 0, base = 0) =>
 // sáv kinő 0-ról az értékéig (a sáv transform: scaleX(érték)-kel rajzolt)
 export const growBar = (el, value, delay = 0) =>
   play(el, [{ transform: "scaleX(0)" }, { transform: `scaleX(${value})` }], { duration: 900, delay, easing: EASE.out, fill: "backwards" });
-// egy másik elemből kinő / oda visszahúzódik (a Több panel mozgása, közös függvényként – pl. az időjárás-kártya riasztás-ablaka a sárga
-// háromszögből). A transform-origin a forrás (src) közepe az elem saját koordinátáiban; nyitáskor felpattan, záráskor visszahúzódik és a végén hívja
-// a done-t (csökkentett mozgásnál azonnal). Mozgó üvegnél a hívó tegye fel a .mv-t (elmosás nélkül) a mozgás idejére.
+// egy másik elemből kinő / oda visszahúzódik (a Több panel mozgása, közös függvényként – az időjárás-kártya riasztás-ablaka a sárga
+// háromszögből). A transform-origin a forrás (src) közepe az elem saját koordinátáiban; nyitáskor felpattan, záráskor
+// visszahúzódik és a végén hívja a done-t (csökkentett mozgásnál azonnal). Mozgó üvegnél a hívó tegye fel a .mv-t (elmosás nélkül) a mozgás idejére.
 export function growFrom(el, src, open = true, done) {
   if (!el) { done?.(); return null; }
   if (src) { const a = el.getBoundingClientRect(), b = src.getBoundingClientRect(); el.style.transformOrigin = `${Math.round(b.left + b.width / 2 - a.left)}px ${Math.round(b.top + b.height / 2 - a.top)}px`; }
@@ -151,10 +145,11 @@ export function countUp(el, from, to, fmt = (v) => String(Math.round(v)), ms = 7
   requestAnimationFrame(step);
 }
 
-// ---- állapotváltás ----
-// felpattan (újonnan aktív gomb, chip) replayCss: egy elem saját CSS-belépőjének (animation-name) újrajátszása – a rejtve megtartott szobaablak
-// újranyitásakor ugyanaz a kinövés, mint az első nyitáskor, az elem újraépítése nélkül. Csökkentett mozgásnál semmi (ott a CSS-belépő sincs). A
-// cancel() kell: a lefutott animáció currentTime = 0 + play() után a régi kezdőidőből számolna tovább, és azonnal „lefutott” lenne
+// ---- állapotváltás ----------------------------------------------------------------------------------------------------
+// felpattan (újonnan aktív gomb, chip)
+// egy elem saját CSS-belépőjének (animation-name) újrajátszása – a rejtve megtartott szobaablak újranyitásakor ugyanaz a kinövés, mint
+// az első nyitáskor, az elem újraépítése nélkül. Csökkentett mozgásnál semmi (ott a CSS-belépő sincs). A cancel() kell: a lefutott animáció
+// currentTime = 0 + play() után a régi kezdőidőből számolna tovább, és azonnal „lefutott” lenne
 export function replayCss(el, name) {
   if (calm()) return;
   for (const a of el.getAnimations?.() || []) if (/** @type {any} */ (a).animationName === name) { a.cancel(); a.play(); }
@@ -223,7 +218,7 @@ export function lens(seg, from, to, gap = 4) {
   sparks(seg, btn.offsetLeft + btn.offsetWidth / 2, btn.offsetTop + btn.offsetHeight / 2);
 }
 
-// ---- általánosan használható mozgások ----
+// ---- új, később is használható mozgások ------------------------------------------------------------------
 // megrázkódik: elutasított művelet, hiba (pl. a szolgáltatáshívás nem sikerült)
 export const shake = (el) => play(el, [{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-4px)" },
   { transform: "translateX(3px)" }, { transform: "none" }], { duration: 380, easing: "ease-out" });

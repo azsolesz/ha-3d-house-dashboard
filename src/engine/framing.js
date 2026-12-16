@@ -4,12 +4,12 @@ import { baseCamera, rigCamera, TMP_CAMERA } from "./camera.js";
 import { CUT_HEIGHT, ROOF_CUT_PLANES, DEG_TO_RAD, orbitGroup } from "./constants.js";
 
 export class FramingMixin {
-  // ---- a forgatható nézetek a tableten a lehető legnagyobbak, de semmi nem lóg ki ----
-  // A ház „burka”: a nézetben látszó geometria szélső pontjai 96 irányban (a vágások szerint: szint teteje, talaj alatti rész, a tető kivágása); a
-  // cél-doboz (T, 1920 × 1200-as képpont) = a burok befoglalója alapnézetben, a kép széléig kinagyítva – ezt adja a kártya _orbBox()-a a keretnek, amely a
-  // szabad helyre (az időjárás-oszlop és a dokk közé) a lehető legnagyobbra méretezi. Forgatáskor minden szögnél újra illeszt (nagyítás + középre tolás),
-  // így a ház a cél-dobozban marad; képernyővédő-forgásnál állandó a méret. early – a betöltés alatt is (a geometria kész, a fénytérképek még jönnek:
-  // _hullsEarly); máskor csak a betöltött motoron
+  // ---- a forgatható nézetek a tableten a lehető legnagyobbak, de semmi ne lógjon ki ----
+  // A ház „burka”: a nézetben látszó geometria szélső pontjai 96 irányban (a vágások szerint: szint teteje, talaj alatti rész, a tető
+  // kivágása); a cél-doboz (T, 1920 × 1200-as képpont) = a burok befoglalója alapnézetben, a kép széléig kinagyítva – ezt adja a kártya
+  // _orbBox()-a a keretnek, amely a szabad helyre (az időjárás-oszlop és a dokk közé) a lehető legnagyobbra méretezi. Forgatáskor minden
+  // szögnél újra illeszt (nagyítás + középre tolás), így a ház a cél-dobozban marad; képernyővédő-forgásnál állandó a méret.
+  // early – a betöltés alatt is (a geometria kész, a fénytérképek még jönnek: _hullsEarly); máskor csak a betöltött motoron
   _hull(floor, early = false) {
     if (!this.loaded && !early) return null;
     this._hulls ||= {};
@@ -60,11 +60,12 @@ export class FramingMixin {
     for (const b of best) if (b.p && !pts.some((p) => p.distanceToSquared(b.p) < 1e-4)) pts.push(b.p);
     return (this._hulls[floor] = pts.length ? pts : null);
   }
-  // A három nézet (Földszint, Emelet, Kívül) burka a betöltés közben készül el, amíg a fénytérképek töltődnek – a loader.js hívja a letöltések
-  // elindítása után (a hálózat közben dolgozik). Így nem a betöltés végén, az első elrendezésben (layout.js _tallestHouseBox) számolódik szinkron
-  // módon, amikor a ház már látszik: az ~0,65 s (a Kívül nézettel ~0,3 s), a falitableten becslés szerint 1–2 s-os akadás lenne. A burok a modell
-  // geometriájából készül, a szint vágása szerint (a redőnyök, az üvegek és a jelzők nélkül); a cél-doboz továbbra is csak a betöltés után adódik
-  // (targetBox), és ami itt nem készült el, az az első használatkor számolódik
+  // a három nézet (Földszint, Emelet, Kívül) burka a betöltés közben, amíg a fénytérképek töltődnek – loader.js hívja a
+  // letöltések elindítása után (a hálózat közben dolgozik). A betöltés végén, az első elrendezésben (layout.js _tallestHouseBox) számolva
+  // szinkron, amikor a ház már látszott, akadna: a próbagépen ~0,65 s (a Kívül nézeté is, ~0,3 s), a falitableten becslés szerint 1–2 s.
+  // (Időzítővel és requestIdleCallback-kel a próbán a betöltés alatt nem futott le mindhárom: a böngésző a betöltés feladatait veszi előre.) A burok
+  // ugyanúgy készül (a modell geometriájából, a szint vágása szerint; a redőnyök, az üvegek és a jelzők nélkül); a cél-doboz csak a betöltés
+  // után adódik (targetBox), és ami itt nem készült el, az az első használatkor számolódik
   _hullsEarly() {
     const was = this._appliedFloor;
     for (const f of ["foldszint", "emelet", "kulso"]) this._hull(f, true);

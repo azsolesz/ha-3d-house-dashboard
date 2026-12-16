@@ -1,5 +1,5 @@
-// Szobapanel – szolgáltatáshívás, azonnali (optimista) visszajelzés és az elemek eseménykötése (_bind). A HouseRoomPanelView metódusai szó
-// szerint ide kerültek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
+// Szobapanel – szolgáltatáshívás, azonnali (optimista) visszajelzés és az elemek eseménykötése (_bind).
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import * as fx from "../../common/animations.js";
 import { coverMotion, coverModuleForGlass } from "../../common/cover-motion.js";
 import { trace } from "../trace.js";
@@ -11,8 +11,8 @@ import { moodHasEffects, moodMenu, moodCall, MOOD_OFF } from "../../common/domai
 
 export class RoomPanelControlsMixin {
   _call(domain, service, data, el, optKey) {
-    // Ha a websocket nem él (ébredés után még kapcsolódik, vagy a válasza még nem igazolta), a parancs REST-en megy – a panel felébresztése
-    // utáni első koppintás is azonnal hat; utána a friss állapotot is REST-en kérjük le.
+    // ha a websocket nem él (ébredés után még kapcsolódik, vagy a válasza még nem igazolta), a parancs REST-en megy – a panel
+    // felébresztése utáni első koppintás is azonnal hat; utána a friss állapotot is REST-en kérjük le
     const h = this._raw || this._hass, rest = hasRestApi(h) && (wsDown(h) || this._wsOk === false);
     const p = rest ? callApi(h, "POST", `services/${domain}/${service}`, data).then(() => true, () => false) : callService(h, domain, service, data);
     if (rest) { trace("parancs REST-en", `${domain}.${service}`); setTimeout(() => this._refresh("parancs"), 1200); }
@@ -63,7 +63,7 @@ export class RoomPanelControlsMixin {
     root.addEventListener("click", (e) => { if (Date.now() - swiped < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 
     sr.querySelector(".dock")?.addEventListener("click", (e) => { const b = e.target.closest("button[data-pg]"); if (b) this._show(b.dataset.pg); });
-    sr.querySelector(".wx")?.addEventListener("click", () => this._show("idojaras"));
+    sr.querySelector(".wx")?.addEventListener("click", () => this._show("weather"));
 
     pages.addEventListener("click", (e) => {
       const ms = e.target.closest("[data-mdsel]"); // az esti fény módgombja a lámpasoron belül: a lista nyílik, a lámpa nem kapcsol
@@ -112,7 +112,7 @@ export class RoomPanelControlsMixin {
     const win = sr.querySelector(".win");
     if (win) {
       let drag = false, val = 0;
-      // Az ujj helye az üveg-rajzon (5 %-os lépés) → a modul %-a a mért görbe szerint; húzás közben a célvonal megy, a rajz nem.
+      // az ujj helye az üveg-rajzon (5 %-os lépés) → a modul %-a a mért görbe szerint; húzás közben a célvonal megy, a rajz nem
       const at = (e) => { const r = win.getBoundingClientRect(), g = 100 - Math.round(Math.max(0, Math.min(1, (e.clientY - r.top - r.height * .05) / (r.height * .9))) * 20) * 5;
         val = coverModuleForGlass(g); this._showCoverGoal(val); sr.querySelector(".cv2 .ln span").textContent = val === 0 ? "Lent" : val === 100 ? "Fent" : `${val} %`; };
       win.addEventListener("pointerdown", (e) => { if (UN(st(c.cover))) return; drag = true; win.classList.add("drag"); try { win.setPointerCapture(e.pointerId); } catch (err) { /* nem baj: a húzás az ablakon belül így is követhető */ } at(e); });

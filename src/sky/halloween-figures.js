@@ -1,5 +1,5 @@
-// house-sky – a Halloween-téma figurái (rajzok és mozgások). Külön fájl: az égbolt csak Halloween témánál, az első figura előtt tölti be
-// (sky.js _fxPlay – import()), az őszi és a téli témában le sem töltődik. A kód jövő októberre megmarad.
+// house-sky – a Halloween-téma figurái (rajzok és mozgások). Külön fájl: az égbolt csak Halloween témánál, az első figura előtt
+// tölti be (sky.js _fxPlay – import()), az őszi és a téli témában le sem töltődik. A kód jövő októberre megmarad.
 // ---- figurák ----
 export const FIGURE_SVGS = {
   ghost: `<svg viewBox="0 0 120 140" width="120" height="140"><path d="M60 8C28 8 12 34 12 66v62l14-12 14 14 14-14 14 14 14-14 14 14 12-12V66C108 34 92 8 60 8Z" fill="#f4f0ff" fill-opacity=".93"/>
@@ -29,14 +29,15 @@ export const FIGURE_SVGS = {
     <g stroke="#e8dff0" stroke-width=".8" opacity=".35"><path d="M36 50 16 47M36 53 17 56M54 50l20-3M54 53l19 3"/></g>
     <g fill="#1f1228"><ellipse cx="24" cy="64" rx="10" ry="6"/><ellipse cx="66" cy="64" rx="10" ry="6"/></g>
     <path d="M20 61v4M24 60v5M28 61v4M62 61v4M66 60v5M70 61v4" stroke="#3a2748" stroke-width="1.3" stroke-linecap="round"/></svg>`,
-  // új figurák: denevér (rajban), holló, csontváz, bagoly, zombikéz, koponya – mind sötét sziluett / holdfény-szegély, csak transform / opacity animálódik
+  // denevér (rajban), holló, csontváz, bagoly, zombikéz, koponya – mind sötét sziluett / holdfény-szegély, csak transform / opacity animálódik
   bat: `<svg viewBox="0 0 64 32" width="100" height="50"><g fill="#120818">
     <g class="wl" style="transform-origin:27px 15px"><path d="M27 15C22 6 14 2 2 4c3 4 4 7 3 11 4-1 7 0 9 3 3-2 6-2 9 0Z"/></g>
     <g class="wr" style="transform-origin:37px 15px"><path d="M37 15c5-9 13-13 25-11-3 4-4 7-3 11-4-1-7 0-9 3-3-2-6-2-9 0Z"/></g>
     <ellipse cx="32" cy="16" rx="6" ry="8"/><path d="M27 9l1-6 4 4h0l4-4 1 6Z"/></g>
     <circle cx="30" cy="13" r="1.1" fill="#ff6a4a"/><circle cx="34" cy="13" r="1.1" fill="#ff6a4a"/></svg>`,
-  // holló: repülő póz (.rf: áramvonalas test, vastag csőr, ék alakú farok, ujjas szárnyvég – a szárny a vállból csap, scaleY-nal fordul át a
-  // test alá) és ülő póz (.rs: felegyenesedett, behúzott szárny, láb) – a run() vált köztük leszálláskor / felszálláskor
+  // holló:
+  // repülő (.rf: áramvonalas test, vastag csőr, ék alakú farok, ujjas szárnyvég – a szárny a vállból csap, scaleY-nal fordul át a test alá)
+  // és ülő póz (.rs: felegyenesedett, behúzott szárny, láb) – a run() vált köztük leszálláskor / felszálláskor
   raven: `<svg viewBox="0 0 130 80" width="110" height="68" overflow="visible">
     <g class="rf"><g class="wg2" style="transform-origin:60px 37px"><path fill="#2a1a33" d="M53 37C56 28 62 19 71 12c4-3 8-5 12-6l-1 5 6-3-2 5 6-2-3 5 6-1-5 5c-7 7-14 13-20 19Z"/></g>
     <g fill="#0e0712"><path d="M26 33c8-3 20-2 32 0 14 2 27 3 39 5v7c-12 2-25 3-39 3-12 0-24-2-31-4Z"/><ellipse cx="27" cy="38" rx="9" ry="7"/>
@@ -90,8 +91,8 @@ export const FIGURE_SVGS = {
     <g fill="#2a1838"><ellipse cx="24" cy="34" rx="8" ry="9"/><ellipse cx="46" cy="34" rx="8" ry="9"/><path d="M32 43l3 9 3-9Z"/></g>
     <g class="ey"><circle cx="24" cy="35" r="3" fill="#b89cff"/><circle cx="46" cy="35" r="3" fill="#b89cff"/></g></svg>`,
 };
-// pálya: a figura helye (a kép %-ában) és animációja; dark: true → csak alkonyattól hajnalig (jelenleg egyiknél sincs, mind mindig jöhet) Zónák (falitablet, 1024 × 1638): bal sáv
-// (x < 14 %, a fák előtt) – szellem, denevérraj, csontváz, bagoly, koponya; az óra mellett és alatt – boszorkány, holló;
+// pálya: a figura helye (a kép %-ában) és animációja; dark: true → csak alkonyattól hajnalig (egyiknél sincs: mind mindig jöhet)
+// Zónák (falitablet, 1024 × 1638): bal sáv (x < 14 %, a fák előtt) – szellem, denevérraj, csontváz, bagoly, koponya; az óra mellett és alatt – boszorkány, holló;
 //   jobb szélső kis tök (x ≈ 92 %, teteje ≈ 89 %) – macska, zombikéz; bal szélső kis tök (x ≈ 6 %, teteje ≈ 87 %) – koponya. Az infóoszlop (jobb felső negyed) mögé egyik sem megy.
 export const FIGURES = {
   ghost: { run(fx, W, H) {
@@ -100,7 +101,7 @@ export const FIGURES = {
     el.style.filter = "drop-shadow(0 0 14px rgba(220,210,255,.55))";
     // azonos szerkezetű transzformációk (translateX rotate translateY), hogy elemenként interpolálódjanak
     const s = right ? 1 : -1, k = (x, r, y) => ({ transform: `translateX(${s * x}%) rotate(${-s * r}deg) translateY(${y}px)` });
-    // 15 mp alatt halad át, majd 18 mp-ig tovább lebeg kint (két hullámzás)
+    // 18 mp: hosszan lebeg kint (két hullámzás)
     return el.animate([k(100, 0, 0), { ...k(34, 12, 0), offset: .1 }, { ...k(34, 9, -8), offset: .3 }, { ...k(34, 13, 6), offset: .5 }, { ...k(34, 9, -6), offset: .7 },
       { ...k(34, 10, 0), offset: .9 }, k(100, 0, 0)], { duration: 18000, easing: "ease-in-out" });
   } },
@@ -110,14 +111,14 @@ export const FIGURES = {
     el.style.filter = "drop-shadow(0 0 2px rgba(235,228,255,.95)) drop-shadow(0 0 16px rgba(195,175,255,.55))"; // holdfény-szegély (sötét égen is jól látszik)
     const pt = (x, y, r) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg)` });
     return el.animate([pt(-200, y0, 4), pt(W * .2, y0 - H * .04, -2), pt(W * .4, y0 - H * .08, -8), pt(W * .55, y0 - H * .15, -16), pt(W * .62, -160, -24)],
-      { duration: 24000, easing: "linear" }); // 24 mp alatt, lassan repül át
+      { duration: 24000, easing: "linear" }); // 24 mp: lassan repül át
   } },
   spider: { run(fx, W, H) {
-    const x = W * (.5 + Math.random() * .1) - 24 /* kétszeres méret (88 × 76), nagyobb*/, d = H * (.1 + Math.random() * .05);
+    const x = W * (.5 + Math.random() * .1) - 24 /* kétszeres méret (88 × 76) */, d = H * (.1 + Math.random() * .05);
     const el = fx.add("spider", `left:${x}px;top:0;width:88px;height:${d + 76}px;transform-origin:44px 0`);
     el.innerHTML = `<i style="position:absolute;left:43.5px;top:0;width:1px;height:${d + 16}px;background:rgba(235,230,245,.55);transform-origin:top;transform:scaleY(0)"></i>` +
       `<b style="position:absolute;left:0;top:0;display:block;transform:translateY(-76px)">${FIGURE_SVGS.spider}</b>`;
-    const th = el.firstChild, sp = el.lastChild, T = 18000; // 16 mp alatt jön elő, 18 mp-ig tovább lóg lent
+    const th = el.firstChild, sp = el.lastChild, T = 18000; // 18 mp: hosszan lóg lent
     sp.style.filter = "drop-shadow(0 0 2px rgba(225,215,255,.8))";
     th.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)", offset: .15 }, { transform: "scaleY(1)", offset: .82 }, { transform: "scaleY(0)" }], { duration: T, easing: "ease-in-out" });
     sp.animate([{ transform: "translateY(-76px)" }, { transform: `translateY(${d}px)`, offset: .15 }, { transform: `translateY(${d}px)`, offset: .82 }, { transform: "translateY(-76px)" }], { duration: T, easing: "ease-in-out" });
@@ -134,14 +135,14 @@ export const FIGURES = {
     const c = box.firstChild, eyes = c.querySelector(".eye");
     c.style.filter = "drop-shadow(0 0 2px rgba(235,228,255,.9)) drop-shadow(0 0 12px rgba(195,175,255,.5))"; // holdfény-szegély
     eyes.style.transformOrigin = "45px 38px"; // a viewBox koordinátáiban (a méretezéstől független)
-    // 15 mp alatt jön elő, 18 mp-ig tovább kukucskál (háromszor pislog)
+    // 18 mp: hosszan kukucskál (háromszor pislog)
     const T = 18000, blink = (o) => [{ transform: "scaleY(1)", offset: o }, { transform: "scaleY(.1)", offset: o + .015 }, { transform: "scaleY(1)", offset: o + .03 }];
     eyes.animate([{ transform: "scaleY(1)" }, ...blink(.25), ...blink(.5), ...blink(.72), { transform: "scaleY(1)" }], { duration: T });
     c.animate([{ transform: "translateY(100%)" }, { transform: "translateY(8%)", offset: .1 }, { transform: "translateY(3%)", offset: .3 }, { transform: "translateY(8%)", offset: .5 },
       { transform: "translateY(3%)", offset: .7 }, { transform: "translateY(8%)", offset: .9 }, { transform: "translateY(100%)" }], { duration: T, easing: "ease-in-out" });
     return box.animate([{ opacity: 1 }, { opacity: 1 }], { duration: T });
   } },
-  // ---- új figurák ----
+  // ---- további figurák ----
   bats: { run(fx, W, H) {
     // denevérraj (4 db): a bal sáv aljáról csapkodva fel, az óra alatt balra ki (a ház fölé, az infóoszlop felé nem megy)
     const box = fx.add("", `left:0;top:0;width:${W * .2}px;height:180px`), T = 18000;
@@ -174,7 +175,9 @@ export const FIGURES = {
     const swap = (a, b, d) => { a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: d, fill: "forwards" }); b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: d, fill: "forwards" }); };
     swap(rf, rs, 4960); swap(rs, rf, T * .62);
     flap(T * .62, Infinity); // felszállás
-    const rx = W * .427 - 52 + (Math.random() - .5) * 16, ry = H * .1715 - 48, /* a gerinc a mostani elrendezésben 17,15 %-on; az ülő póz talpa a doboz 48. képpontján*/ x0 = W * (.58 + Math.random() * .06);
+    const rx = W * .427 - 52 + (Math.random() - .5) * 16, ry = H * .1715 - 48,
+      /* a gerinc a mostani elrendezésben 17,15 %-on; az ülő póz talpa a doboz 48. képpontján */
+      x0 = W * (.58 + Math.random() * .06);
     const pt = (x, y, r) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg)` });
     return el.animate([pt(x0, -90, 14), { ...pt(x0 - W * .07, H * .05, 8), offset: .14 }, { ...pt(rx, ry, 0), offset: .28 }, { ...pt(rx, ry + 4, 0), offset: .31 },
       { ...pt(rx, ry, 0), offset: .4 }, { ...pt(rx, ry - 3, 0), offset: .44 }, { ...pt(rx, ry, 0), offset: .48 }, { ...pt(rx, ry, 0), offset: .62 }, { ...pt(rx - 10, ry - 16, -4), offset: .66 },

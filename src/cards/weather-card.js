@@ -1,12 +1,13 @@
 // =====================================================================================================================
-// house-weather-card – időjárás az infó-oszlopba: fent ikon + nagy hőfok + ma ↑ / ↓, a jobb felső sarokban riasztás (a háromszögből nyíló lebegő
-// ablakkal) vagy a következő csapadék; alatta folyamatosan futó adatszalag, az órák helyén hőmérséklet-görbe, alul legfeljebb 4 nap egész sorokban.
-// Telefonon (strip attribútum) egy tömör sor. Adat: weather/subscribe_forecast. Beállítás: { type: custom:house-weather-card, entity, days?: 7,
-// max_days?: 5 (legfeljebb 4 sor látszik), hours?: 24 (ennyi órát mutat előre a „Most”
+// house-weather-card – időjárás az infó-oszlopba: fent ikon + nagy hőfok + ma ↑ / ↓, a jobb felső
+// sarokban riasztás (a háromszögből nyíló lebegő ablakkal) vagy a következő csapadék; alatta folyamatosan futó adatszalag, az órák helyén
+// hőmérséklet-görbe, alul legfeljebb 4 nap egész sorokban. Telefonon (strip attribútum) egy tömör sor. Adat: weather/subscribe_forecast.
+// Beállítás: { type: custom:house-weather-card, entity, days?: 7, max_days?: 5 (legfeljebb 4 sor látszik), hours?: 24 (ennyi órát mutat előre a „Most”
 //   után), step?: 1, curve_hours?: 7 (ennyi oszlop látszik egyszerre; a többi húzással), hourly_reset?: 60 (mp érintés nélkül, utána a görbe visszaúszik
 //   a „Most”-hoz; 0 = soha), alerts?: true, outdoor_temp?, outdoor_hum?, alert_level_entity?, warning_entity?, storm_entity?, wind_dir_entity?,
 //   rain_prob_entity?, hourly_action? (a görbe), daily_action? (a napok), tap_action? (a kártya többi része) }
-// A görbe vízszintesen lapozható sáv (_render: órák; _hsBind) – nyugalomban 7 oszlop, húzással / görgővel a „Most” után 24 óra (a holnapi azonos óráig).
+// A görbe vízszintesen lapozható sáv (_render: órák; _hsBind) – nyugalomban 7 oszlop, húzással / görgővel a „Most” után 24 óra
+//   (a holnapi azonos óráig)
 // =====================================================================================================================
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml } from "../common/data.js";
@@ -14,13 +15,14 @@ import { CONDITION_LABELS, weatherIconSvg, tempColor, WET_CONDITIONS, isWetHour,
 import { GLASS_CARD_CSS, bindTap, bindScrollFade, tappedClass, runTapAction, HOST_TOKENS_CSS } from "../common/glass.js";
 import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 import { closeButtonCss } from "../common/popup-chrome.js";
-import { defineElement, sunInfo, subscribeMessage } from "../common/ha-compat.js";
+import { defineElement, sunInfo, subscribeMessage, popupContent, withPopupContent } from "../common/ha-compat.js";
 import { bindTapFx, FX_CSS, attention, growFrom, calm, play } from "../common/animations.js";
+import { offlineNote } from "../common/domain/internet.js";
 
 export const WEEKDAY_ABBR = ["V", "H", "K", "Sze", "Cs", "P", "Szo"];
 // az adatszalag futásának sebessége (px/mp) és egy kör legrövidebb ideje (mp) – lásd _tick
 const TICK_PX_S = 38, TICK_MIN_S = 12;
-// a napok listája: egy sor magassága és a látható sorok felső határa (legfeljebb 4 nap fér el)
+// a napok listája: egy sor magassága és a látható sorok felső határa
 const DAY_ROW_PX = 34, DAY_ROWS_MAX = 4;
 // tizedesvessző (hu-HU), mint a kártyák többi számánál („0,4 mm”, nem a nyers „0.4”)
 export const huNum = (v, d = 1) => Number(v).toLocaleString("hu-HU", { maximumFractionDigits: d });
@@ -104,8 +106,12 @@ export class HouseWeatherCard extends HouseCard {
       .wi svg { display: block; width: 100%; height: 100%; overflow: visible; }
       .wi.lg { width: 58px; height: 58px; margin: -4px 0 -4px -4px; }
       .t { font-weight: 300; line-height: 1;  font-size: 44px; letter-spacing: -.02em; }
-      /* a ma ↑ / ↓ egymás alatt (keskenyebb, így a hőfok melletti blokk elfér); a hőérzet / szél / csapadék a hőfok mellett, legfeljebb három kis sorban – nem külön sorban a fejléc alatt, mert az lejjebb tolná az előrejelzést */
-      /* a blokk a Radar gomb alatt kezdődik (margin-top: a gomb alja a sor tetejétől), legfeljebb 3 adattal (_render); ami nem fér el ellipszissel rövidül. (A sor aljához igazítva 3 sornál a teteje a gomb alá futna, a 4. adat eltűnne, a hosszú szélsor ellipszis nélkül vágódna.) Három sornál a fejléc 16 px-szel magasabb, a napok listája ennyivel rövidebb (_fitAlerts), a kártya nem nő. */
+      /* a ma ↑ / ↓ egymás alatt (keskenyebb, így a hőfok melletti blokk elfér); a hőérzet / szél / csapadék a hőfok mellett, legfeljebb három kis
+         sorban – nem külön sorban a fejléc alatt, mert az lejjebb tolná az előrejelzést */
+      /* a blokk a Radar gomb alatt kezdődik (margin-top: a gomb alja a sor tetejétől), legfeljebb 3 adattal (_render); ami nem fér el,
+         ellipszissel rövidül. (A sor aljához igazítva 3 sornál a teteje a gomb alá futna, a 4. adat eltűnne, a hosszú szélsor
+         ellipszis nélkül vágódna.) Három sornál a fejléc 16 px-szel magasabb, a napok listája
+         ennyivel rövidebb (_fitAlerts), a kártya nem nő. */
       /* szűk helyen csak a szó (.v: „Hőérzet”, a szélirány) rövidül; az érték (.k) nem (a kis zsugorodási arány is levágná az utolsó betűt),
          csak ha egymagában sem fér el az ikon mellett (14 + 3 px) */
       .sum { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; --mdc-icon-size: 16px;  font-size: 13px; }
@@ -117,10 +123,12 @@ export class HouseWeatherCard extends HouseCard {
       .al .ag { margin-right: 8px; } .al .ag:last-child { margin-right: 0; }
       .al .bd { display: inline-flex; vertical-align: top; align-items: center; gap: 5px; height: 22px; margin: 1px 5px 1px 0; padding: 0 9px 0 7px; border-radius: 999px;
         font-size: var(--fs-xs, 12px); font-weight: 600; line-height: 1; color: #14181f; --mdc-icon-size: 15px;  box-shadow: none; }
-      .al .bd.o { background: #f0a35d; } .al .bd.r { background: #e05a4f; color: #fff; animation: alertPulse 1.6s ease-in-out infinite; }
+      .al .bd.o { background: #f0a35d; } .al .bd.r { background: #e05a4f; color: #fff; position: relative; }
       .al .bd.s { background: #8fb3e0; }
-      @keyframes alertPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,90,79,.55); } 50% { box-shadow: 0 0 0 6px rgba(224,90,79,0); } }
-      @media (prefers-reduced-motion: reduce) { .al .bd.r { animation: none; } }
+      .al .bd.r::after { content: ""; position: absolute; inset: -5px; border-radius: inherit; pointer-events: none;
+        box-shadow: inset 0 0 0 5px #e05a4f; animation: alertPulse 1.6s ease-in-out infinite; }
+      @keyframes alertPulse { 0%, 100% { opacity: .55; transform: scale(.9,.7); } 50% { opacity: 0; transform: scale(1.02,1); } }
+      @media (prefers-reduced-motion: reduce) { .al .bd.r::after { display: none; } }
       .hr { display: flex; overflow-x: auto; --fd: 90deg;
          border: 0; margin: 12px 0 0; padding: 10px 2px 8px; border-radius: var(--d-r-block); background: var(--d-surface); }
       .hr > div { flex: 0 0 52px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--fs-xs, 12px); --mdc-icon-size: 22px;  color: var(--d-t2); }
@@ -130,7 +138,8 @@ export class HouseWeatherCard extends HouseCard {
       .dl { display: flex; flex-direction: column; overflow-y: auto; }
       .d { flex: none; }
       .d { display: grid; grid-template-columns: 40px 28px 34px 30px 1fr 30px; align-items: center; gap: 6px; height: ${DAY_ROW_PX}px; font-size: var(--fs-s, 14px); --mdc-icon-size: 22px; }
-      /* a min. / max. oszlop 36 px („−21°” 33,6 px), a csapadéké 40 px („13 mm” 39,8 px), a napnévé 34 px („Szo” 25 px) – szűkebben kétjegyű mínusznál a fokjel levágódna („-10'”), a csapadék és a minimum összeérne („13 mm-18°”). A sorok külön rácsok, ezért nem „auto” (elcsúsznának). */
+      /* a min. / max. oszlop 36 px („−21°” 33,6 px), a csapadéké 40 px („13 mm” 39,8 px), a napnévé 34 px („Szo” 25 px) – szűkebben
+         kétjegyű mínusznál a fokjel levágódna („-10'”), a csapadék és a minimum összeérne („13 mm-18°”). A sorok külön rácsok, ezért nem „auto” (elcsúsznának). */
       .d { grid-template-columns: 34px 28px 40px 36px 1fr 36px; }
       .d .n {  font-weight: 600; }
       .d .p { font-size: var(--fs-xs, 12px); color: var(--c-hum, #7ec4e6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -165,11 +174,15 @@ export class HouseWeatherCard extends HouseCard {
       .st.col .d { grid-template-columns: 24px 20px 28px minmax(0, 1fr) 28px; gap: 5px; height: 26px; font-size: 13px; }
       .st.col .d .p { display: none; }
       .st.col .d .wi { width: 20px; height: 20px; }
-      /* kinézet: vonalak helyett halvány mezők, a betűméretek a közös skálán. A sormagasságok (a napok 34 px-e, a fejléc kis sorai) NEM változnak: a _fitAlerts ezekkel számol. A színes időjárás-ikonok a régiek. */
+      /* ---- kinézet: vonalak helyett halvány mezők, a betűméretek a közös skálán.
+         A sormagasságok (a napok 34 px-e, a fejléc kis sorai) NEM változnak: a _fitAlerts ezekkel számol. A színes időjárás-ikonok a régiek. ---- */
       ${HOST_TOKENS_CSS}
       .sum { color: var(--d-t2); }
-      /* a 2026-os fejléc: fent az ikon, a hőfok és mellette a ma ↑ / ↓ egymás alatt (állapotszöveg nélkül) a sarokgomb magasságában; alatta egyforma adatcsempék (ikon, érték, halvány címke). A pára bekerülésekor a hőfok melletti kis sor zsúfolt lett. */
-      /* fent ikon + nagy hőfok + ma ↑ / ↓, a jobb felső sarokban riasztásnál nagy jelzés (szövege buborékban, amíg X-szel be nem zárják), különben az állapot szava; alatta folyamatosan futó adatszalag; az órák helyén hőmérséklet-görbe alul a napok (csak egész sorok). Nincs „Előrejelzés” gomb – a kártyára koppintva nyílik. */
+      /* a 2026-os fejléc: fent az ikon, a hőfok és mellette a ma ↑ / ↓ egymás alatt (állapotszöveg nélkül),
+         a sarokgomb magasságában; alatta egyforma adatcsempék (ikon, érték, halvány címke). A pára bekerülésekor a hőfok melletti kis sor zsúfolt lett. */
+      /* fent ikon + nagy hőfok + ma ↑ / ↓, a jobb felső sarokban riasztásnál nagy jelzés (szövege
+         buborékban, amíg X-szel be nem zárják), különben az állapot szava; alatta folyamatosan futó adatszalag; az órák helyén hőmérséklet-görbe;
+         alul a napok (csak egész sorok). Nincs „Előrejelzés” gomb – a kártyára koppintva nyílik. */
       .now.n26 { height: 66px; gap: 12px; } /* nagyobb hőfok, az ikon akkora, mint a szám */
       .n26 .wi.lg { width: 64px; height: 64px; margin: 0 0 0 -6px; }
       .n26 .t { font-size: 66px; font-weight: 300; line-height: 1; letter-spacing: -.03em; }
@@ -187,7 +200,9 @@ export class HouseWeatherCard extends HouseCard {
       .alc.y { color: rgb(242,184,75); } .alc.o { color: rgb(240,163,93); }
       .alc.r { color: rgb(239,107,94); } .alc.s { color: rgb(143,179,224); }
       ${iconOnCss(".alc", ["weather-lightning"])}
-      /* a sárga háromszögből ki”): lebegő üvegablak a legsúlyosabb szint színével halványan kitöltve, belső gyűrűvel (mint a bekapcsolt csempe), sarok 18 px csőr nélkül; soronként ikon-kör + a szint (színes) + a típusok; a háromszögből nő ki és oda húzódik vissza (growFrom). Amíg nyitva van, az alatta lévő adatszalag rejtve (különben a szövege a széleknél kilátszik). A szint színe: --lv (ablak), --c (sor). */
+      /* riasztás: lebegő üvegablak a legsúlyosabb szint színével halványan kitöltve, belső gyűrűvel (mint a bekapcsolt csempe), sarok 18 px,
+         csőr nélkül; soronként ikon-kör + a szint (színes) + a típusok; a háromszögből nő ki és oda húzódik vissza (growFrom). Amíg nyitva van, az alatta
+         lévő adatszalag rejtve (különben a szövege a széleknél kilátszik). A szint színe: --lv (ablak), --c (sor). */
       .alb { --lv: 242,184,75; position: absolute; z-index: 3; top: 70px; left: 10px; right: 10px; padding: 10px 52px 10px 10px; border-radius: 18px; cursor: default;
         background: linear-gradient(rgba(var(--lv),.12), rgba(var(--lv),.12)), var(--d-pop-bg, linear-gradient(180deg, rgba(24,28,36,.90), rgba(14,17,23,.93)));
         -webkit-backdrop-filter: var(--glass-blur, blur(22px) saturate(160%)); backdrop-filter: var(--glass-blur, blur(22px) saturate(160%));
@@ -204,7 +219,10 @@ export class HouseWeatherCard extends HouseCard {
       ${closeButtonCss(".alx", { size: "32px" })}
       .alx { position: absolute; top: calc(50% - 16px); right: 10px; --mdc-icon-size: 18px; }
       .alx::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; } /* 44 px-es érintési felület (a 32 px-es látvány marad) */
-      /* adatszalag –: újra folyamatosan fut, mint 11-21-én (11-23 és 11-25 között lapozott). A tartalom kétszer áll egymás után (.g), a sor (.tr) pontosan egy példánnyi utat tesz meg (-50 %), így a kör vége észrevétlen; csak transform mozog, a sor saját rétegen (a kompozitor tolja, újrarajzolás nincs), a két szél elhalványul. Az álüveg (11-23) óta a kártya alatt nincs élő elmosás, ezért a mozgás olcsó. Ha minden kifér (.st), vagy csökkentett mozgásnál: áll (ilyenkor ujjal húzható). A kártya újrarajzolása nem indítja újra (negatív késleltetés a közös kezdőidőtől: _tick) */
+      /* adatszalag – folyamatosan fut. A tartalom kétszer áll egymás után (.g), a sor (.tr) pontosan egy példánnyi utat tesz meg (-50 %), így a kör
+         vége észrevétlen; csak transform mozog, a sor saját rétegen (a kompozitor tolja, újrarajzolás nincs), a két szél elhalványul. Az álüveg
+         miatt a kártya alatt nincs élő elmosás, ezért a mozgás olcsó. Ha minden kifér (.st), vagy csökkentett mozgásnál: áll (ilyenkor ujjal
+         húzható). A kártya újrarajzolása nem indítja újra (negatív késleltetés a közös kezdőidőtől: _tick) */
       .tk { margin: 16px -14px 0; overflow: hidden; white-space: nowrap; font-size: 14px; color: var(--d-t2); --mdc-icon-size: 18px;
         -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
       .tk .tr { display: inline-flex; will-change: transform; animation: wtk var(--tkd, 30s) linear infinite; animation-delay: var(--tkdl, 0s); }
@@ -217,7 +235,9 @@ export class HouseWeatherCard extends HouseCard {
       .alb ~ .tk .tr { animation-play-state: paused; } /* a riasztás-ablak alatt rejtve van: addig ne is mozogjon */
       @keyframes wtk { from { transform: translateX(0); } to { transform: translateX(-50%); } }
       @media (prefers-reduced-motion: reduce) { .tk .tr { animation: none; } }
-      .tk ha-icon { flex: none; width: 18px; height: 18px; color: var(--d-t2); } /* rögzített méret – a _tick a beillesztés után azonnal mér, amikor az ikon még nincs kirajzolva */ .tk b { color: #fff; font-weight: 600; } .tk i { font-style: normal; color: var(--d-t3); }
+      .tk ha-icon { flex: none; width: 18px; height: 18px;
+        color: var(--d-t2); } /* rögzített méret – a _tick a beillesztés után azonnal mér, amikor az ikon még nincs kirajzolva */ .tk b { color: #fff;
+        font-weight: 600; } .tk i { font-style: normal; color: var(--d-t3); }
       /* órák: hőmérséklet-görbe (ikonok fölötte, órák alatta), mint a részletes előrejelzésben */
       .hc2 { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); cursor: pointer; }
       .hc2 .ic, .hc2 .lb { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); justify-items: center; }
@@ -229,7 +249,9 @@ export class HouseWeatherCard extends HouseCard {
       .hc2 .tv { position: absolute; transform: translate(-50%, -100%); margin-top: -7px; font-size: 13px; font-weight: 600; color: #fff; }
       .hc2 .pp { position: absolute; bottom: 1px; transform: translateX(-50%); font-size: 11px; line-height: 13px; font-weight: 600; color: rgb(126,196,230); }
       .hc2 .lb { margin-top: 2px; font-size: 12px; color: var(--d-t3); } .hc2 .lb .dn { color: rgb(var(--d-accent)); font-weight: 600; }
-      /* lapozható sáv (.hs). A belseje (.hin) a látható szélesség --k-szorosa, így egy oszlop pontosan olyan széles, mint a nem lapozható sávban (curve_hours fér ki); a kártya széléig fut (mint az adatszalag), a két szélén csak a belső margó sávja halványodik (nyugalomban egyik oszlop sem halvány, jobbra a következő óra eleje kilátszik); az oszlopokon áll meg (az órák cellái a megállási pontok); görgetősáv nincs, a magassága a régi */
+      /* lapozható sáv (.hs). A belseje (.hin) a látható szélesség --k-szorosa, így egy oszlop pontosan olyan széles, mint a nem lapozható sávban (curve_hours
+         fér ki); a kártya széléig fut (mint az adatszalag), a két szélén csak a belső margó sávja halványodik (nyugalomban egyik oszlop sem halvány, jobbra
+         a következő óra eleje kilátszik); az oszlopokon áll meg (az órák cellái a megállási pontok); görgetősáv nincs, a magassága a régi */
       .hc2 .hs { display: flex; margin: 0 -14px; padding: 0 14px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
         scroll-padding-inline: 14px; scrollbar-width: none; -webkit-user-select: none; user-select: none;
         -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
@@ -249,7 +271,8 @@ export class HouseWeatherCard extends HouseCard {
       .st .hl, .st .sh > div { color: var(--d-t2); }
       .st .sh b { font-weight: 600; }
       .st .ab.y { background: rgb(var(--d-accent)); }
-      /* koppintás-hullám és mozdulat (a közös bindTapFx; a hullám rétege maga vág) az Előrejelzés gombon, az órás sáv óráin, a napokon az adatcsempéken és a hőfokon – a hullám ezek alakját követi */
+      /* koppintás-hullám és mozdulat (a közös bindTapFx; a hullám rétege maga vág) az Előrejelzés gombon, az órás sáv óráin, a napokon,
+         az adatcsempéken és a hőfokon – a hullám ezek alakját követi */
       ${FX_CSS}
       .d, .n26 .t, .hc2 { position: relative; }
       .d, .n26 .t { border-radius: var(--d-r-inner); }
@@ -265,10 +288,10 @@ export class HouseWeatherCard extends HouseCard {
       if (ax === "alb") return;
       const part = tappedClass(e, "hc2", "dl", "sd"), dayRow = part === "dl" || part === "sd";
       let a = (part === "hc2" ? c.hourly_action : dayRow ? c.daily_action : null) || c.tap_action;
-      // egy napra koppintva a részletes ablak arra a napra áll és jelzi – a művelet mély másolata kapja a focus_day-t (csak browser_mod ablak
-      // custom:house-forecast-card tartalommal; az élő beállítás nem változik)
+      // egy napra koppintva a részletes ablak arra a napra áll és jelzi – a művelet mély másolata kapja a focus_day-t
+      // (csak browser_mod ablak custom:house-forecast-card tartalommal; az élő beállítás nem változik)
       const day = dayRow && e.composedPath().find((n) => n.dataset?.day)?.dataset.day;
-      if (day && a?.browser_mod?.data?.content?.type === "custom:house-forecast-card") { a = JSON.parse(JSON.stringify(a)); a.browser_mod.data.content.focus_day = day; }
+      if (day && popupContent(a)?.type === "custom:house-forecast-card") a = withPopupContent(a, { focus_day: day });
       runTapAction(this, a, c.entity);
     });
     // koppintás-hullám + ikonmozdulat – csak látvány, a művelet és a görgetés-szűrés a fenti bindTap-é (a hullám a lenyomáskor indul,
@@ -452,10 +475,10 @@ export class HouseWeatherCard extends HouseCard {
     return x[key];
   }
 
-  // az adatszalag folyamatos futása. Egy példány (.g) szélességéből adódik a kör ideje (TICK_PX_S px/mp, legalább TICK_MIN_S mp). A kártya minden
-  // újrarajzolásakor új elem jön létre, ezért a helyzetét a kártya saját kezdőidejéhez mért negatív késleltetés adja (nem ugrik vissza az
-  // elejére). Ha minden elem kifér, vagy csökkentett mozgásnál: áll (.st, egy példány). Szélességváltozáskor (forgatás, rejtett → látható,
-  // betűtípus betöltése) a ResizeObserver újraszámol – időzítős újrapróbálás nincs
+  // az adatszalag folyamatos futása. Egy példány (.g) szélességéből a kör ideje
+  // (TICK_PX_S px/mp, legalább TICK_MIN_S mp). A kártya minden újrarajzolásakor új elem jön létre, ezért a helyzetét a kártya saját kezdőidejéhez
+  // mért negatív késleltetés adja (nem ugrik vissza az elejére). Ha minden elem kifér, vagy csökkentett mozgásnál: áll (.st, egy példány).
+  // Szélességváltozáskor (forgatás, rejtett → látható, betűtípus betöltése) a ResizeObserver újraszámol – időzítős újrapróbálás nincs
   _tick(tk) {
     this._tkEl = tk || null;
     this._tkRo?.disconnect();
@@ -607,7 +630,7 @@ export class HouseWeatherCard extends HouseCard {
     // még nincs adat: „betöltése…”, sikertelen feliratkozásnál (amíg újrapróbál) „nem érhető el”; megjött, de üres: „Nincs előrejelzés” –
     // különben az üres és a sikertelen előrejelzés is örökre „Előrejelzés betöltése…” maradna
     const fd = this._forecast.daily, fh = this._forecast.hourly;
-    const fcMsg = dHtml ? "" : fd == null || fh == null ? (this._fcErr ? "Az előrejelzés most nem érhető el" : "Előrejelzés betöltése…") : hrs.length ? "" : "Nincs előrejelzés";
+    const fcMsg = dHtml ? "" : fd == null || fh == null ? (this._fcErr ? "Az előrejelzés most nem érhető el" + offlineNote(this._hass) : "Előrejelzés betöltése…") : hrs.length ? "" : "Nincs előrejelzés";
     // görbe, adatszalag, sarok (riasztás / következő csapadék), riasztás-ablak
     let curveHtml = "", tickHtml = "", cornerHtml = "", bubbleHtml = "";
     // órák: ikonok, hőmérséklet-görbe (a pontok fölött a fok), alatta a csapadék esélye (kékkel, ha legalább 10%), legalul az óra. Mind (a
@@ -668,8 +691,8 @@ export class HouseWeatherCard extends HouseCard {
         `<button class="alx" title="Bezár"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
     } else {
       this._alKey = this._alKeyWas = null; this._albVisible = false;
-      // riasztás nélkül: a következő csapadék (eső / hó / zivatar) és mikor – ha a látható órákban nincs, üres (az állapot szava az ikont ismételte).
-      // Most is csapadékos: „most”
+      // riasztás nélkül: a következő csapadék (eső / hó / zivatar) és mikor – ha a látható órákban nincs, üres (az állapot szava
+      // az ikont ismételte). Most is csapadékos: „most”
       const nr = this._nextRain(s, next, now);
       if (nr) {
         // az ikon közvetlenül a fajtája előtt áll, alatta mikor

@@ -155,9 +155,9 @@ export class HouseEngine { // export: csak a típusellenőrzésnek (tools/typech
     for (const c of cards) { try { c.on3dRestart?.(); } catch (e) { console.warn("haz-3d: újraindítás", e); } }
   }
   _assetUrl(f) { return `${this.path}${f}?v=${encodeURIComponent(this.version)}`; }
-  // szintnézetben (Földszint, Emelet, Szuterin) az üveg nem rajzolódik: a besütött belső látszik rajta át, füstös szín nélkül,
-  // a lehúzott redőny belülről a sütés szerint sötét. Kívül nézetben 20 %-os világos réteg (az égboltot tükröző ablak hatása),
-  // éjjel sötétedve. _applyLevel nézetenként hívja.
+  // szintnézetben (Földszint, Emelet, Szuterin) az üveg nem rajzolódik: a besütött belső látszik rajta át, füstös szín nélkül
+  // (nincs ráadás réteg), a lehúzott redőny belülről a sütés szerint sötét.
+  // Kívül nézetben 20 %-os világos réteg (az égboltot tükröző ablak hatása), éjjel sötétedve. _applyLevel nézetenként hívja.
   _updateGlass() {
     const m = this.glassMaterial;
     if (!m) return;
@@ -224,12 +224,15 @@ export class HouseEngine { // export: csak a típusellenőrzésnek (tools/typech
   // a döntés a governor.js-ben van (önállóan tesztelhető: tools/test/governor.test.mjs)
   _govSample(G, dt) { govSample(G, dt, TABLET_MOVING_SCALES.length); }
   _govRetry(G) { govRetry(G); }
+  renderNow(v) { if (!this.disposed && this.views.has(v)) this._renderView(v); }
+
   _renderView(v) {
     const el = v.canvas, W = el.clientWidth, H = el.clientHeight;
     if (!W || !H || !el.isConnected || v.card.hidden) return false;
-    // A falitableten (Fully Kiosk: window.fully) a 3D a kijelző valódi sűrűségével rajzol (_nativeScale, ~1,17), forgatás közben is.
-    // Ha a GPU nem bírja egyenletesen, a minőségőr (_gov) nézetenként lép vissza (előbb 30 kép/mp-es ütem, aztán kisebb felbontás);
-    // megálláskor mindig natív, éles kép (a _tick éles képkockát rajzol: wasMoving → _dirty). PC-n / telefonon ez nem érvényes.
+    // a falitableten (Fully Kiosk: window.fully) a 3D a kijelző valódi sűrűségével rajzol (_nativeScale, ~1,17), forgatás közben is
+    // (a tablet erőforrása árán, a minőségért). Ha a GPU nem bírja egyenletesen, a minőségőr (_gov) nézetenként
+    // lép vissza (előbb 30 kép/mp-es ütem, aztán kisebb felbontás); megálláskor mindig natív, éles kép (a _tick éles képkockát
+    // rajzol: wasMoving → _dirty). PC-n / telefonon változatlan.
     const tab = !!window.fully, isMini = !!v.card?.hasAttribute?.("mini"), nat = this._nativeScale();
     const mvScale = tab && this.moving && !isMini ? Math.min(nat, TABLET_MOVING_SCALES[this._gov(v.floor).lvl] || nat) : nat;
     const pr = Math.min(tab ? mvScale : window.devicePixelRatio || 1, Math.sqrt(((this.moving ? PIXEL_BUDGET_MOVING : PIXEL_BUDGET_STILL) * 1e6) / (W * H)));

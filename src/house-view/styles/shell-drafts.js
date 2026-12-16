@@ -1,7 +1,10 @@
 // Levegő (klíma légárama), huzat, eső / hó a nyílásokon.
 import { WIND_LINES_CSS } from "../wind-lines.js";
 export const shellDraftsCss = () => `
-        /* Levegő: a klíma légárama (.air) és a nyitott ablak / ajtó huzata (.drf). szélvonalak a vonalak stílusa és mozgása a szakasz végén, a WIND_LINES_CSS-ből. Itt a tartók vannak: hely, méret, irány (a motor képkockái adják climate.js placeAirflows, drafts.js place3d), erősség (--k), a calm lassítása (--spm), és a nyíláson beeső eső / hó (.drf i) */
+        /* Levegő: a klíma légárama (.air) és a nyitott ablak / ajtó huzata (.drf): szélvonalak
+           (wind-lines.js; a fénycsíkok „fénysugárnak” hatnának, a kerek pamacsok indokolatlanok): a vonalak
+           stílusa és mozgása a szakasz végén, a WIND_LINES_CSS-ből. Itt a tartók vannak: hely, méret, irány (a motor képkockái adják:
+           climate.js placeAirflows, drafts.js place3d), erősség (--k), a calm lassítása (--spm), és a nyíláson beeső eső / hó (.drf i) */
         .air { position: absolute; transform-origin: 0 50%; pointer-events: none; z-index: 1;
           opacity: 0; transition: opacity .8s; --ac: rgba(255,186,128,.78); --ag: rgba(255,146,72,.22); --sp: 2.9s; }
         .air.cool { --ac: rgba(190,230,255,.85); --ag: rgba(110,185,255,.22); --sp: 2.1s; }
@@ -12,9 +15,9 @@ export const shellDraftsCss = () => `
         .drf.warm { --dc: rgba(255,200,130,.95); --dg: rgba(255,150,64,.34); --sp: 2.8s; }
         .drf.on { opacity: calc(.4 + .6 * var(--k)); }
         /* hőfodor a fűtő radiátor fölött (radiator-heat.js): a meleg huzat fonalai, telítettebb borostyánnal – a világos falon is látsszon */
-        .drf.warm.rht .szw { --szc: #ffb877; --szk: rgba(150,72,12,.34); }
+        .drf.warm.rht .wind { --wind-core: #ffb877; --wind-edge: rgba(150,72,12,.34); }
         /* a fonalak nem hajlanak tovább fölfelé (a pálya már a „fel” irány, a fal tetejéig): így a ház fala fölé nem érnek */
-        .drf.warm.rht .szl { --drift: 0px; --bend: 0deg; }
+        .drf.warm.rht .wline { --drift: 0px; --bend: 0deg; }
         .drf.on.calm { opacity: calc((.4 + .6 * var(--k)) * .5); --spm: 1.9; }
         /* eső / hó: a nyíláson át beeső csíkok, ill. pelyhek */
         .drf i { position: absolute; left: 4%; top: 50%; display: none; opacity: 0; border-radius: 2px; }

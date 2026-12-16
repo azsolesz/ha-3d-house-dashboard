@@ -1,5 +1,6 @@
 // common/domain/cameras.js – kamerák: nevek, élőkép, PTZ, méretarány, „mit lát”.
 import { isOwnCar, plateText } from "./plate.js";
+import { E } from "../model/entities.js";
 
 // PTZ gombsor (3x3: fel / balra, alaphelyzet, jobbra / le); a felugró ablak és a teljes képernyő is ezt használja
 export const ptzPad = (c, btn) => `<div class="ptz">` +
@@ -12,9 +13,9 @@ export const ptzPad = (c, btn) => `<div class="ptz">` +
   `<span></span>` + btn("", "mdi:chevron-down", `data-mv="button.${c.ptz}_ptz_down"`, "Le") + `<span></span></div>`;
 // kameranevek, ahol az entitás neve nem mond eleget (a Fully Kiosk kamerája csak „Tablet”). Személynév a csomagba nem kerülhet, mert a kiadott fájlok
 // nyilvánosan olvashatók.
-export const CAM_NAMES = { "camera.nappali_camera": "Nappali tablet" };
-// a HA-névből levágandó végződés: a lencse neve (a Reolink-integráció „Folyékony” vagy „Gördülékeny” néven adja, a tiszta lencse „Tiszta”), utána
-// a lencse száma; a Frigate-kamerák „ (Frigate)” utótagja. Pl. „Első kamera Gördülékeny lencse 0” → „Első kamera”
+export const CAM_NAMES = { [E.cameraTablet]: "Nappali tablet" };
+// a HA-névből levágandó végződés: a lencse neve (a Reolink-integráció „Folyékony” vagy „Gördülékeny” néven adja, a tiszta
+// lencse „Tiszta”), utána a lencse száma; a Frigate-kamerák „ (Frigate)” utótagja. Pl. „Első kamera Gördülékeny lencse 0” → „Első kamera”
 export const CAM_NAME_TAIL = / ?(Folyékony|Gördülékeny|Tiszta)( lencse \d)?$| \(Frigate\)$/i;
 export const camDisplayName = (h, e) => CAM_NAMES[e] || (h?.states[e]?.attributes.friendly_name || e).replace(CAM_NAME_TAIL, "");
 // a modellben (CAMS) nem szereplő kamerák Frigate go2rtc-streamjei a dashboard beállításából (card.cam_streams: { "camera.x": { small: "<stream>",
@@ -36,9 +37,9 @@ export const frigateLive = (h, c, e) => {
     dimensions: { aspect_ratio_mode: "dynamic" }, // a kártya a kép valódi arányát veszi fel (a popup is ehhez igazodik: _fitCam)
   };
 };
-// megjött-e már a kamerakép a kártyában (videó vagy MJPEG kép), a shadow DOM-okon át keresve. Videónál valódi képkocka kell (a videó mérete
-// is ismert: videoWidth > 0): a csak hangot hozó (vagy a böngésző által nem dekódolható, pl. H.265) élőkép videója is „betöltött” (readyState
-// ≥ 2) lenne, és a szobakamera fekete foltként úszna be a pillanatkép helyett.
+// megjött-e már a kamerakép a kártyában (videó vagy MJPEG kép), a shadow DOM-okon át keresve
+// videónál valódi képkocka kell (a videó mérete is ismert: videoWidth > 0) – a csak hangot hozó (vagy a böngésző által nem
+// dekódolható, pl. H.265) élőkép videója is „betöltött” (readyState ≥ 2); így a szobakamera fekete foltként úszott be a pillanatkép helyett
 export const camReady = (root) => {
   const look = (n) => {
     for (const x of n.querySelectorAll("*")) {
@@ -50,9 +51,10 @@ export const camReady = (root) => {
   };
   return look(root.shadowRoot || root);
 };
-// a 3D kártyán kívül nyitott kameraképek (pl. a csengetés-ablak house-doorbell-card-ja); amíg van ilyen, a személyészlelés értesítése nem ugrik
-// fel (haz-render-card _camAlerts) a nyitott kameraképek (a kapucsengő-kártya ír bele, a ház értesítése olvassa). Modulszintű: a kártyák és a
-// dashboard egy közös fordítás (house-shared-*.js), egy példánnyal, nincs ablakszintű változó.
+// a 3D kártyán kívül nyitott kameraképek (pl. a csengetés-ablak house-doorbell-card-ja); amíg van ilyen, a személyészlelés
+// értesítése nem ugrik fel (haz-render-card _camAlerts)
+// a nyitott kameraképek (a kapucsengő-kártya ír bele, a ház értesítése olvassa). Modulszintű: a kártyák és a dashboard egy
+// közös fordítás (house-shared-*.js), egy példánnyal
 export const OPEN_CAM_VIEWS = new Set();
 export const setCamViewOpen = (el, open) => { OPEN_CAM_VIEWS[open ? "add" : "delete"](el); window.dispatchEvent(new Event("house-camera-view")); };
 // kamerák mért képaránya (entitásonként), hogy a felugró ablak rögtön a jó méretben nyíljon; böngészőnként megmarad

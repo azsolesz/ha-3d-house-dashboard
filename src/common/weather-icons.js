@@ -14,7 +14,7 @@ export const outdoorTemp = (h, c, s) => {
   const o = c.outdoor_temp ? h.states[c.outdoor_temp] : null;
   return o && o.state !== "" && !["unavailable", "unknown"].includes(o.state) && isFinite(+o.state) ? +o.state : s.attributes.temperature;
 };
-// house-weather-card ikonok: tömör, többszínű SVG (64 × 64), a dashboard palettájából
+// house-weather-card ikonok (az MDI vonalikonok helyett): tömör, többszínű SVG (64 × 64), a dashboard palettájából
 export const WEATHER_ICON_DEFS = `<defs>
 <radialGradient id="nuw-sun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#f5b83d"/></radialGradient>
 <linearGradient id="nuw-moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1e4"/><stop offset="1" stop-color="#c9d3e6"/></linearGradient>
@@ -73,7 +73,7 @@ export const tempColor = (t) => {
 };
 // az égbolt-kép időjárás-változatai – a www/render/house-sky.js NU_WX táblája (a háttérképek manifestjének kulcsai ebből képződnek)
 export const WET_CONDITIONS = ["rainy", "pouring", "snowy", "snowy-rainy", "lightning-rainy", "hail"];
-// csapadékos óra – az időjárás-kártya sarka („Eső ma 14 órától”) és az előrejelzés-ablak összefoglalója ugyanezt a szabályt használja (két külön
-// küszöb esetén a tablet esőt jelezhetne, a belőle nyíló ablak meg azt írná, hogy nem lesz csapadék)
+// csapadékos óra – az időjárás-kártya sarka („Eső ma 14 órától”) és az előrejelzés-ablak összefoglalója ugyanezt a szabályt használja
+// (két külön küszöb esetén a tablet esőt jelezhetne, a belőle nyíló ablak meg azt írná, hogy nem lesz csapadék)
 export const WET_PROB = 40;
 export const isWetHour = (x) => (x.precipitation_probability ?? 0) >= WET_PROB || (x.precipitation ?? 0) >= 0.3 || WET_CONDITIONS.includes(x.condition);

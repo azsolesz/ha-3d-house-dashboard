@@ -10,7 +10,7 @@ const source = fs.readFileSync(path.join(SRC, "entries/loader.js"), "utf8").repl
 const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
 
 // egy lap: kézzel léptetett idő, megadható letöltési eredmények
-function page({ importResult, serverUp = false }) {
+function page({ importResult, serverUp = false, configure = () => {} }) {
   const elements = new Map(), waiting = new Map(), timers = [], listeners = {}, asked = [], storage = new Map();
   let now = 1000000, reloads = 0;
   class Element {
@@ -25,7 +25,7 @@ function page({ importResult, serverUp = false }) {
     whenDefined: (t) => (elements.has(t) ? Promise.resolve() : new Promise((r) => waiting.set(t, [...(waiting.get(t) || []), r]))),
   };
   const env = {
-    document: { currentScript: { src: "http://ha/local/house/house-loader.js?v=1" }, createElement: () => Object.assign(new Element(), { setConfig(c) { this.config = c; } }) },
+    document: { currentScript: { src: "http://ha/local/house/house-loader.js?v=1" }, createElement: () => Object.assign(new Element(), { setConfig(c) { configure(c); this.config = c; } }) },
     customElements, HTMLElement: Element, window: {}, console: { error() {} }, location: { reload: () => { reloads++; } },
     setTimeout: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length; }, clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].f = null; },
     addEventListener: (t, f) => { (listeners[t] ||= new Set()).add(f); }, removeEventListener: (t, f) => listeners[t]?.delete(f),
@@ -109,5 +109,30 @@ test("a lapról levett elem nem próbálkozik tovább, visszakerülve újraindul
   await p.advance(3000); await p.advance(60000);
   assert.equal(p.asked.length, 1);
   ok = true; p.el.isConnected = true; p.el.connectedCallback(); await settle();
+  assert.equal(p.el.children.length, 1);
+});
+
+test("sikertelen inicializálás után a friss beállítást használja", async () => {
+  const p = page({ importResult: async () => ({}), configure(c) { if (c.a === 1) throw Error("hibás"); } });
+  p.customElements.define("house-weather-card", class {});
+  await p.start();
+  assert.match(p.el.textContent, /újrapróbálja/);
+  p.el.setConfig({ a: 2 });
+  await p.advance(3000);
+  assert.equal(p.el.children.length, 1);
+  assert.equal(p.el.children[0].config.a, 2);
+  assert.equal(p.asked.length, 1);
+});
+
+test("tartós inicializálási hiba nem hagy beragadt betöltőt", async () => {
+  let tries = 0;
+  const p = page({ importResult: async () => ({}), configure() { if (++tries <= 3) throw Error("hibás"); } });
+  p.customElements.define("house-weather-card", class {});
+  await p.start();
+  for (const ms of [3000, 6000, 60000]) await p.advance(ms);
+  assert.equal(tries, 3);
+  assert.equal(p.reloads(), 0);
+  p.el.setConfig({});
+  await settle();
   assert.equal(p.el.children.length, 1);
 });

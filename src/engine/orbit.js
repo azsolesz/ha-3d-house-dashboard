@@ -25,7 +25,7 @@ export class OrbitMixin {
     this._markActivity(g); this._dirty = true; this._requestFrame();
   }
   dragStart(g) { const o = this.orbits[g]; o.drag = true; o.vel = { az: 0, pol: 0 }; this._markActivity(g); this._requestFrame(); }
-  // szintgombra koppintva a nézet visszaáll az alaphelyzetbe (lágyan, mint a tétlenségi visszaállás)
+  // szintgombra koppintva a nézet vissza az alaphelyzetbe (lágyan, mint a tétlenségi visszaállás)
   resetView(g, instant) {
     const o = this.orbits[g];
     if (!o || !this.isRotated(g)) return;

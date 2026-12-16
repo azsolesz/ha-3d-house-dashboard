@@ -1,15 +1,15 @@
 // =====================================================================================================================
 // body-ranges.js – a testösszetétel értékeinek tartományai és minősítése (a személy-ablakhoz).
 //
-// FORRÁS: a mérleg-integráció (custom_components/bodymiscale) saját határértékei – ugyanazok, amelyekből a testpontszámot (body_score)
-// és a testalkatot (body_type) számolja. Nem kitalált értékek: minden szám mellett ott a forrásfüggvény neve.
+// FORRÁS: a mérleg-integráció (custom_components/bodymiscale, 2026.11.2) saját határértékei – ugyanazok, amelyekből a testpontszámot
+// (body_score) és a testalkatot (body_type) számolja. Nem kitalált értékek: minden szám mellett ott a forrásfüggvény neve.
 //   metrics/scale.py        Scale._FAT_SCALES, Scale._MUSCLE_SCALES (kor / nem / magasság szerint)
 //   metrics/body_score.py   _calculate_*_deduct_score (víz, csont, zsigeri zsír, alapanyagcsere, fehérje, BMI)
 //   util.py                 get_bmi_label (WHO), get_ideal_weight
 //   metrics/impedance.py    get_body_type, get_fat_mass_to_ideal_weight
 // Integráció-frissítés után a tools/body-ranges-check.mjs újrafuttatandó: az integráció kódjával veti össze ezt a modult.
 //
-// Fontos korlátok (a felületen is látszanak):
+// Fontos korlátok (a felhasználónak is látszanak a felületen):
 //   - a fehérjére az integráció küszöbe (16–17 %) a „xiaomi” számítási módhoz készült; „science” módban a fehérje a zsírmentes
 //     tömeg 19,5 %-a (impedance.py get_protein_percentage), így a küszöb szinte mindenkit „alacsony”-nak mutatna – ott nincs minősítés;
 //   - a víznek és a csonttömegnek az integráció csak alsó határt ad (felette nincs „túl sok”);
@@ -104,8 +104,8 @@ export function classify(profile, m, mode = {}) {
   const pro = num(m.protein);
   if (pro != null) {
     const science = mode.calculation_mode === "science" || mode.impedance_mode === "dual_frequency";
-    // „Tudományos” módban (a fehérje a zsírmentes tömeg 19,5 %-a, az integráció 16–17 %-os küszöbe nem érvényes) a csempén csak az érték áll – nincs „nincs
-    // tartomány” felirat, üres sáv és magyarázó megjegyzés (bare)
+    // „Tudományos” módban (a fehérje a zsírmentes tömeg 19,5 %-a, az integráció 16–17 %-os küszöbe nem érvényes) a csempén
+    // csak az érték áll – a „nincs tartomány” felirat, az üres sáv és a magyarázó megjegyzés kimaradt (bare)
     if (science) put("protein", { value: pro, unit: "%", status: null, range: "", band: null, bare: true });
     else {
       const st = pro <= 16 ? ["Alacsony", "lo"] : pro <= 17 ? ["Kissé alacsony", "hi"] : ["Normál", "nm"]; // az integráció szerint a 16 és a 17 is még levonással jár

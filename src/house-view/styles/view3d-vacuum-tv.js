@@ -6,7 +6,9 @@ export const VIEW3D_VACUUM_TV_CSS = `
         .pop .vseg button.on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
         .pop .vseg button:active { background: var(--d-pressed); }
         .pop .vmd > span { font-size: 13px; }
-        /* csúszó lencsés választó (.seg +.ind +.sh, mint a szintválasztó / person-detail-card): a Poros módjai, a napló Egész nap | Éjszaka, a kameraablak HD | 4K. A gombok egyforma szélesek (a lencse helye: --n gomb, --i kijelölt; a mozgás: lens()) a kiválasztott gombnak nincs saját kitöltése – a semleges fehér lencse alatta van. A szikrák színe fehér (--fx) */
+        /* csúszó lencsés választó (.seg + .ind + .sh, mint a szintválasztó / person-detail-card): a Poros módjai, a napló
+           Egész nap | Éjszaka, a kameraablak HD | 4K. A gombok egyforma szélesek (a lencse helye: --n gomb, --i kijelölt; a mozgás: lens()),
+           a kiválasztott gombnak nincs saját kitöltése – a semleges fehér lencse alatta van. A szikrák színe fehér (--fx) */
         .pop .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; --fx: rgba(255,255,255,.9); }
         .pop .seg > button { position: relative; z-index: 1; transition: color .25s; }
         .pop .vseg.seg > button { padding: 0 2px; }
@@ -28,7 +30,9 @@ export const VIEW3D_VACUUM_TV_CSS = `
         .pop .vwr .bar i { border-radius: 3px; background: rgb(var(--d-ok)); }
         .pop .vwr .bar i.c { background: rgb(var(--d-crit)); }
         .pop .vwr b { font-weight: 600; font-variant-numeric: tabular-nums; }
-        /* a Poros-ablak rendje (vacuum-popup.js.vcols.v26). Egy oszlopban Vezérlés, Szobák, Mód, Karbantartás egymás alatt, a szobaablak szakaszközével; szélesen (.vw, a szobaablak széles méretével) fent a Vezérlés teljes szélességben, alatta balra a Szobák, jobbra a Mód és alatta a Karbantartás; a két oszlop alja egy vonalban */
+        /* a Poros-ablak rendje (vacuum-popup.js .vcols.v26). Egy oszlopban
+           Vezérlés, Szobák, Mód, Karbantartás egymás alatt, a szobaablak szakaszközével; szélesen (.vw, a szobaablak széles méretével) fent a
+           Vezérlés teljes szélességben, alatta balra a Szobák, jobbra a Mód és alatta a Karbantartás; a két oszlop alja egy vonalban */
         .pop .vcols.v26 { gap: var(--pop-gap); }
         .pop.vw .vcols.v26 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
           grid-template-areas: "ctl ctl" "seg md" "seg wr"; gap: var(--pop-gap) 20px; align-items: stretch; }
@@ -43,7 +47,8 @@ export const VIEW3D_VACUUM_TV_CSS = `
         .pop .rp-ctl.vfl { display: flex; flex-wrap: wrap; gap: var(--btn-gap); }
         .pop .rp-ctl.vfl > .rp-btn { flex: 1 1 0; min-width: max-content; padding: 0 16px; }
         .pop .rp-ctl.vfl > .rp-btn:disabled .bl { opacity: .7; }
-        /* szobaválasztó: két oszlopos rács, kapszula alakú gomb a szoba ikonjával és nevével, kijelölve a sorszámával (.ord – a script a koppintás sorrendjében takarít) */
+        /* szobaválasztó: két oszlopos rács, kapszula alakú gomb a szoba
+           ikonjával és nevével, kijelölve a sorszámával (.ord – a script a koppintás sorrendjében takarít) */
         .pop .vcols.v26 .vrooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .pop .vcols.v26 .vrooms button { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 13px 0 18px; border-radius: var(--d-r-pill); text-align: left; }
         .pop .vcols.v26 .vrooms button > ha-icon { flex: none; --mdc-icon-size: 22px; color: var(--d-t2); }

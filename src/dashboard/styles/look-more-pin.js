@@ -2,7 +2,8 @@
 export const LOOK_MORE_PIN_CSS = `
       /* ---- Több panel: felugró üveg (sötétebb, sarok 28 px); a gombok csempék – ikon körben (.mi), mellette a felirat (.ml; pages.js) ---- */
       .more { width: 372px; padding: 12px; border-radius: var(--d-r-panel); border-color: var(--d-line); background: var(--d-pop-bg); box-shadow: var(--d-hl), var(--glass-sh); }
-      /* a Több panel mozgás közben is elmosott üveg marad (a tömör sötét háttérről a végén üvegre váltás villanásnak látszott; a panel kicsi, egyetlen elem – a.mv itt csak jelzi a mozgást) */
+      /* a Több panel mozgás közben is elmosott üveg marad (a tömör sötét háttérről a végén üvegre váltás villanásnak látszott; a panel
+         kicsi, egyetlen elem – a .mv itt csak jelzi a mozgást) */
       .more button { position: relative; height: 64px; padding: 0 12px 0 10px; gap: 12px; border: 0; border-radius: var(--d-r-block); background: var(--d-surface);
         font-size: 15px; font-weight: 600; transition: transform .12s ease-out; }
       .more button:active { background: var(--d-pressed); transform: scale(.97); }

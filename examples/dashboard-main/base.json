@@ -690,7 +690,7 @@
                   }
                 ],
                 "cams": [
-                  "camera.cam_6"
+                  "camera.cam_7"
                 ]
               },
               "etkezo": {
@@ -718,13 +718,13 @@
                         "kind": "washer",
                         "name": "Mosógép",
                         "icon": "mdi:washing-machine",
-                        "status": "binary_sensor.mosokonyha_switch_running",
+                        "status": "binary_sensor.washer_running",
                         "power": "sensor.mosokonyha_power",
                         "power_max": 2500,
-                        "plug": "switch.mosokonyha_switch",
+                        "plug": "switch.washer",
                         "notify": "input_boolean.house_flag_2",
-                        "start": "input_datetime.mosokonyha_switch_started",
-                        "duration": "input_number.mosokonyha_switch_last_duration",
+                        "start": "input_datetime.washer_started",
+                        "duration": "input_number.washer_last_duration",
                         "energy": "input_number.house_value_3",
                         "today": "sensor.mosokonyha_energy_3",
                         "month": "sensor.mosokonyha_energy_2"
@@ -738,13 +738,13 @@
                         "kind": "washer",
                         "name": "Szárítógép",
                         "icon": "mdi:tumble-dryer",
-                        "status": "binary_sensor.mosokonyha_switch_2_running",
+                        "status": "binary_sensor.dryer_running",
                         "power": "sensor.mosokonyha_power_2",
                         "power_max": 2500,
-                        "plug": "switch.mosokonyha_switch_2",
+                        "plug": "switch.dryer",
                         "notify": "input_boolean.house_flag_4",
-                        "start": "input_datetime.mosokonyha_switch_2_started",
-                        "duration": "input_number.mosokonyha_switch_2_last_duration",
+                        "start": "input_datetime.dryer_started",
+                        "duration": "input_number.dryer_last_duration",
                         "energy": "input_number.house_value_9",
                         "today": "sensor.mosokonyha_energy_6",
                         "month": "sensor.mosokonyha_energy_5"
@@ -867,14 +867,14 @@
             "room_cams": [
               {
                 "room": "gyerekszoba",
-                "camera": "camera.cam_6",
+                "camera": "camera.cam_7",
                 "refresh": 10,
                 "show_when": "binary_sensor.gyerekszoba_state"
               }
             ],
             "cam_streams": {
-              "camera.cam_6": {
-                "small": "cam_6",
+              "camera.cam_7": {
+                "small": "cam_7",
                 "big": "noel_kamera_4k"
               }
             }
@@ -971,7 +971,7 @@
                     "cards": [
                       {
                         "type": "custom:house-shopping-card",
-                        "entity": "todo.house_todo_2",
+                        "entity": "todo.house_todo_4",
                         "list": true,
                         "cart_entity": "sensor.house_sensor_2",
                         "category_entity": "todo.house_todo",
@@ -1608,7 +1608,7 @@
               }
             }
           },
-          "popup_style": "/* 2026-11-21: a 2026-os dizájn felugró ablaka (AI/prompts/dashboard/PROMPT_design_2026.md 3.): sötétebb, áttetsző elmosott üveg (--d-pop-bg),\n   28 px-es sarok, ~20 px-es belső margó, cím 21/600, a bezáró X 44 px-es halvány kör keret nélkül. A tartalom kártyái (Mushroom, entities,\n   térkép, teendőlista, zenelejátszó) a nyilvános témaváltozókon át kapják az új nyelvet: halvány kitöltés keret nélkül, 18 px-es sarok,\n   15/600-as elsődleges és 13-as másodlagos felirat, halk nagybetűs szakaszcím. A selectorok a HA 2026.11 /\n   browser_mod 3.4.1 párbeszédablakáé (élőben ellenőrizve: ha-dialog > wa-dialog; a tartalom a ha-dialog > .content-ben). */\nha-dialog { --ha-dialog-scrim-backdrop-filter: blur(4px) brightness(62%) !important;\n  --dialog-surface-margin-top: auto !important; --popup-max-height: calc(100svh - 80px) !important;\n  --ha-dialog-surface-background: rgba(19, 23, 30, 0.76);\n  --ha-dialog-surface-backdrop-filter: blur(22px) saturate(160%);\n  --dialog-box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 50px rgba(0,0,0,.45);\n  --ha-dialog-border-radius: 28px;\n  --ha-font-family-body: \"Inter\", Roboto, system-ui, sans-serif;\n  font-family: \"Inter\", Roboto, system-ui, sans-serif;\n  --primary-color: #e6c27a;\n  /* szöveg: fehér; másodlagos .72; harmadlagos .5 */\n  --primary-text-color: #fff; --rgb-primary-text-color: 255,255,255; --secondary-text-color: rgba(255,255,255,.72); --disabled-text-color: rgba(255,255,255,.5);\n  --divider-color: rgba(255,255,255,.08);\n  /* kártya = blokk: halvány kitöltés (--d-surface), keret nélkül, 18 px-es sarok */\n  --ha-card-background: rgba(255,255,255,.05); --ha-card-border-width: 0; --ha-card-border-color: transparent; --ha-card-border-radius: 18px; --ha-card-box-shadow: none;\n  /* Mushroom (a régi, nem csempe alapú kártyáihoz – title-card, chipek): térköz 12, feliratok 15/600 és 13, szakaszcím 12/600 nagybetűs .09em halványan, cím 21/600 */\n  --mush-spacing: 12px; --mush-icon-size: 48px; --mush-icon-symbol-size: .54em;\n  --mush-card-primary-font-size: 15px; --mush-card-primary-font-weight: 600; --mush-card-primary-line-height: 20px;\n  --mush-card-secondary-font-size: 13px; --mush-card-secondary-font-weight: 400; --mush-card-secondary-line-height: 18px;\n  --mush-subtitle-font-size: 12px; --mush-subtitle-font-weight: 600; --mush-subtitle-letter-spacing: .09em; --mush-subtitle-color: rgba(255,255,255,.5);\n  --mush-title-font-size: 21px; --mush-title-font-weight: 600;\n  /* a Mushroom 5 sablonkártyája a HA csempe-elemeiből épül (ha-tile-icon, ha-tile-info): ezek változói */\n  --ha-tile-info-primary-font-size: 15px; --ha-tile-info-primary-font-weight: 600; --ha-tile-info-primary-line-height: 20px; --ha-tile-info-primary-color: #fff;\n  --ha-tile-info-secondary-font-size: 13px; --ha-tile-info-secondary-font-weight: 400; --ha-tile-info-secondary-line-height: 18px; --ha-tile-info-secondary-color: rgba(255,255,255,.72);\n  --tile-icon-opacity: .16; --tile-icon-hover-opacity: .22; --tile-icon-border-radius: 50%;\n  /* a jelentés szerinti színek (nem változnak) – a Mushroom színnevei és a HA állapotszínei ugyanezekre */\n  --mush-rgb-red: 239,107,94; --mush-rgb-orange: 232,161,90; --mush-rgb-deep-orange: 240,138,93; --mush-rgb-amber: 242,184,75; --mush-rgb-yellow: 240,198,116; --mush-rgb-green: 140,197,154; --mush-rgb-light-green: 163,209,174; --mush-rgb-teal: 230,194,122; --mush-rgb-cyan: 126,196,230; --mush-rgb-light-blue: 126,196,230; --mush-rgb-blue: 111,168,220; --mush-rgb-purple: 169,155,214; --mush-rgb-deep-purple: 169,155,214; --mush-rgb-grey: 154,163,173; --mush-rgb-white: 255,255,255;\n  --red-color: #ef6b5e; --deep-orange-color: #f08a5d; --orange-color: #e8a15a; --amber-color: #f2b84b; --yellow-color: #f0c674; --green-color: #8cc59a; --light-green-color: #a3d1ae; --teal-color: #b8c4d0; --cyan-color: #7ec4e6; --light-blue-color: #7ec4e6; --blue-color: #6fa8dc; --purple-color: #a99bd6; --deep-purple-color: #a99bd6; --grey-color: #9aa3ad; --state-climate-heat-color: #f08a5d; --state-climate-cool-color: #6fa8dc;\n  --state-icon-color: #9aa3ad; --state-active-color: #e6c27a;\n  --state-sensor-battery-high-color: #8cc59a; --state-sensor-battery-medium-color: #f2b84b; --state-sensor-battery-low-color: #ef6b5e;\n  --state-binary_sensor-moisture-on-color: #ef6b5e;\n  /* teendőlista jelölőnégyzete */\n  --mdc-checkbox-unchecked-color: rgba(255,255,255,.5); --mdc-theme-secondary: #e6c27a;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n}\n/* a belső margó: a tartalom a két oldalon és alul kb. 20 px-re az ablak szélétől (a régiben 8 px) */\nha-dialog > .content { padding: 0 12px 12px !important; box-sizing: border-box !important; }\n\n/* a cím: 21/600; a bezáró X a fejléc jobb oldalán – halvány kitöltésű kör, keret nélkül (mint a szobaablak X-e) */\nha-icon-button[slot=\"headerNavigationIcon\"] { display: none; }\nspan.title[slot=\"headerTitle\"] { padding-inline-start: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; color: #fff; }\nha-icon-button.house-x { --ha-icon-button-size: 44px; --mdc-icon-button-size: 44px; --mdc-icon-size: 20px; width: 44px; height: 44px;\n  box-sizing: border-box; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); margin-inline-end: 4px; }\n",
+          "popup_style": "/* 2026-11-21: a 2026-os dizájn felugró ablaka (AI/prompts/dashboard/PROMPT_design_2026.md 3.): sötétebb, áttetsző elmosott üveg (--d-pop-bg),\n   28 px-es sarok, ~20 px-es belső margó, cím 21/600, a bezáró X 44 px-es halvány kör keret nélkül. A tartalom kártyái (Mushroom, entities,\n   térkép, teendőlista, zenelejátszó) a nyilvános témaváltozókon át kapják az új nyelvet: halvány kitöltés keret nélkül, 18 px-es sarok,\n   15/600-as elsődleges és 13-as másodlagos felirat, halk nagybetűs szakaszcím. A selectorok a HA 2026.11 /\n   browser_mod 3.4.1 párbeszédablakáé (élőben ellenőrizve: ha-dialog > wa-dialog; a tartalom a ha-dialog > .content-ben). */\nha-dialog { /* a háttér sötétítése (elmosás nélkül) a kódból jön: common/popup-chrome.js POPUP_SCRIM */\n  --dialog-surface-margin-top: auto !important; --popup-max-height: calc(100svh - 80px) !important;\n  --ha-dialog-surface-background: rgba(19, 23, 30, 0.76);\n  --ha-dialog-surface-backdrop-filter: blur(22px) saturate(160%);\n  --dialog-box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 50px rgba(0,0,0,.45);\n  --ha-dialog-border-radius: 28px;\n  --ha-font-family-body: \"Inter\", Roboto, system-ui, sans-serif;\n  font-family: \"Inter\", Roboto, system-ui, sans-serif;\n  --primary-color: #e6c27a;\n  /* szöveg: fehér; másodlagos .72; harmadlagos .5 */\n  --primary-text-color: #fff; --rgb-primary-text-color: 255,255,255; --secondary-text-color: rgba(255,255,255,.72); --disabled-text-color: rgba(255,255,255,.5);\n  --divider-color: rgba(255,255,255,.08);\n  /* kártya = blokk: halvány kitöltés (--d-surface), keret nélkül, 18 px-es sarok */\n  --ha-card-background: rgba(255,255,255,.05); --ha-card-border-width: 0; --ha-card-border-color: transparent; --ha-card-border-radius: 18px; --ha-card-box-shadow: none;\n  /* Mushroom (a régi, nem csempe alapú kártyáihoz – title-card, chipek): térköz 12, feliratok 15/600 és 13, szakaszcím 12/600 nagybetűs .09em halványan, cím 21/600 */\n  --mush-spacing: 12px; --mush-icon-size: 48px; --mush-icon-symbol-size: .54em;\n  --mush-card-primary-font-size: 15px; --mush-card-primary-font-weight: 600; --mush-card-primary-line-height: 20px;\n  --mush-card-secondary-font-size: 13px; --mush-card-secondary-font-weight: 400; --mush-card-secondary-line-height: 18px;\n  --mush-subtitle-font-size: 12px; --mush-subtitle-font-weight: 600; --mush-subtitle-letter-spacing: .09em; --mush-subtitle-color: rgba(255,255,255,.5);\n  --mush-title-font-size: 21px; --mush-title-font-weight: 600;\n  /* a Mushroom 5 sablonkártyája a HA csempe-elemeiből épül (ha-tile-icon, ha-tile-info): ezek változói */\n  --ha-tile-info-primary-font-size: 15px; --ha-tile-info-primary-font-weight: 600; --ha-tile-info-primary-line-height: 20px; --ha-tile-info-primary-color: #fff;\n  --ha-tile-info-secondary-font-size: 13px; --ha-tile-info-secondary-font-weight: 400; --ha-tile-info-secondary-line-height: 18px; --ha-tile-info-secondary-color: rgba(255,255,255,.72);\n  --tile-icon-opacity: .16; --tile-icon-hover-opacity: .22; --tile-icon-border-radius: 50%;\n  /* a jelentés szerinti színek (nem változnak) – a Mushroom színnevei és a HA állapotszínei ugyanezekre */\n  --mush-rgb-red: 239,107,94; --mush-rgb-orange: 232,161,90; --mush-rgb-deep-orange: 240,138,93; --mush-rgb-amber: 242,184,75; --mush-rgb-yellow: 240,198,116; --mush-rgb-green: 140,197,154; --mush-rgb-light-green: 163,209,174; --mush-rgb-teal: 230,194,122; --mush-rgb-cyan: 126,196,230; --mush-rgb-light-blue: 126,196,230; --mush-rgb-blue: 111,168,220; --mush-rgb-purple: 169,155,214; --mush-rgb-deep-purple: 169,155,214; --mush-rgb-grey: 154,163,173; --mush-rgb-white: 255,255,255;\n  --red-color: #ef6b5e; --deep-orange-color: #f08a5d; --orange-color: #e8a15a; --amber-color: #f2b84b; --yellow-color: #f0c674; --green-color: #8cc59a; --light-green-color: #a3d1ae; --teal-color: #b8c4d0; --cyan-color: #7ec4e6; --light-blue-color: #7ec4e6; --blue-color: #6fa8dc; --purple-color: #a99bd6; --deep-purple-color: #a99bd6; --grey-color: #9aa3ad; --state-climate-heat-color: #f08a5d; --state-climate-cool-color: #6fa8dc;\n  --state-icon-color: #9aa3ad; --state-active-color: #e6c27a;\n  --state-sensor-battery-high-color: #8cc59a; --state-sensor-battery-medium-color: #f2b84b; --state-sensor-battery-low-color: #ef6b5e;\n  --state-binary_sensor-moisture-on-color: #ef6b5e;\n  /* teendőlista jelölőnégyzete */\n  --mdc-checkbox-unchecked-color: rgba(255,255,255,.5); --mdc-theme-secondary: #e6c27a;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n}\n/* a belső margó: a tartalom a két oldalon és alul kb. 20 px-re az ablak szélétől (a régiben 8 px) */\nha-dialog > .content { padding: 0 12px 12px !important; box-sizing: border-box !important; }\n\n/* a cím: 21/600; a bezáró X a fejléc jobb oldalán – halvány kitöltésű kör, keret nélkül (mint a szobaablak X-e) */\nha-icon-button[slot=\"headerNavigationIcon\"] { display: none; }\nspan.title[slot=\"headerTitle\"] { padding-inline-start: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; color: #fff; }\nha-icon-button.house-x { --ha-icon-button-size: 44px; --mdc-icon-button-size: 44px; --mdc-icon-size: 20px; width: 44px; height: 44px;\n  box-sizing: border-box; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); margin-inline-end: 4px; }\n",
           "popup_style_wide": "/* 2026-11-06: telefonon a wide popup teljes szélességű (browser_mod 3.4.1: a :host([wide]) 90vw-je felülírta a ≤450 px-es 100vw-t → jobb oldali sáv, balra igazított tartalom) */\n@media all and (max-width: 450px), all and (max-height: 500px) {\n  ha-dialog, ha-adaptive-dialog { --popup-width: calc(100vw - var(--safe-area-inset-right, 0px) - var(--safe-area-inset-left, 0px)) !important; }\n}\n\n/* 2026-11-06: oldalirányú görgetés ellen – a browser_mod 3.4.1 a wide tartalmat a teljes popup-szélességre állítja (a párnázással együtt túllóg) */\nha-dialog > .content { max-width: 100% !important; box-sizing: border-box !important; }\n\n",
           "info": [
             {
@@ -1709,13 +1709,15 @@
                   "entity": "calendar.house_calendar_2",
                   "name": "Ádám",
                   "color": "#7ec4e6",
-                  "person": "person.house_person_2"
+                  "person": "person.house_person_2",
+                  "tasks": "todo.house_todo_3"
                 },
                 {
                   "entity": "calendar.house_calendar",
                   "name": "Éva",
                   "color": "#e8a3b4",
-                  "person": "person.house_person"
+                  "person": "person.house_person",
+                  "tasks": "todo.house_todo_2"
                 }
               ],
               "month_action": {
@@ -1733,13 +1735,15 @@
                           "entity": "calendar.house_calendar_2",
                           "name": "Ádám",
                           "color": "#7ec4e6",
-                          "person": "person.house_person_2"
+                          "person": "person.house_person_2",
+                          "tasks": "todo.house_todo_3"
                         },
                         {
                           "entity": "calendar.house_calendar",
                           "name": "Éva",
                           "color": "#e8a3b4",
-                          "person": "person.house_person"
+                          "person": "person.house_person",
+                          "tasks": "todo.house_todo_2"
                         }
                       ],
                       "show_description": true
@@ -1763,7 +1767,7 @@
           "people": [
             {
               "entity": "person.house_person_2",
-              "device": "unit_9",
+              "device": "unit_10",
               "tap_action": {
                 "action": "fire-dom-event",
                 "browser_mod": {
@@ -1774,7 +1778,7 @@
                     "content": {
                       "type": "custom:house-person-detail-card",
                       "entity": "person.house_person_2",
-                      "device": "unit_9",
+                      "device": "unit_10",
                       "body": "bodymiscale.house_bodymiscale_2",
                       "goals": {
                         "steps": "input_number.house_value_13",
@@ -1813,7 +1817,7 @@
             },
             {
               "entity": "person.house_person",
-              "device": "unit_7",
+              "device": "unit_8",
               "tap_action": {
                 "action": "fire-dom-event",
                 "browser_mod": {
@@ -1824,7 +1828,7 @@
                     "content": {
                       "type": "custom:house-person-detail-card",
                       "entity": "person.house_person",
-                      "device": "unit_7",
+                      "device": "unit_8",
                       "body": "bodymiscale.house_bodymiscale",
                       "goals": {
                         "steps": "input_number.house_value_5",
@@ -1912,7 +1916,7 @@
             "cards": [
               {
                 "type": "custom:house-shopping-card",
-                "entity": "todo.house_todo_2",
+                "entity": "todo.house_todo_4",
                 "list": true,
                 "cart_entity": "sensor.house_sensor_2",
                 "category_entity": "todo.house_todo",

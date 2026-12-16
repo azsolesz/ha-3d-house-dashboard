@@ -1,7 +1,8 @@
 // Poros, a robotporszívó a képen (house-3d-view): a robot és a felirata a 3D-ből vetítve, az állapota, a takarított sáv (a motor rajzolja) és a
-// „Poros végzett” buborék. Önálló rész: a saját állapotát (_v: a robot elemei, módja, helye, szobája, nyomvonala) csak ő írja; a ház magja
-// (jelölők, színpad, 3D-kapcsolat) és a Poros-ablak (vacuum-popup.js) a state()-en át olvassa. A házzal a host felületen beszél (house-view.js
-// _vac). Nyilvános: build, state, worldPoint, layout, place3d, update, stats, batteryPercent, hideDone.
+// „Poros végzett” buborék.
+// Önálló rész: a saját állapotát (_v: a robot elemei, módja, helye, szobája, nyomvonala) csak ő írja; a ház magja (jelölők, színpad,
+// 3D-kapcsolat) és a Poros-ablak (vacuum-popup.js) a state()-en át olvassa. A házzal a host felületen beszél (house-view.js _vac).
+// Nyilvános: build, state, worldPoint, layout, place3d, update, stats, batteryPercent, hideDone.
 import * as THREE from "three";
 import { escapeHtml, VAC_TO_HOUSE, VAC_ORIGIN, VAC_DEF, VAC_HEIGHTS, vacHomography, applyHomography, vacMode, VAC_COL, vacRoom, VAC_TXT, vacCal, vacuumFaultText } from "../common/data.js";
 import { vacuumBattery } from "../common/ha-compat.js";
@@ -17,15 +18,15 @@ export const matrixProduct = (M, E) => M.map((r) => [0, 1, 2].map((j) => r.reduc
 // A nyomvonal vászna (ház-JSON x/z, 1,25 cm/képpont) a földszint fölött.
 export const TRAIL_CANVAS = { x0: -7, z0: -5, sx: 14, sz: 10, w: 1120, h: 800 };
 
-// Az utolsó, élőben látott dokkolás ideje (ms) – a takarított sáv ennyi ideig látszik még (trail_hold); nincs adat: 0 (nem látszik).
+// az utolsó, élőben látott dokkolás ideje (ms) – a takarított sáv ennyi ideig látszik még (trail_hold); nincs adat: 0 (nem látszik)
 const VAC_DOCKED_KEY = "haz-render-card:vacdock";
 const vacuumDockedAt = () => { try { return +localStorage.getItem(VAC_DOCKED_KEY) || 0; } catch (e) { return 0; } };
-// A dokkolás csak akkor „élő”, ha a vacuum last_changed-je legfeljebb ennyi ideje volt. Egy régi, csak később látott dokkolás
-// (háttérből visszatérő telefon, kapcsolatvesztés, rejtett Földszint) így nem hoz „Poros végzett” buborékot és nyomvonalat.
+// a dokkolás csak akkor „élő”, ha a vacuum last_changed-je legfeljebb ennyi ideje volt. Egy régi, csak később látott
+// dokkolás (háttérből visszatérő telefon, kapcsolatvesztés, rejtett Földszint) így nem hoz „Poros végzett” buborékot és nyomvonalat
 const VAC_LIVE_DOCK_MS = 120000;
 
 /**
- * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, engine: () => any, view: () => any,
+ * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, scene: () => import("./scene.js").Scene,
  *   picture: () => HTMLElement|null, marks: () => any[], occlusion: () => void, placeNow: () => void, emit: (type: string, detail: any) => void,
  *   toastRoot: () => HTMLElement|null }} VacuumHost
  */
@@ -65,8 +66,8 @@ export class Vacuum {
       return { h, pl, vb };
     });
     stage.appendChild(box); // (a takarított sávot a motor rajzolja a padlóra – lásd _trail)
-    // Felirat és érintési felület a robot fölött (a szobaikonok rétegébe kerül, képernyő-síkban). A .hc a robot közepe (24 px) – a jelölők fölött
-    // marad; a 44 px-es felület többi része a jelölők alatt (styles.js, stage.js).
+    // felirat és érintési felület a robot fölött (a szobaikonok rétegébe kerül, képernyő-síkban)
+    // a .hc a robot közepe (24 px) – a jelölők fölött marad; a 44 px-es felület többi része a jelölők alatt (styles.js, stage.js)
     const lb = document.createElement("div");
     lb.className = "vlb off";
     lb.innerHTML = `<div class="hit"><i class="hc"></i></div><div class="tag"><div class="ic"><ha-icon icon="mdi:robot-vacuum"></ha-icon><b></b></div>` +
@@ -89,9 +90,9 @@ export class Vacuum {
 
   // A síkok leképezése a 3D-s nézet kamerájából (amint van képkocka), és a síkok matrix3d-je a kép mostani méretében.
   layout(W) {
-    const V = this._v, view = this._host.view();
-    if (V && view?.w) {
-      const M = this._host.engine().pixelMatrix(view, 1920, 1200), y0 = FLOOR_HEIGHT[this._host.floor()] ?? 0;
+    const V = this._v, S = this._host.scene();
+    if (V && S.width) {
+      const M = S.pixelMatrix(1920, 1200), y0 = FLOOR_HEIGHT[this._host.floor()] ?? 0;
       if (M) { V.G = VAC_HEIGHTS.map((h) => matrixProduct(M, vacuumPlaneMatrix(y0 + h))); V.g3 = true; }
     }
     if (V && !V.g3) return; // még nincs 3D-s kamera: a korábbi leképezés itt nem érvényes
@@ -117,6 +118,7 @@ export class Vacuum {
       V.lb.style.top = `${(ly / 12).toFixed(2)}%`;
       V.a = [lx, ly];
     }
+    // (a _fadeMarks a layout-ban már lefutott, a második, ugyanilyen mérés felesleges)
   }
 
   // Állapot a hass-ból (_apply), utána a takarás a 3D-ből; ha a robot megjelent / eltűnt: azonnal a helyére kerül.
@@ -133,21 +135,21 @@ export class Vacuum {
     if (!V || !h) return;
     const c = V.c, vs = h.states[c.entity], ps = h.states[c.position], ms = c.trail ? h.states[c.map] : null;
     const fx = !!this._host.config().effects;
-    // A hibakód és a robot szövege is (hibaállapotban a hiba oka változhat úgy is, hogy az állapot marad).
+    // a hibakód és a robot szövege is (hibaállapotban a hiba oka változhat úgy is, hogy az állapot marad)
     const va = vs?.attributes || {};
     const key = [vs?.state, vs?.last_changed, vacuumBattery(h, c.entity, c.battery), ps?.state, ms?.state, fx, va["vacuum.fault"], va["vacuum.status_desc"]].join("|");
     if (key === V.key) return;
     V.key = key;
     const mode = vacMode(vs?.state), busy = ["run", "pause", "ret"];
-    // Takarítás / szünet / hazatérés → dokk, és a last_changed friss (legfeljebb 2 perce): élőben látott dokkolás. Az előző
-    // megfigyelt módot önmagában nem elég nézni, mert így egy órákkal korábbi dokkolás is frissnek számítana.
+    // takarítás / szünet / hazatérés → dokk, és a last_changed friss (legfeljebb 2 perce): élőben látott dokkolás.
+    // Eddig csak az előző megfigyelt módot nézte, így egy órákkal korábbi dokkolás is frissnek számított
     const lc = Date.parse(vs?.last_changed), docked = mode === "dock" && busy.includes(V.st) && Date.now() - lc < VAC_LIVE_DOCK_MS;
     // Takarítás vége (élőben látott átmenet): „Poros végzett” buborék; új takarításnál a bejárt szobák listája újraindul.
     if (docked && c.done_toast) this._showDone(vs);
     if (mode === "run" && !busy.includes(V.st)) V.visited = new Set();
-    // A dokkolás pillanata, amikor a dashboard élőben látja (takarítás / szünet / hazatérés → dokk); a tablet megőrzi, így az oldal újratöltése
-    // sem veszíti el, egy HA-újraindulás (minden entitás last_changed-je újraíródik) pedig nem hozza vissza a régi útvonalat. Az érték a
-    // dokkolás ideje (last_changed), nem a mostani idő.
+    // a dokkolás pillanata, amikor a dashboard élőben látja (takarítás / szünet / hazatérés → dokk); a tablet megőrzi, így az
+    // oldal újratöltése sem veszíti el, egy HA-újraindulás (minden entitás last_changed-je újraíródik) pedig nem hozza vissza a régi útvonalat.
+    // az értéke a dokkolás ideje (last_changed), nem a mostani idő
     if (docked) try { localStorage.setItem(VAC_DOCKED_KEY, String(Math.min(lc, Date.now()))); } catch (e) { /* privát mód */ }
     V.st = mode;
     // dokkolva a dokkolóhelyen áll (a kivonó dokkolva már nem frissít, az utolsó pontja a dokkoló előtt lehet)
@@ -160,8 +162,8 @@ export class Vacuum {
     V.room = null;
     this._trail(ms, mode, vs);
     if (!show) {
-      // A rejtett rétegen ne fusson tovább a forgás / hullám / LED / útvonal animációja – a 0,6 mp-es elhalványulás UTÁN
-      // (megjelenéskor lent visszakerül; ha közben újra megjelent, nem nyúl hozzá).
+      // a rejtett rétegen ne fusson tovább a forgás / hullám / LED / útvonal animációja – a 0,6 mp-es elhalványulás UTÁN
+      // (megjelenéskor lent visszakerül; ha közben újra megjelent, nem nyúl hozzá)
       clearTimeout(V.offT);
       V.offT = this._host.later(() => { if (this._v === V && !V.mode) { V.box.classList.remove("fx", ...Object.keys(VAC_COL)); V.rt?.setAttribute("d", ""); } }, 650);
       this._fadeMarks();
@@ -174,9 +176,9 @@ export class Vacuum {
     V.lb.classList.toggle("dock", mode === "dock");
     const u = (pos[0] - VAC_ORIGIN[0]) / 10, v = (pos[1] - VAC_ORIGIN[1]) / 10, now = Date.now();
     if (u !== V.u || v !== V.v) {
-      // Rövid csúszással (legfeljebb 2,5 mp) ér a jelentett pontra, aztán vár a következőig. (A két frissítés közti ~10 mp
-      // alatt csúszva folyamatos lenne a mozgás, de egy frissítésnyit késne – élőben nagyon lemaradna.) Első elhelyezés,
-      // dokkolás és 4 m-nél nagyobb ugrás (újra-helymeghatározás): azonnal.
+      // rövid csúszással (legfeljebb 2,5 mp) ér a jelentett pontra, aztán vár a következőig (a két frissítés közti
+      // ~10 mp-es csúszás egy frissítésnyit késne, élőben nagyon lemaradna).
+      // Első elhelyezés, dokkolás és 4 m-nél nagyobb ugrás (újra-helymeghatározás): azonnal.
       const d = V.u == null ? Infinity : Math.hypot(u - V.u, v - V.v);
       const dur = d > 400 || mode === "dock" ? 0 : Math.min(2500, Math.max(1500, now - (V.t || now)));
       // Irány: mozgás közben a haladás iránya, álló helyzetben a robot saját iránya (a), a legrövidebb forgással.
@@ -213,7 +215,7 @@ export class Vacuum {
     // Hazatérés: szaggatott, a dokkoló felé áramló vonal.
     const du = (c.dock[0] - VAC_ORIGIN[0]) / 10, dv = (c.dock[1] - VAC_ORIGIN[1]) / 10;
     V.rt.setAttribute("d", mode === "ret" ? `M${u.toFixed(1)} ${v.toFixed(1)}L${du.toFixed(1)} ${dv.toFixed(1)}` : "");
-    // A pontsor áll, az irányt egy fénypont mutatja, amely a robottól a dokkig fut (styles.js .vcm; csak eltolás).
+    // a pontsor áll, az irányt egy fénypont mutatja, amely a robottól a dokkig fut (styles.js .vcm; csak eltolás)
     const cm = /** @type {HTMLElement} */ (V.rt.ownerSVGElement?.parentNode?.querySelector(".vcm"));
     if (cm && mode === "ret") for (const [k, x] of [["--cx0", `${u.toFixed(1)}px`], ["--cy0", `${v.toFixed(1)}px`], ["--cx1", `${du.toFixed(1)}px`], ["--cy1", `${dv.toFixed(1)}px`], ["--ca", `${Math.atan2(dv - v, du - u).toFixed(3)}rad`]]) cm.style.setProperty(k, x);
     this._fadeMarks();
@@ -238,15 +240,15 @@ export class Vacuum {
 
   // Takarított sáv: a térképképből a nyomvonal színű pontok → ház-JSON x/z vászon → a motor a padlóra rajzolja (a falak, bútorok takarják).
   _trail(ms, mode, vs) {
-    const V = this._v, hold = (+V.c.trail_hold || 0) * 60000, eng = this._host.engine(), view = this._host.view();
+    const V = this._v, hold = (+V.c.trail_hold || 0) * 60000, S = this._host.scene();
     const since = Date.now() - vacuumDockedAt(); // az élőben látott dokkolás óta (nem a vacuum last_changed-je: az újraindításkor friss lenne)
     const on = !!ms && !!mode && (mode !== "dock" || since < hold);
     clearTimeout(V.tt);
     if (on && mode === "dock") V.tt = setTimeout(() => { if (this._v === V) { V.key = null; this.update(); } }, hold - since + 500);
     const url = on && ms.attributes.entity_picture, cal = on && vacCal(ms.attributes.calibration_points);
-    if (!url || !cal) { eng?.setVacuumTrail(view, null); return; }
+    if (!url || !cal) { S.setVacuumTrail(null); return; }
     const src = url.startsWith("data:") ? url : url + (url.includes("?") ? "&" : "?") + "_=" + encodeURIComponent(ms.state);
-    if (V.turl === src) { if (V.t3) eng?.setVacuumTrail(view, V.t3); return; }
+    if (V.turl === src) { if (V.t3) S.setVacuumTrail(V.t3); return; }
     V.turl = src;
     const im = new Image();
     im.onload = () => {
@@ -280,7 +282,7 @@ export class Vacuum {
       for (const [x, y] of pts) ctx.fillRect(x - d / 2, y - d / 2, d, d);
       const y0 = FLOOR_HEIGHT[this._host.floor()] ?? 0;
       V.t3 = { canvas: cv, box: [TRAIL_CANVAS.x0, TRAIL_CANVAS.z0, TRAIL_CANVAS.sx, TRAIL_CANVAS.sz], y: [y0 - 0.03, y0 + 0.04], key: src, a: 0.85 };
-      if (V.mode || (V.st === "dock" && Date.now() - vacuumDockedAt() < hold)) this._host.engine()?.setVacuumTrail(this._host.view(), V.t3);
+      if (V.mode || (V.st === "dock" && Date.now() - vacuumDockedAt() < hold)) this._host.scene().setVacuumTrail(V.t3);
     };
     im.src = src;
   }
@@ -306,8 +308,8 @@ export class Vacuum {
   // „Poros végzett” buborék a kártya alján (20 mp, koppintásra eltűnik).
   _showDone(vs) {
     const H = this._host, V = this._v;
-    // A keretben (main-dashboard) a keret mutatja, a saját rétegében, a dokk fölött (house-vacuum-done esemény: dashboard/floors.js, popups.js) – a
-    // nézet alján nyitott ablak nélkül a dokk alá kerülne, ablaknál a dokkra lógna.
+    // a keretben (main-dashboard) a keret mutatja, a saját rétegében, a dokk fölött (house-vacuum-done esemény: dashboard/floors.js,
+    // popups.js) – a nézet alján nyitott ablak nélkül a dokk alá kerülne, ablaknál a dokkra lógna
     if (H.config().bare) {
       const st = this.stats(vs);
       H.emit("house-vacuum-done", { icon: "mdi:check-circle", title: `${V.c.name} végzett`,

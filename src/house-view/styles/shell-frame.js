@@ -1,6 +1,6 @@
 // A keret elrendezése (house-dashboard-impl).
 export const SHELL_FRAME_CSS = `
-        /* ---- a keret (house-dashboard-impl, korábban a Nappali haz-nappali-ja): csak elrendezés ----
+        /* ---- a keret (house-dashboard-impl): csak elrendezés ----
            bare: átlátszó, keret nélküli kártya, kitölti a helyét; place: a kép a --pic-left / --pic-top / --pic-width / --pic-height helyen (a beágyazó
            számolja), a kártya többi része átengedi az érintést (alatta a másik szint is kezelhető); a felugró ablakok rétege a
            teljes kártya. A hő- / páratérkép kapcsolója és színskálája a dashboard dokkjába kerül. pic_mask: a kép maszkja. */

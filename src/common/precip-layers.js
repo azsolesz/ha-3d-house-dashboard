@@ -1,21 +1,24 @@
 // Csapadék rétegekből: eső, zápor, hó, havas eső a keret hátterén – képkockánkénti rajzolás nélkül.
 //
-// Egy teljes képernyős vászon, amely minden képkockán újrarajzolná az összes cseppet (30 kép/mp, a tableten 1,6 millió képpont feltöltése a
-// videokártyára képkockánként), akadozást okozna. Ezért minden mélységi réteg egy EGYSZER megrajzolt vászon, amely csak eltolással (transform) mozog,
-// a videokártyán: a fő szálon nincs rajzolás, nincs rAF.
+// Egy teljes képernyős vászon, amely minden képkockán újrarajzolná az összes cseppet (30 kép/mp,
+// a tableten 1,6 millió képpont feltöltése a videokártyára képkockánként), akadozna a tableten. Ezért minden
+// mélységi réteg egy EGYSZER megrajzolt vászon, amely csak eltolással (transform) mozog, a videokártyán: a fő szálon nincs rajzolás, nincs rAF.
 //
 // A végtelenítés: a réteg tartalma a mozgás irányában P képpontonként ismétlődik (minden elem a (s·P, P) eltolt másolataival együtt van megrajzolva,
 // s = a dőlés), a vászon egy kör alatt pontosan (s·P, P)-t csúszik, majd elölről kezdi – a váltás nem látszik. Mélység: a közeli réteg elemei
-// nagyobbak, gyorsabbak, fényesebbek, a távolié apróbbak, lassabbak, halványabbak (a hó közeli pelyhei életlenek). A dőlés a szélsebességgel nő. A hó
-// rétegei lassan kilengenek (külön burkoló elem, szintén csak eltolás). Csökkentett mozgásnál a rétegek állnak (álló eső / hó).
+// nagyobbak, gyorsabbak, fényesebbek, a távolié apróbbak, lassabbak, halványabbak (a hó közeli pelyhei életlenek). A dőlés a szélsebességgel nő.
+// A hó rétegei lassan kilengenek (külön burkoló elem, szintén csak eltolás). Csökkentett mozgásnál a rétegek állnak (álló eső / hó).
 import { calm } from "./animations.js";
 
 const REF_AREA = 1024 * 1638; // a darabszámok erre a területre (a falitablet) értendők (a ház a nagy részét takarja: a csapadék a réseiben látszik)
 // t: fajta; P: ismétlődési magasság (px); v: esési sebesség (px/mp); n: látszó darab a tableten; q: a vászon felbontás-szorzója (a távoli réteg
 // fele felbontással is elég – memória); eső: len (hossz), w (vastagság), a (átlátszóság); hó: r (sugár), a, sway: [kilengés px, félperiódus mp]
 const KINDS = {
-  // A darabszámok a teljes méretű képeken való kipróbálás alapján vannak hangolva, mert a tarka háttéren a ritka csapadék alig látszott: a hó sűrűbb és nagyobb (≈ 700 pehely), az eső csíkjai hosszabbak és fényesebbek (≈ 420 csepp, mozgás-elmosásos,
-  // hosszú csíkokkal), a zápor ennek közel a duplája; a távoli réteg is 0,75-ös felbontású (0,5-nél az apró elemek elmosódtak). A ház a képernyő nagy részét takarja, a csapadék a réseiben látszik.
+  // a csapadék a tarka háttéren csak sűrűn és nagyban látszik (140 apró pehely az egész
+  // képernyőn kevés): a hó sűrű és nagy (≈ 700 pehely), az eső csíkjai hosszabbak és fényesebbek (≈ 420 csepp, mozgás-elmosásos, hosszú csíkokkal), a
+  // zápor ennek
+  // közel a duplája (a laptopos felvétel mérése szerint 140 pehely a képpontok csak 0,2–0,3 %-át fedi); a távoli réteg is 0,75-ös felbontású (0,5-nél
+  // az apró elemek elmosódnak). A ház a képernyő nagy részét takarja, a csapadék a réseiben látszik
   rain: [
     { t: "rain", P: 640, v: 1150, n: 60, q: 0.8, len: [56, 92], w: 2.4, a: [0.66, 0.95] },
     { t: "rain", P: 512, v: 880, n: 140, q: 0.75, len: [32, 54], w: 1.8, a: [0.5, 0.76] },

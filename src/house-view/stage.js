@@ -9,10 +9,10 @@ import { FLOOR_NAME, roomPolygon, roomCenter } from "./room-geometry.js";
 import HOUSE_ROOMS from "./rooms.json";
 
 export class StageMixin {
-  // A ház doboza a 1920 × 1200-as képtérben (x0, x1, y0, y1): ehhez igazítja a keret a kép helyét és méretét (--pic-left / --pic-top / --pic-width / --pic-height).
-  // A main-dashboardon a 3D-s kártya csak egy-egy szintet mutat (Kívül, Földszint, Emelet); a jelölők mindig a 3D-ből vetítve jelennek meg, a koppintás a
-  // szobapoligonokra érvényes. A doboz a betöltött modellből számolt cél-doboz (a ház alapnézetben a lehető legnagyobb; forgatáskor a motor illeszt), addig a szint
-  // rögzített doboza (fitBox).
+  // a ház doboza a 1920 × 1200-as képtérben (x0, x1, y0, y1): ehhez igazítja a keret a kép helyét és méretét (--pic-left / --pic-top / --pic-width / --pic-height).
+  // a main-dashboardon a 3D-s kártya csak egy-egy szintet mutat (Kívül, Földszint, Emelet); a jelölők mindig a 3D-ből
+  // vetítve, koppintás a szobapoligonokra. A doboz a betöltött modellből számolt cél-doboz (a ház alapnézetben a lehető legnagyobb;
+  // forgatáskor a motor illeszt), addig a szint rögzített doboza (fitBox)
   _houseBox() { return this._engine?.targetBox(this._floor) || fitBox(this._floor); }
 
   // A forgatási csoport: a szintek együtt fordulnak (in), a Kívül nézet külön (out).
@@ -20,7 +20,7 @@ export class StageMixin {
 
   _getEngine() {
     const c = this._config;
-    // A 3D-s nézet (szintek és Kívül) 1 perc érintés nélkül visszaáll az alapnézetbe (return_3d mp, 0 = soha).
+    // a 3D-s nézet (szintek és Kívül) 1 perc érintés nélkül visszaáll az alapnézetbe (return_3d mp, 0 = soha)
     return (this._engine = getEngine(c.model_path || `${c.path}/3d_21`, { version: c.model_version || "1", terrain: !!c.terrain, returnS: c.return_3d ?? 60 }));
   }
 
@@ -49,12 +49,13 @@ export class StageMixin {
     this._draft.build(stage); // huzat a nyitott ablakoknál / ajtóknál (drafts.js)
     this._heat.build(stage); // hőfodor a fűtő radiátorok fölött (radiator-heat.js)
     this._buildRoomMarkers(ov, pin, center);
+    this._boilerMarker.build(ov, pin, this._floor, CUT_HEIGHT[this._floor]);
     this._trash.build(ov, pin); // a kuka a bejárati lépcső előtt (trash.js; a jelölők közé csak akkor kerül, amikor látszik)
     this._buildCameraDots(ov, pin);
     this._bindOverlayTap(ov);
     this._bindOrbit(ov);
-    // A robot felirata és érintési felülete a jelölők ELÉ kerül a rétegben: így a 44 px-es felület a jelölők alatt van (ahol átfednek, a
-    // jelölőé a koppintás és a hosszú nyomás), a felirat és a robot közepe (.hc) a z-indexével felül marad (styles.js).
+    // a robot felirata és érintési felülete a jelölők ELÉ kerül a rétegben: így a 44 px-es felület a jelölők alatt
+    // van (ahol átfednek, a jelölőé a koppintás és a hosszú nyomás), a felirat és a robot közepe (.hc) a z-indexével felül marad (styles.js)
     if (this._vac.state()) ov.prepend(this._vac.state().lb);
     this._overlay = ov;
     this._popupLayer = this.shadowRoot.querySelector(".popl");
@@ -74,7 +75,7 @@ export class StageMixin {
       ld.style.left = `${((B[0] + B[1]) / 2 / 19.2).toFixed(2)}%`;
       ld.style.top = `${((B[2] + B[3]) / 2 / 12).toFixed(2)}%`;
       ld.innerHTML = `<span class="rg"><svg viewBox="0 0 44 44"><circle class="tr" cx="22" cy="22" r="19"></circle><circle class="pr" cx="22" cy="22" r="19" pathLength="100"></circle></svg>` +
-        `<span class="pc">0%</span></span><span class="cap">Betöltés…</span>`; // csak „Betöltés…” felirat
+        `<span class="pc">0%</span></span><span class="cap">Betöltés…</span>`; // csak „Betöltés…”
       stage.appendChild(ld);
       cv.classList.add("fade");
       this._on3dProgress(eng.progress || 0);
@@ -117,11 +118,11 @@ export class StageMixin {
     // néző látszik (lásd _onEngineFrame).
     const ancs = (o) => (o.ats || []).map((x) => (Array.isArray(x[0]) ? { p: new THREE.Vector3(...x[0]), n: x[1] || o.n || null } : { p: new THREE.Vector3(...x), n: o.n || null }));
     const anchor = (o) => o.at ? new THREE.Vector3(...o.at) : o.ats?.length ? ancs(o)[0].p : o.x != null ? eng.backProject(this._floor, o.x, o.y, planeY) : null;
-    // A szobajelölők pontosan a szoba közepén állnak (forgatva is), a ház-JSON alaprajzából.
+    // a szobajelölők pontosan a szoba közepén (forgatva is), a ház-JSON alaprajzából
     const plan = HOUSE_ROOMS[FLOOR_NAME[this._floor]];
-    // A jelölő a szoba közepe fölött áll, a falak tetejének magasságában (a szint vágása). A padló síkján ferde nézetben a szoba kamera felőli falához
-    // csúszna, nem a felülről látszó szoba (a falak tetejének körvonala) közepén állna. A szuterinnek nincs vágása: ott a belmagasság (1,95 m). A
-    // koppintás (_roomAtPointer) továbbra is a padlón dől el.
+    // a jelölő a szoba közepe fölött, a falak tetejének magasságában (a szint vágása; „legyen teljesen a falak
+    // tetejéig felvíve”). Eddig a padló síkján volt: ferde nézetben a szoba kamera felőli falához csúszott, nem a felülről látszó szoba (a falak
+    // tetejének körvonala) közepén állt. A szuterinnek nincs vágása: ott a belmagasság (1,95 m). A koppintás (_roomAtPointer) továbbra is a padlón dől el
     const markerY = plan ? CUT_HEIGHT[this._floor] ?? plan.elev + 1.95 : 0;
     const center = (o) => {
       if (!plan || o.camera || o.at || o.ats || o.belowWindow) return null;
@@ -136,7 +137,7 @@ export class StageMixin {
       el._anchors3d = o.ats?.length ? ancs(o) : null;
       el._facing = o.n || null; el._minFacing = o.fmin ?? 0.2;
       el._pos = [50, 50]; // mindig a 3D-ből vetítve (_onEngineFrame); az első képkockáig rejtve
-      // A hely a translate (markers.js applyMarkerTranslate), a left / top a .ov bal felső sarka.
+      // a hely a translate (markers.js applyMarkerTranslate), a left / top a .ov bal felső sarka
       el.style.left = "0"; el.style.top = "0"; el._bx = el._by = 0;
       el.style.visibility = "hidden"; el._vis = "hidden";
     };
@@ -151,8 +152,10 @@ export class StageMixin {
       const m = document.createElement("div");
       m.className = "mk";
       m.innerHTML = `<svg class="r4" viewBox="0 0 54 54"></svg><ha-icon icon="${r.icon}"></ha-icon>` +
-        // notmp – a jelölő nem kap hőfok / pára címkét (az udvaré: a kinti pára az időjárás-kártyán és az előrejelzés-ablakban van).
-        ((r.climate || r.temp || r.hum) && !r.notmp ? `<span class="tmp${r.tmpEnd ? " end" : ""}"></span>` : "");
+        // notmp – a jelölő nem kap hőfok / pára címkét (az udvaré: a kinti pára az időjárás-kártyán és az előrejelzés-ablakban van);
+        // a Mosókonyháé a futó gépek (laundry-label.js), rejtve, amíg egyik sem megy
+        ((r.climate || r.temp || r.hum) && !r.notmp ? `<span class="tmp${r.tmpEnd ? " end" : ""}"></span>` : r.laundry ? `<span class="tmp" data-side hidden></span>` : "");
+      if (r.laundry) m.classList.add("laundry");
       if (r.lights?.length) {
         m.insertAdjacentHTML("beforeend", `<svg class="hr" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.5"></circle></svg>`);
         m.addEventListener("pointerdown", (ev) => this._lights.longPress(ev, m, r));
@@ -160,15 +163,15 @@ export class StageMixin {
       }
       m.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        // A hosszú nyomás (lámpák le) felengedésekor jövő kattintás nem nyit ablakot – időkorlát nélkül (különben 1,8 mp-nél tovább nyomva az
-        // ablak is kinyílna); a jelzőt a következő lenyomás törli (lights.js).
+        // a hosszú nyomás (lámpák le) felengedésekor jövő kattintás nem nyit ablakot – időkorlát nélkül (különben 1,8 mp-nél
+        // tovább nyomva az ablak is kinyílna); a jelzőt a következő lenyomás törli (lights.js)
         if (m._swallowClick) { m._swallowClick = false; return; }
         this._openPopupId = this._openPopupId === r.id ? null : r.id;
         this._update();
       });
       pin(m, r);
-      // A szintnézet kültéri jelölője (Kint: nincs szobapoligonja, a padló síkján a ház mellett van) – forgatva a ház mögé kerülhet, ilyenkor a fal
-      // takarja (markers.js: _updateOcclusion).
+      // a szintnézet kültéri jelölője (Kint: nincs szobapoligonja, a padló síkján a ház mellett van) – forgatva a ház mögé kerülhet,
+      // ilyenkor a fal takarja (markers.js: _updateOcclusion)
       m._outdoor = this._floor !== "kulso" && !center(r);
       ov.appendChild(m);
       this._marks[r.id] = m;
@@ -184,23 +187,23 @@ export class StageMixin {
       d.title = c.name;
       d.innerHTML = `<ha-icon icon="mdi:cctv"></ha-icon><span class="lbl"><ha-icon icon="mdi:account"></ha-icon>Személy · most</span>` +
         `<span class="nb" hidden title="Éjszakai napló"></span>`;
-      // A hosszú nyomás (pillanatkép) felengedésekor jövő kattintás sem a naplót, sem a kamera ablakát nem nyitja – időkorlát nélkül (különben
-      // 1,15 mp-nél tovább nyomva az ablak is kinyílna); a jelzőt a következő lenyomás törli (camera-alerts.js: bindPeek).
+      // a hosszú nyomás (pillanatkép) felengedésekor jövő kattintás sem a naplót, sem a kamera ablakát nem nyitja – időkorlát
+      // nélkül (különben 1,15 mp-nél tovább nyomva az ablak is kinyílna); a jelzőt a következő lenyomás törli (camera-alerts.js: bindPeek)
       const swallow = () => { if (!d._swallowClick) return false; d._swallowClick = false; return true; };
       this._camAlerts.bindPeek(d, c);
       d.addEventListener("click", (ev) => {
         ev.stopPropagation();
         if (swallow()) return;
-        // A napló-jelvény (.nb) kattintása is itt kezelődik, a jelvénynek nincs saját kezelője. Érintésnél a Chrome a koppintást a saját
-        // kattintás-kezelővel bíró leszármazottra igazítja: a pötty közepére koppintva is a jelvényre ment, és a napló nyílt meg (egérrel nem). Kezelő
-        // nélkül a jelvény nem ilyen célpont; ami rá esik (a kör jobb felső része, ill. a jelvény maga), az továbbra is a napló.
+        // a napló-jelvény (.nb) kattintása is itt, a jelvénynek nincs saját kezelője. Érintésnél a
+        // Chrome a koppintást a saját kattintás-kezelővel bíró leszármazottra igazítja: a pötty közepére koppintva is a jelvényre ment, és a napló nyílt
+        // meg (egérrel nem). Kezelő nélkül a jelvény nem ilyen célpont; ami rá esik (a kör jobb felső része, ill. a jelvény maga), az továbbra is a napló
         if (ev.target.closest?.(".nb")) { this._openPopupId = `log:${c.id}`; this._update(); return; }
         const k = `cam:${c.id}`;
         this._openPopupId = this._openPopupId === k ? null : k;
         this._update();
       });
-      // A földszinti nézetben a kamera pöttye a kamera valódi helyén áll (a 2D-s képpontból a padló síkjára vetítve forgatáskor
-      // elcsúszna): a kamera helye a homlokzaton (a Kívül nézet at-ja), irányszűrés nélkül.
+      // a földszinti nézetben az első és a hátsó kamera pöttye nem a kamerán volt (a 2D-s képpontból
+      // a padló síkjára vetítve forgatáskor elcsúszott): a kamera helye a homlokzaton (a Kívül nézet at-ja), irányszűrés nélkül
       const k3 = this._floor === "foldszint" && !c.at ? (CAMS.kulso || []).find((k) => k.id === c.id) : null;
       pin(d, k3?.at ? { ...c, at: k3.at } : c);
       ov.appendChild(d);
@@ -214,8 +217,8 @@ export class StageMixin {
       if (ev.target !== ov) return;
       const tv = this._tv.atPointer(ev);
       if (tv) { const k = `tv:${tv.tv}`; this._openPopupId = this._openPopupId === k ? null : k; this._update(); return; }
-      // A szobakamera képe a falak tetejének magasságában látszik, a padló-raycast (_roomAtPointer) ferde nézetben ~90 px-re mellé esne: előbb a
-      // megjelenített kép körvonala dönt (room-cameras.js).
+      // a szobakamera képe a falak tetejének magasságában látszik, a padló-raycast (_roomAtPointer) ferde nézetben ~90 px-re
+      // mellé esett (a kép felső része a Hálószoba ablakát nyitotta, a bal széle semmit): előbb a megjelenített kép körvonala dönt (room-cameras.js)
       const rcHit = this._roomCams.atPointer(ev);
       if (rcHit) { this._roomCams.fullscreen(rcHit); return; }
       const rid = this._roomAtPointer(ev);
@@ -291,7 +294,8 @@ export class StageMixin {
     setTimeout(() => { ld.classList.add("out"); setTimeout(() => ld.remove(), 700); }, 250);
   }
 
-  // A modell nem töltődött be: felirat a ház helyén. retry – a motor később újrapróbálja (a felirat ezt jelzi).
+  // a modell nem töltődött be: felirat a ház helyén
+  // retry – a motor később újrapróbálja (a felirat ezt jelzi)
   _on3dFail(e, retry) {
     this._loadingIndicator?.remove(); this._loadingIndicator = null;
     this.shadowRoot?.querySelector("canvas.v3d.fade")?.classList.add("on");

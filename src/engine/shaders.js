@@ -28,13 +28,13 @@ uniform sampler2D tNT, tVD; // az 1. atlasznak (terep, pincelejáró) is van nap
 uniform sampler2D tVD, tVN;
 #endif
 uniform float sDay, sNight, uNight, sOpen, uAllOpen, uNB, sNB, sNT, sVD, sVN, uLamp, uDayMul, uNightMul; uniform vec3 uEmis; uniform float sN[5];
-// szobahatások (a 2D-s szobamaszkok megfelelője) a ház alaprajzán: tFx = árnyalat (hő-/páratérkép, kijelölt, porszívó)
+// szobahatások (a 2D-s szobamaszkok megfelelője) a ház alaprajzán: tFx = árnyalat (hő-/páratérkép, kijelölt, porszívó),
 // tFx2 = r: kijelölt szoba, g: figyelmeztetés, b: riasztás (lüktet); kijelölt szobánál a ház többi része elsötétül
 // a két szobahatás-vászon és a szobánkénti nappali szorzó egyetlen segédtextúrában (4 sáv: árnyalat, jelzők, szorzó, a padló
 // elmosott szorzója) –
 // a shader a 16 textúraegység határán volt
 uniform sampler2D tAux; uniform float uFx, uSel, uTime, uStill; uniform vec2 uFxY;
-// (animációk): a riasztás „szívdobbanása” – egy lágy dudor t0-tól len mp-ig (sin²), a ciklus többi részében 0 (uTime: a cikluson belüli idő)
+// a riasztás „szívdobbanása” – egy lágy dudor t0-tól len mp-ig (sin²), a ciklus többi részében 0 (uTime: a cikluson belüli idő)
 float beat(float t0, float len) { float x = (uTime - t0) / len; return x > 0.0 && x < 1.0 ? pow(sin(3.14159265 * x), 2.0) : 0.0; }
 const vec4 AUXB = vec4(${AUX_GRID.x0.toFixed(2)}, ${AUX_GRID.z0.toFixed(2)}, ${AUX_GRID.sx.toFixed(2)}, ${AUX_GRID.sz.toFixed(2)});
 vec4 aux(vec2 fu, float k) { return texture2D(tAux, vec2(fu.x, (clamp(fu.y, 0.003, 0.997) + k) / 2.0)); }
@@ -46,7 +46,7 @@ uniform sampler2D tVac; uniform float uVac; uniform vec4 uVacBox; uniform vec2 u
 varying vec2 vUv; varying vec2 vUvL; varying vec3 vW;
 void main(){
   #include <clipping_planes_fragment>
-  // (GE-1): NOPIT – a geometriával vágott hálók anyagában nincs discard (engine/cut.js, loader.js _buildFastPath)
+  // NOPIT – a geometriával vágott hálók anyagában nincs discard (engine/cut.js, loader.js _buildFastPath)
   #ifndef NOPIT
   if (uBot > 0.5 && vW.y < -0.92) {
     if (!(vW.x > 100.0 && vW.x < 101.0 && vW.z > 100.0 && vW.z < 101.0)) discard;
@@ -105,7 +105,7 @@ void main(){
       vec4 t = aux(fu, 0.0); vec3 f2 = aux(fu, 1.0).rgb;
       col = mix(col, t.rgb, t.a);
       // figyelmeztetés / riasztás: mint a 2D .rm.warn / .rm.crit lüktetése (rgba(240,198,116,.08….42), rgba(239,107,94,.12….55))
-      // (animációk): szinuszhullám helyett dobbanás – sárga: egy lágy (0,9 mp), piros: kettős (0,34 + 0,44 mp), köztük nyugalmi fény
+      // szinuszhullám helyett dobbanás – sárga: egy lágy (0,9 mp), piros: kettős (0,34 + 0,44 mp), köztük nyugalmi fény;
       // álló kiemelésnél (uStill) a régi álló erősség (sárga ~2/3, piros ~3/4)
       float bw = uStill > 0.5 ? 0.6 : beat(0.0, 0.9), bc = uStill > 0.5 ? 0.72 : max(beat(0.0, 0.34), 0.75 * beat(0.4, 0.5));
       col = mix(col, vec3(0.941, 0.776, 0.455), f2.g * (0.14 + 0.28 * bw));
@@ -114,8 +114,7 @@ void main(){
     }
     if (uSel > 0.5) col *= mix(0.55, 1.0, sel); // a 2D div.dim-je: rgba(0,0,0,.45) a többi részen
   }
-  // a col már a kész sRGB-érték – eddig dec() + colorspace_fragment oda-vissza alakította (ugyanaz a kép, két pow-val
-  // kevesebb képpontonként)
+  // A col kész sRGB-érték, az oda-vissza alakítás képpontonként két fölösleges pow művelet lenne.
   gl_FragColor = vec4(col, 1.0);
 }`;
 export const INDICATOR_VERTEX_SHADER = `

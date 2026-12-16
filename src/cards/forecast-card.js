@@ -6,17 +6,20 @@ import { adoptSharedStyles } from "../common/design.js";
 import { CONDITION_LABELS, weatherIconSvg, tempColor, WET_CONDITIONS, isWetHour } from "../common/weather-icons.js";
 import { defineElement, sunInfo } from "../common/ha-compat.js";
 import { subscribeForecast, unsubscribeForecast, outdoorTemp, outdoorHum, huNum } from "./weather-card.js"; // az időjárás-kártyával közös részek
+import { offlineNote } from "../common/domain/internet.js";
 
 // =====================================================================================================================
-// house-forecast-card – egyetlen, összeszedett előrejelzés-ablak az időjárás-kártya órás sávjára és napjaira koppintva (a két weather-chart-card ablak – óránkénti és napi – helyett). A dashboard
-// dizájnjával (üveg-csempék, pezsgő akcentus, a hőmérséklet-paletta, az időjárás-kártya saját ikonjai):
+// house-forecast-card – egyetlen, összeszedett előrejelzés-ablak az időjárás-kártya órás sávjára és napjaira koppintva
+// (a korábbi két weather-chart-card ablak – óránkénti és napi – helyett). A dashboard dizájnjával (üveg-csempék, pezsgő akcentus,
+// a hőmérséklet-paletta, az időjárás-kártya saját ikonjai):
 //   1. most: nagy ikon és hőfok, mai ↑/↓, egy mondatos összefoglaló (csapadék, szél, holnapi változás);
 //      négy csempe: Szél (irány-nyíl, max.), Csapadék (24 óra összege, legnagyobb esély), Napfény (napív a Nap helyével), Hold (fázis)
 //   2. óránként (36 óra): hőmérséklet-görbe a hőfok színeivel, alatta csapadék-oszlopok (esély + mm), szél-nyilak;
 //      éjszaka sötétebb sáv, éjfélnél a nap neve, a „Most” oszlop pezsgő lencsében
 //   3. napok (15): min–max sáv közös skálán, csapadék mm; koppintásra (ha az órás sávban van) odagörget
-// Animációk (egyszeriek, csökkentett mozgásnál nincsenek): beúszó csempék, felpörgő hőfok, kirajzolódó görbe, növekvő oszlopok, beforduló szélnyilak, lépcsőzetes napsorok. Adat:
-// weather/subscribe_forecast (napi + óránkénti), sun.sun. Beállítás: { type: custom:house-forecast-card, entity, hours?: 36, days?: 15, focus?: "daily" (megnyitáskor a napokhoz görget), focus_day?:
+// Animációk (egyszeriek, csökkentett mozgásnál nincsenek): beúszó csempék, felpörgő hőfok, kirajzolódó görbe, növekvő oszlopok,
+// beforduló szélnyilak, lépcsőzetes napsorok. Adat: weather/subscribe_forecast (napi + óránkénti), sun.sun.
+// Beállítás: { type: custom:house-forecast-card, entity, hours?: 36, days?: 15, focus?: "daily" (megnyitáskor a napokhoz görget), focus_day?:
 // "ÉÉÉÉ-HH-NN" (a kis kártya napjára koppintva –
 //   megnyitáskor ahhoz a naphoz görget, kijelöli és egyszer felvillantja; az órás sávot is a nap elejére húzza, ha benne van),
 //   outdoor_temp?: kinti hőmérő szenzor – ha elérhető, a nagy szám és a „Most” oszlop ez, mint az időjárás-kártyán,
@@ -63,7 +66,7 @@ export class HouseForecastCard extends HouseCard {
       .tile {  border: 0; background: var(--d-surface); box-shadow: none; border-radius: var(--d-r-block); }
       h4 { display: flex; align-items: baseline; gap: 8px; font-weight: 600; text-transform: uppercase;  margin: 24px 6px 10px; font-size: var(--d-label-size); letter-spacing: var(--d-label-track); color: var(--d-t3); }
       h4 span { text-transform: none; font-weight: 500; }
-      /* Előrejelzés | Radar váltó és a radarkép (radar_entity) */
+      /* ---- Előrejelzés | Radar váltó és a radarkép (radar_entity) ---- */
       ${FX_CSS}
       [hidden] { display: none !important; }
       .vw { display: flex; margin: 0 0 14px; }
@@ -75,10 +78,12 @@ export class HouseForecastCard extends HouseCard {
       .seg .ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n)); transform: translateX(calc(var(--i) * (100% + 3px)));
         border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 0; background: var(--d-sel-bg, rgba(255,255,255,.14)); box-shadow: var(--d-sel-sh, none); }
       .seg .ind .sh { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; transform: translateX(-120%) skewX(-20deg); opacity: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); }
-      /* Radarra váltva az ablak alacsonyabb lenne, a browser_mod újraközépre tette, és a választó elugrott az ujj alól – a radar nézet legalább akkora, amekkora az előrejelzés volt (_setView: min-height), a kép benne függőlegesen középen */
+      /* Radarra váltva az ablak alacsonyabb lenne, a browser_mod újraközépre tette, és a választó elugrott az ujj alól – a radar nézet
+         legalább akkora, amekkora az előrejelzés volt (_setView: min-height), a kép benne függőlegesen középen */
       .rad:not([hidden]) { display: flex; flex-direction: column; justify-content: center; }
       .rw { position: relative; overflow: hidden; padding: 0; }
-      /* PC-n a kép a teljes szélességre nőtt (~1125 px magas, a felirat csak görgetve látszott): legfeljebb a képernyő 70 %-a magas arányosan, vízszintesen középen */
+      /* PC-n a kép a teljes szélességre nőtt (~1125 px magas, a felirat csak görgetve látszott): legfeljebb a képernyő 70 %-a magas,
+         arányosan, vízszintesen középen */
       .rw .im { position: relative; aspect-ratio: 937 / 626; background: rgba(255,255,255,.03); width: min(100%, calc(70vh * 937 / 626)); margin: 0 auto; }
       .rw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .45s; }
       .rw img.ok { opacity: 1; }
@@ -187,7 +192,7 @@ export class HouseForecastCard extends HouseCard {
     if (seg) {
       bindTapFx(seg, "button");
       seg.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) this._setView(b.dataset.v); });
-      // Megnyitáskor a lencse a helyén áll (nincs felpattanás / szikra) – mozgás csak a nézetváltáskor
+      // megnyitáskor a lencse a helyén áll (nincs felpattanás / szikra) – mozgás csak a nézetváltáskor
     }
     this._unsub();
   }
@@ -196,7 +201,9 @@ export class HouseForecastCard extends HouseCard {
     this._hass = h;
     if (!this._subs && h.connection && this.isConnected) this._subscribe();
     const s = h.states[this._c.entity], sun = sunInfo(h);
-    const k = `${s?.state}|${s?.attributes.temperature}|${sun.up}|${sun.nextRising}|${this._c.outdoor_temp ? h.states[this._c.outdoor_temp]?.state : ""}|${outdoorHum(h, this._c, s)}`;
+    // a kinti hőmérő és a pára is újrarajzolást kér
+    const k = `${s?.state}|${s?.attributes.temperature}|${sun.up}|${sun.nextRising}|${this._c.outdoor_temp ?
+      h.states[this._c.outdoor_temp]?.state : ""}|${outdoorHum(h, this._c, s)}`;
     if (k !== this._key) { this._key = k; this._render(); }
     if (this._view === "radar") this._renderRadar();
   }
@@ -210,8 +217,8 @@ export class HouseForecastCard extends HouseCard {
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
     lens(seg, from, to, 3);
     const wrap = r.querySelector(".wrap"), rad = r.querySelector(".rad");
-    // A kártya magassága a váltáskor marad (a browser_mod ne igazítsa újra középre, a választó ne ugorjon el): a radar nézet legalább akkora, amekkora az
-    // előrejelzés most – de ha az ablaknál magasabb (görgethető), csak a képernyő aljáig (így a középre tett kép látszik); visszaváltáskor elengedi
+    // a kártya magassága a váltáskor marad (a browser_mod ne igazítsa újra középre, a választó ne ugorjon el): a radar nézet legalább akkora,
+    // amekkora az előrejelzés most – de ha az ablaknál magasabb (görgethető), csak a képernyő aljáig (így a középre tett kép látszik); visszaváltáskor elengedi
     if (v === "radar") { const top = wrap.getBoundingClientRect().top; rad.style.minHeight = `${Math.round(Math.max(0, Math.min(wrap.offsetHeight, innerHeight - top)))}px`; }
     else rad.style.minHeight = "";
     wrap.hidden = v !== "fc"; rad.hidden = v !== "radar";
@@ -229,11 +236,11 @@ export class HouseForecastCard extends HouseCard {
     nm.textContent = st ? `${st.attributes.friendly_name || "Radarkép"} · Időkép` : `Nincs ilyen radarkép: ${this._c.radar_entity}`;
     const d = st ? new Date(st.state) : null;
     tm.textContent = d && !isNaN(d) ? `Frissítve ${hm(d)}` : "";
-    if (!pic) { ld.hidden = false; ld.textContent = "A radarkép most nem érhető el"; img.removeAttribute("src"); img.classList.remove("ok"); this._pic = null; return; }
+    if (!pic) { ld.hidden = false; ld.textContent = "A radarkép most nem érhető el" + offlineNote(h); img.removeAttribute("src"); img.classList.remove("ok"); this._pic = null; return; }
     if (pic === this._pic) return;
     this._pic = pic;
     img.onload = () => { img.classList.add("ok"); ld.hidden = true; };
-    img.onerror = () => { ld.hidden = false; ld.textContent = "A radarkép most nem érhető el"; };
+    img.onerror = () => { ld.hidden = false; ld.textContent = "A radarkép most nem érhető el" + offlineNote(this._hass); };
     img.src = h.hassUrl ? h.hassUrl(pic) : pic;
   }
 
@@ -248,7 +255,7 @@ export class HouseForecastCard extends HouseCard {
 
   // napkelte / napnyugta ma (a sun.sun a következőt adja; ha már elmúlt, egy nappal korábbi ≈ a mai, percre)
   _sun() {
-    const a = sunInfo(this._hass); // a nap adatai a közös HA-kompatibilitási rétegből (ha-compat)
+    const a = sunInfo(this._hass); // ha-compat
     if (!a.nextRising || !a.nextSetting) return null;
     const now = new Date(), day = 864e5;
     let rise = new Date(a.nextRising), set = new Date(a.nextSetting);
@@ -263,7 +270,7 @@ export class HouseForecastCard extends HouseCard {
     const s = h.states[this._c.entity];
     if (!s) { wrap.innerHTML = `<div class="wait">Nincs ilyen időjárás-entitás: ${escapeHtml(this._c.entity)}</div>`; return; }
     if (!this._forecast.hourly || !this._forecast.daily) { // sikertelen feliratkozásnál (amíg újrapróbál) ezt írja, nem „betöltése…”-t
-      if (this._fcErr && !wrap.querySelector(".hero")) wrap.innerHTML = `<div class="wait">Az előrejelzés most nem érhető el</div>`;
+      if (this._fcErr && !wrap.querySelector(".hero")) wrap.innerHTML = `<div class="wait">Az előrejelzés most nem érhető el${offlineNote(h)}</div>`;
       return;
     }
     const now = new Date(), sun = this._sun(), t = outdoorTemp(h, this._c, s); // outdoor_temp, ha meg van adva és elérhető
@@ -271,7 +278,8 @@ export class HouseForecastCard extends HouseCard {
     const ic = (c, n) => `<span class="wi">${weatherIconSvg(c, n)}</span>`;
     const hourly = this._forecast.hourly.filter((x) => new Date(x.datetime) > new Date(now - 3600e3)).slice(0, this._c.hours);
     const daily = this._forecast.daily.filter((d) => new Date(d.datetime) >= new Date(now.toDateString())).slice(0, this._c.days);
-    if (!hourly.length) { wrap.innerHTML = `<div class="wait">Nincs órás előrejelzés</div>`; return; } // üres / elavult órás listánál a P.at(-1)[0] kivételt dobna, a kártya „betöltés”-en ragadna
+    // üres / elavult órás listánál a P.at(-1)[0] kivételt dobott, a kártya „betöltés”-en ragadt
+    if (!hourly.length) { wrap.innerHTML = `<div class="wait">Nincs órás előrejelzés</div>`; return; }
     // a mai ↑/↓: ha az Időkép este már holnaptól adja a napokat, a hátralévő órákból
     let today = daily.find((d) => dayKey(new Date(d.datetime)) === dayKey(now));
     if (!today) {
@@ -283,8 +291,8 @@ export class HouseForecastCard extends HouseCard {
     // ---- összefoglaló mondat ----
     const h24 = hourly.slice(0, 24), wet = hourly.find(isWetHour);
     const sm = [];
-    // Ha most is csapadékos az idő (a fejlécben pl. „Esős”), a mondat ezzel kezd; ha az órás lista száraz, „utána … nem lesz csapadék” – különben „Esős”
-    // alatt „A következő 36 órában nem lesz csapadék” állna
+    // ha most is csapadékos az idő (a fejlécben pl. „Esős”), a mondat ezzel kezd; ha az órás lista száraz, „utána … nem lesz csapadék” –
+    // különben „Esős” alatt „A következő 36 órában nem lesz csapadék” állna
     const nowWet = WET_CONDITIONS.includes(s.state);
     if (nowWet) {
       const what = { snowy: "most havazik", "snowy-rainy": "most havas eső esik", hail: "most jégeső esik", "lightning-rainy": "most zivatar van" }[s.state] || "most esik";
@@ -329,13 +337,14 @@ export class HouseForecastCard extends HouseCard {
     const hero = `<div class="hero"><div class="now tile" style="--glow:${night && s.state === "sunny" ? "#c9d3e6" : glow}">` +
       `<div class="nr">${ic(s.state, night)}<span class="tt" data-t="${t ?? ""}">${r0(t)}</span><div class="cn"><b>${escapeHtml(night && s.state === "sunny" ? CONDITION_LABELS["clear-night"] : CONDITION_LABELS[s.state] || s.state)}</b>` +
       `<span>${today ? `↑ <em>${r0(today.temperature)}</em>  ↓ <em>${r0(today.templow)}</em>` : ""}</span>` +
-      (hum != null ? `<span class="hu"><ha-icon icon="mdi:water-percent"></ha-icon>Pára <em>${Math.round(hum)}%</em></span>` : "") + `</div></div>` + // kinti pára
+      // kinti pára
+      (hum != null ? `<span class="hu"><ha-icon icon="mdi:water-percent"></ha-icon>Pára <em>${Math.round(hum)}%</em></span>` : "") + `</div></div>` +
       `<div class="sm"><ha-icon icon="${nowWet || wet ? (/snow/.test(nowWet ? s.state : wet.condition) ? "mdi:weather-snowy" : "mdi:umbrella-outline") : "mdi:information-outline"}"></ha-icon><span>${escapeHtml(smTxt)}</span></div></div>${tiles}</div>`;
 
     // ---- óránkénti sáv ----
     let hrs = "";
-    // A nem szám hőfokú (null / hiányzó) órák kimaradnak a görbéből, a pontokból és a feliratokból – különben a görbe 0°-ra zuhanna, ill. „NaN°” felirat és
-    // SVG-hiba lenne. A „Most” oszlop (az első) a nagy szám.
+    // a nem szám hőfokú (null / hiányzó) órák kimaradnak a görbéből, a pontokból és a feliratokból – különben a görbe 0°-ra zuhanna, ill. „NaN°”
+    // felirat és SVG-hiba lenne.: a „Most” oszlop (az első) a nagy szám.
     const num = (v) => typeof v === "number" && isFinite(v);
     const tv = hourly.map((x, i) => (i === 0 && num(t) ? t : x.temperature)), PI = tv.map((v, i) => (num(v) ? i : -1)).filter((i) => i >= 0);
     const temps = PI.map((i) => tv[i]);
@@ -348,7 +357,7 @@ export class HouseForecastCard extends HouseCard {
       const cls = ["hc", i === 0 && "cur", nts[i] && i > 0 && "nt", nts[i] && !nts[i - 1] && "ns", nts[i] && !nts[i + 1] && "ne", md && "md"].filter(Boolean).join(" ");
       const lb = i === 0 ? "Most" : md ? `<span class="dy">${DAYS3[d.getDay()]}</span>` : `${String(d.getHours()).padStart(2, "0")}`;
       const ws = x.wind_speed ?? 0;
-      // A „Most” oszlop ikonja a mostani állapot (mint a fejlécben és az időjárás-kártya „Most” oszlopában), nem az első órás előrejelzésé
+      // a „Most” oszlop ikonja a mostani állapot (mint a fejlécben és az időjárás-kártya „Most” oszlopában), nem az első órás előrejelzésé
       hrs += `<div class="${cls}" data-d="${dayKey(d)}"><span class="h${md ? " dy" : ""}">${lb}</span>${i === 0 ? ic(s.state, night) : ic(x.condition, nts[i])}<span class="cv"></span>` +
         `<span class="pr" title="${pp}% · ${huNum(mm)} mm"><i class="${pp < 5 && mm < .1 ? "z" : ""}" style="height:${Math.max(2, Math.round(pp / 100 * 34))}px;opacity:${(.35 + pp / 150).toFixed(2)}"></i></span>` +
         `<span class="pp${pp < 10 && mm < .1 ? " z" : ""}">${mm >= .1 ? `${mm.toFixed(1).replace(".", ",")}` : `${pp}%`}</span>` +
@@ -388,15 +397,15 @@ export class HouseForecastCard extends HouseCard {
       this._toDay(b.dataset.d);
     });
     if (!this._anim) {
-      this._anim = true; // nyitáskor nincs beúszás / felpörgés / görbe-kirajzolás – az adat azonnal látszik
+      this._anim = true; // nyitáskor nincs beúszás / felpörgés / görbe-kirajzolás – az adat azonnal látszik (dashboard-mozgásszabály)
       const fd = /^(\d{4})-(\d\d)-(\d\d)$/.exec(this._c.focus_day || "");
       if (fd) requestAnimationFrame(() => this._focusDay(dayKey(new Date(+fd[1], /** @type {any} */ (fd[2]) - 1, +fd[3]))));
       else if (this._c.focus === "daily") requestAnimationFrame(() => wrap.querySelector("h4:last-of-type")?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }));
     }
   }
 
-  // Megnyitás a kis kártya egy napjáról – a nap sora középre görget, kijelölődik és felvillan; az órás sáv (oldalra, az ablak görgetése nélkül) a
-  // nap első órájára áll, ha a nap benne van. Ha a nap nincs a listában, a napokhoz görget (mint a focus: "daily").
+  // megnyitás a kis kártya egy napjáról – a nap sora középre görget, kijelölődik és felvillan; az órás sáv (oldalra, az ablak görgetése
+  // nélkül) a nap első órájára áll, ha a nap benne van. Ha a nap nincs a listában, a napokhoz görget (mint a focus: "daily").
   _focusDay(k) {
     const r = this.shadowRoot, row = r.querySelector(`.d[data-d="${CSS.escape(k)}"]`);
     if (!row) { r.querySelector("h4:last-of-type")?.scrollIntoView({ block: "start" }); return; }

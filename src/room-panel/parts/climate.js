@@ -1,5 +1,5 @@
-// Szobapanel – termosztát: a célhőfok tartománya, beállítása és kiírása. A HouseRoomPanelView metódusai szó szerint ide kerültek; a
-// room-panel.js fűzi vissza (common/mixins.js: applyMixins).
+// Szobapanel – termosztát: a célhőfok tartománya, beállítása és kiírása.
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import * as fx from "../../common/animations.js";
 import { isUnavailable as UN } from "../../common/core/state.js";
 import { num } from "../shared.js";
@@ -19,14 +19,14 @@ export class RoomPanelClimateMixin {
     this._pend = v; this._pendAt = Date.now();
     this._target(v, true);
     clearTimeout(this._thermostatTimer);
-    // Hibánál a függő cél azonnal törlődik (nem látszik 8 mp-ig a nem beállított érték).
+    // hibánál a függő cél azonnal törlődik (nem látszik 8 mp-ig a nem beállított érték)
     this._thermostatTimer = setTimeout(() => this._call("climate", "set_temperature", { entity_id: this._c.climate, temperature: v }, this.shadowRoot.querySelector(".cl"))
       .then((ok) => { if (!ok && this._pend === v) { this._pend = null; this._render(); } }), 600);
   }
-  // A célhőfok kiírása: változáskor a szám a változás irányába gördül, rövid időre meleg / hideg színt kap. A keresés a klíma
-  // blokkjára szűkítve (.cl .tg): redőnymozgás alatt a _showCoverGoal a redőny .win elemére is „tg” osztályt tesz, és a sima ".tg"
-  // azt találná meg (b = null → TypeError); a hiba a _render-t a redőny-blokk előtt megállítaná, így az osztály sem kerülne le, és
-  // a panel újratöltésig nem frissülne (célhő, fűtés sora, redőny, porszívó; a +/− sem küldene).
+  // a célhőfok kiírása: változáskor a szám a változás irányába gördül, rövid időre meleg / hideg színt kap
+  // a keresés a klíma blokkjára szűkítve (.cl .tg). Redőnymozgás alatt a _showCoverGoal a redőny .win elemére is „tg”
+  // osztályt tesz, és a sima ".tg" azt találta meg (b = null → TypeError); a hiba a _render-t a redőny-blokk előtt állította meg,
+  // így az osztály sem került le, és a panel újratöltésig nem frissült (célhő, fűtés sora, redőny, porszívó; a +/− sem küldött).
   _target(v, pend) {
     const tg = this.shadowRoot.querySelector(".cl .tg"), b = tg?.querySelector("b"), old = this._targetValue;
     if (!b) return;

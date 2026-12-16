@@ -5,16 +5,16 @@ import { CAMS, OPEN_CAM_VIEWS, escapeHtml, seesText, camSees, CAM_RATIO, camSize
 import { hasCardHelpers, cardHelpers, createCard } from "../common/ha-compat.js";
 import { markerXY } from "./marker-position.js";
 
-// Az ✕-szel bezárt értesítés némítása kameránként (cam_alert_mute mp) – localStorage-ban, így a többi szint nézete és egy újratöltés
-// (a tablet hajnali újraindítása) után is érvényes
+// az ✕-szel bezárt értesítés némítása kameránként (cam_alert_mute mp) – localStorage-ban, így a többi szint nézete és egy
+// újratöltés (a tablet hajnali újraindítása) után is érvényes
 const MUTE_KEY = "house-cam-alert-mute";
 const readMutes = () => { try { return JSON.parse(localStorage.getItem(MUTE_KEY) || "{}") || {}; } catch { return {}; } };
 const mutedUntil = (cam) => +readMutes()[cam] || 0;
 const WARM_MS = 2500; // ennyivel a váltás előtt indul a következő értesítés élőképe (az MSE ~0,5–1,5 mp alatt indul)
 
-// Önálló rész: a saját állapota az értesítések tárolója, kameránkénti állapota, a csempéken látszó kamerák, a másik szinten nyitott kamerakép
-// jelzése és a váltakozás időzítői. A házzal a host felületen át beszél (house-view.js _camAlerts). Nyilvános: build, update, isViewOpen,
-// isBusy, shown, bindPeek, placeLabels, anchor, tileCameras / setTileCameras, elsewhere / setElsewhere.
+// Önálló rész: a saját állapota az értesítések tárolója, kameránkénti állapota, a csempéken látszó kamerák, a másik szinten
+// nyitott kamerakép jelzése és a váltakozás időzítői. A házzal a host felületen beszél (house-view.js _camAlerts). Nyilvános: build, update,
+// isViewOpen, isBusy, shown, bindPeek, placeLabels, anchor, tileCameras / setTileCameras, elsewhere / setElsewhere.
 /**
  * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, realHass: () => any, rooms: () => any[],
  *   camFs: () => import("./camera-fullscreen.js").CameraFullscreen, cams: () => import("./cameras.js").CameraKit, overlay: () => HTMLElement,
@@ -31,6 +31,25 @@ export class CameraAlerts {
     this._elsewhere = false; // a másik szinten látszik kamerakép (a keret jelzi)
     this._toastTimer = null;
     this._warmTimer = null;
+  }
+
+  // A gazda leváláskor törli a határidőket, az észlelés tovább élhet.
+  suspend() {
+    this._suspended = true;
+    for (const st of Object.values(this._states)) st.muteT = 0;
+  }
+
+  resume() {
+    if (!this._suspended) return;
+    this._suspended = false;
+    this.update();
+    for (const st of Object.values(this._states)) {
+      if (!st.active && st.until > Date.now()) {
+        clearTimeout(st.t);
+        st.t = this._host.later(() => this.update(), st.until - Date.now() + 50);
+      }
+    }
+    this._sync();
   }
 
   // a csempéken látszó kamerák és a másik szinten nyitott kamerakép (a keret állítja – house-view.js nyilvános felülete); változáskor újraszámol
@@ -50,9 +69,9 @@ export class CameraAlerts {
     ct.className = "camt";
     ct.addEventListener("click", (/** @type {any} */ ev) => {
       const x = ev.target.closest("[data-x]");
-      if (x) { ev.stopPropagation(); const a = this._states[x.dataset.x]; if (a) { a.dismissed = true; a.alarmOpen = false; this._mute(x.dataset.x); this._hide(x.dataset.x); H.update(); } return; }
-      // Az értesítésre (kép, fejléc) koppintva a kamera ablaka nyílik (nagy kép, HD / 4K, Beszéd, irányítás). Ha a kamera nincs
-      // ezen a szinten (az értesítés a sarokban), nincs ablak – ott a kurzor sem mutató (styles.js)
+      if (x) { ev.stopPropagation(); const a = this._states[x.dataset.x]; if (a) { a.dismissed = true; a.alarmOpen = false; a.dismissUntil = this._mute(x.dataset.x); this._hide(x.dataset.x); H.update(); } return; }
+      // az értesítésre (kép, fejléc) koppintva a kamera ablaka nyílik (nagy kép, HD / 4K, Beszéd, irányítás).
+      // Ha a kamera nincs ezen a szinten (az értesítés a sarokban), nincs ablak – ott a kurzor sem mutató (styles.js)
       const t = ev.target.closest(".ctst");
       const c = t && !t.classList.contains("out") && (CAMS[H.floor()] || []).find((k) => k.camera === t.dataset.cam);
       const open = () => P.open(`cam:${c.id}`);
@@ -79,7 +98,7 @@ export class CameraAlerts {
   // kameraértesítések: beúszik, ha a kamera személyt lát vagy veszélyt jelző hangot hall (cam_alerts sensors, alarms); az észlelés vége után cam_alert_hold mp-ig marad
   update() {
     const H = this._host, h = H.hass(), cfg = H.config(), openId = H.popups.openId(), floor = H.floor();
-    if (!this._toasts || !h) return;
+    if (this._suspended || !this._toasts || !h) return;
     const hold = (cfg.cam_alert_hold ?? 30) * 1000;
     // a most látható kameraképek: kamera-popup (HD és 4K lencse is), teljes képernyő, a nyitott szoba kamerái
     const seen = new Set();
@@ -87,8 +106,8 @@ export class CameraAlerts {
     if (pc) seen.add(pc.camera);
     if (H.camFs().current()?.cam) seen.add(H.camFs().current().cam);
     for (const e of (H.rooms() || []).find((r) => r.id === openId)?.cams || []) seen.add(e);
-    // A Kívül nézet csempéin futó kamerák (a keret adja, ha a csempék látszanak) – az élőképük már látszik: értesítés (és vele egy második élőkép
-    // ugyanarról a kameráról) nem kell; az észlelést a kamera jelölője továbbra is jelzi (piros, „Személy” felirat)
+    // a Kívül nézet csempéin futó kamerák (a keret adja, ha a csempék látszanak) – az élőképük már látszik: értesítés (és vele egy
+    // második élőkép ugyanarról a kameráról) nem kell; az észlelést a kamera jelölője továbbra is jelzi (piros, „Személy” felirat)
     for (const e of this._tileCams) seen.add(e);
     // rejtett szinten (telefon: a nem látszó szintek) nem indul és nem marad élőkép – különben beragadhatna, és a háttérben futna
     const block = H.hidden() || this.isViewOpen() || this._elsewhere || OPEN_CAM_VIEWS.size > 0;
@@ -109,9 +128,10 @@ export class CameraAlerts {
         clearTimeout(st.t);
         st.t = H.later(() => this.update(), hold + 50); // leválásnál törlődik
       }
-      // ha bármilyen kamerakép látszik (kamera- / naplóablak, teljes képernyő, a nyitott szoba kamerái, ugyanez a másik szinten, vagy a
-      // csengetés-ablak), egyik értesítés sem ugrik fel – addig rejtve, a kép bezárása után jöhet (ha még tart / hold)
-      const mute = mutedUntil(a.camera);
+      // ha bármilyen kamerakép látszik (kamera- / naplóablak, teljes képernyő, a nyitott szoba kamerái, ugyanez a másik
+      // szinten, vagy a csengetés-ablak), egyik értesítés sem ugrik fel – addig rejtve, a kép bezárása után jöhet (ha még tart / hold)
+      const mute = Math.max(mutedUntil(a.camera), st.dismissUntil || 0);
+      if (st.dismissed && st.dismissUntil && mute <= Date.now()) st.dismissed = false;
       if (mute > Date.now() && st.muteT !== mute) { // a némítás végén újra eldől (ha még tart az észlelés, akkor feljön)
         clearTimeout(st.t2);
         st.muteT = mute;
@@ -140,8 +160,8 @@ export class CameraAlerts {
   // nyitva van-e kamerakép ezen a szinten (kamera- / naplóablak, teljes képernyő, kamerás szoba ablaka) – az értesítés nélkül
   isViewOpen() { const H = this._host, id = H.popups.openId(); return /^(cam|log):/.test(id || "") || H.camFs().isOpen() || !!(H.rooms() || []).find((r) => r.id === id)?.cams?.length; }
 
-  // az eső / zápor / hó / havas eső és a villámlás áll, amíg kamerakép látszik: személyészlelés felugró ablaka, kamera- vagy
-  // naplóablak, teljes képernyős kamerakép – ezen a szinten, vagy (a keret jelzi: _precipSuppressed) a másikon
+  // az eső / zápor / hó / havas eső és a villámlás áll, amíg kamerakép látszik: személyészlelés felugró ablaka,
+  // kamera- vagy naplóablak, teljes képernyős kamerakép – ezen a szinten, vagy (a keret jelzi: _precipSuppressed) a másikon
   isBusy() { const H = this._host; return /^(cam|log):/.test(H.popups.openId() || "") || H.camFs().isOpen() || !!this._toasts?.querySelector(".ctst:not(.out)"); }
 
   _show(a, st) {
@@ -209,7 +229,8 @@ export class CameraAlerts {
     const now = Date.now(), m = readMutes();
     for (const k of Object.keys(m)) if (!(m[k] > now)) delete m[k];
     m[cam] = now + sec * 1000;
-    try { localStorage.setItem(MUTE_KEY, JSON.stringify(m)); } catch { /* privát mód: csak az adott észlelésig marad bezárva */ }
+    try { localStorage.setItem(MUTE_KEY, JSON.stringify(m)); } catch { /* privát mód: az aktuális nézetben őrizzük */ }
+    return m[cam];
   }
 
   _hide(cam) {
@@ -251,14 +272,14 @@ export class CameraAlerts {
         navigator.vibrate?.(15);
         box = document.createElement("div");
         box.className = "cprev";
-        // a pötty helye a translate-ből jön (marker-position.js markerXY) – a left / top már nem a hely
+        // a pötty helye a translate-ből (marker-position.js markerXY) – a left / top nem a hely
         const [bx, by] = markerXY(d);
         box.style.left = `${bx.toFixed(1)}px`;
         box.style.top = `${by.toFixed(1)}px`;
         box.innerHTML = `<div class="img"><ha-icon icon="mdi:cctv"></ha-icon></div><div class="cap"><b>${escapeHtml(c.name)}</b><span>pillanatkép</span></div>`;
         H.overlay().appendChild(box);
-        // a képernyő (és a kártya) szélén ne lógjon ki – a vízszintes hely a szélekhez szorítva, mint a felugró ablakoknál; a kis nyíl továbbra is a
-        // pöttyre mutat (--ax)
+        // a képernyő (és a kártya) szélén ne lógjon ki – a vízszintes hely a szélekhez szorítva, mint a felugró ablakoknál;
+        // a kis nyíl továbbra is a pöttyre mutat (--ax). Eddig a pötty fölött középen nyílt: a Hátsó kameránál 145, a Kaputelefonnál 114 px lógott ki
         {
           const ov = H.overlay().getBoundingClientRect(), pl = H.popups.layer()?.getBoundingClientRect() || ov, dr = d.getBoundingClientRect(), bw = box.offsetWidth, m = 8;
           const x = dr.left + dr.width / 2, lo = Math.max(0, pl.left) + m + bw / 2, hi = Math.min(innerWidth, pl.right) - m - bw / 2;
@@ -280,8 +301,9 @@ export class CameraAlerts {
     d.addEventListener("contextmenu", (ev) => ev.preventDefault());
   }
 
-  // A kamerapötty észlelés-felirata („Személy”, „Autó” …) arra az oldalra kerül (.lft: balra), ahol nem takar más jelölőt (szobajelölő az
-  // állapotgyűrűjével és a hőmérséklet-címkéjével, másik kamerapötty), és nem lóg ki a képből. A vetített helyekből számol (a _spreadMarkers hívja,
+  // a kamerapötty észlelés-felirata („Személy”, „Autó” …) arra az oldalra kerül (.lft: balra), ahol nem takar más jelölőt
+  // (szobajelölő az állapotgyűrűjével és a hőmérséklet-címkéjével, másik kamerapötty), és nem lóg ki a képből. Eddig a régi 2D-s x-koordinátából
+  // dőlt el (stage.js: c.x > 80), így az Első kamera felirata az Előszoba jelölőjére lógott. A vetített helyekből számol (a _spreadMarkers hívja,
   // minden elhelyezéskor, akkor is, ha a felirat épp nem látszik); DOM-méretet nem olvas (képkockánként nincs kényszerített elrendezés): a felirat
   // szélessége a szövegéből becsülve. Ha a két oldal egyformán jó, marad a mostani.
   placeLabels(W, H) {
@@ -349,13 +371,13 @@ export class CameraAlerts {
     // képméret mint a kamera-popupban ((képmagasság − keretek) × képarány), de elférjen a kamera fölött és a kártyában
     const ratio = CAM_RATIO[/** @type {HTMLElement} */ (cur).dataset.cam] || 16 / 9, pad = 24, head = 50;
     const OH = H.popups.layer()?.clientHeight || W.height;
-    // legfeljebb 640 px széles kép – a teljes képernyős Nappalin különben szinte a fél képernyőt eltakarta
+    // legfeljebb 480 px széles kép – a teljes képernyős Nappalin különben szinte a fél képernyőt eltakarta; 640 px
     const imgW = Math.min(640, (OH - 90) * ratio, W.width - 16 - pad, (r.top - W.top - 12 - 8 - head - pad) * ratio);
     let w = Math.max(240, Math.round(imgW + pad));
     const x = r.left + r.width / 2 - W.left;
     let left = Math.max(8, Math.min(x - w / 2, W.width - w - 8));
-    // ne lógjon az infó-oszlopba (PC-n a kamera fölött középre téve az oszlop felét takarta, miközben balra bőven volt hely): az oszlop elé
-    // tolódik (a kamera felőli oldalra), ha ott sem fér el, keskenyebb lesz (legalább 240 px)
+    // ne lógjon az infó-oszlopba (PC-n a kamera fölött középre téve az oszlop felét takarta, miközben balra bőven volt hely):
+    // az oszlop elé tolódik (a kamera felőli oldalra), ha ott sem fér el, keskenyebb lesz (legalább 240 px)
     const y1 = r.top - W.top - 12, y0 = y1 - (head + pad + (w - pad) / ratio);
     for (const K of H.keepClearBoxes(W)) {
       if (!(left < K.x1 + 8 && left + w > K.x0 - 8 && y0 < K.y1 + 8 && y1 > K.y0 - 8)) continue;
@@ -402,10 +424,10 @@ export class CameraAlerts {
     }
   }
 
-  // Több értesítésnél egyszerre egy látszik, ezért nem fut mindegyik élőképe (az átlátszó, hátul lévőké sem: letöltés + dekódolás a tableten).
-  // Csak az elöl lévőé (.cur) és a soron következőé (warm, WARM_MS-mal a váltás előtt) fut; a többié félre van téve: a house-camera kikerül a
-  // DOM-ból (a video-rtc ilyenkor bontja a kapcsolatot; 5 mp-en belüli visszatételnél a régit használja tovább), a helyén a kamera legutóbbi
-  // pillanatképe látszik. Egyetlen értesítésnél semmi nem változik.
+  // több értesítésnél egyszerre egy látszik, ezért nem fut mindegyik élőképe (az átlátszó, hátul lévőké sem: letöltés + dekódolás
+  // a tableten). Csak az elöl lévőé (.cur) és a soron következőé (warm, WARM_MS-mal a váltás előtt) fut; a többié félre van téve: a
+  // house-camera kikerül a DOM-ból (a video-rtc ilyenkor bontja a kapcsolatot; 5 mp-en belüli visszatételnél a régit használja tovább), a
+  // helyén a kamera legutóbbi pillanatképe látszik. Egyetlen értesítésnél semmi nem változik.
   _syncStreams(warmEl) {
     const H = this._host, h = H.hass();
     for (const st of /** @type {any[]} */ (Object.values(this._states))) {

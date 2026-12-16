@@ -1,12 +1,14 @@
 // Kinézet: oldalak és kártyák.
 export const LOOK_PAGES_CSS = `
       /* ---- oldalak: a cím az ablakok címének stílusában (félkövér), a vissza gomb üvegkorong keret nélkül; görgetve a fejléc sötét üvegsáv ---- */
-      /* nyugalomban (átlátszó fejléc) a fehér cím világos égen gyengén olvasható volt (Beállítások, Redőnyök, Fűtés) – halk árnyék a betűkön és egy lefelé elfogyó sötétítés a fejléc mögött; görgetve (sötét üvegsáv) a sötétítés eltűnik (csak átlátszóság vált) */
+      /* nyugalomban (átlátszó fejléc) a fehér cím világos égen gyengén olvasható volt (Beállítások, Redőnyök, Fűtés) – halk árnyék a
+         betűkön és egy lefelé elfogyó sötétítés a fejléc mögött; görgetve (sötét üvegsáv) a sötétítés eltűnik (csak átlátszóság vált) */
       .pg-h::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
         background: linear-gradient(180deg, rgba(8,10,14,.34), rgba(8,10,14,.16) 60%, rgba(8,10,14,0)); transition: opacity .3s; }
       .page.sc .pg-h::before { opacity: 0; }
       .page.sc .pg-h h1 { text-shadow: none; }
-      /* a kártyák beúszása alatt (house-dashboard.js _pageCardMotion:.mv) az üveg elmosás nélküli sötét felület – a beúszó (átlátszó) kártyaelem alatt az elmosás semmit nem látott, a kártya teljesen átlátszó volt, a végén hirtelen üveg lett */
+      /* a kártyák beúszása alatt (house-dashboard.js _pageCardMotion: .mv) az üveg elmosás nélküli sötét felület – a beúszó (átlátszó)
+         kártyaelem alatt az elmosás semmit nem látott, a kártya teljesen átlátszó volt, a végén hirtelen üveg lett */
       .pg-b .hac > .mv { --house-card-bg: var(--d-moving-bg); --ha-card-background: var(--d-moving-bg); --house-blur: none; --ha-card-backdrop-filter: none; }
 
       /* ---- buborékok: sötét üvegkapszula keret nélkül; a „végzett” buborék zölddel színezve + gyűrű; a Visszavonás elsődleges gomb ---- */
@@ -20,11 +22,14 @@ export const LOOK_PAGES_CSS = `
       .fr.narrow .hb { width: 44px; height: 44px; margin-left: 8px; --mdc-icon-size: 22px; }
       .fr.narrow .db.cv .ud { height: 48px; margin: -4px 0; }
       .fr.narrow .db.cv .ud button { width: 46px; border-radius: 20px; }
-      /* telefonon az „Összes redőny” gombjai 40 × 40 px-esek lettek (a régi 44 × 38): a csempe szélessége (max-width: 100%) a 4 px-es belső margóval és réssel összenyomta őket. Most a csempe szélesebb (flex 1,5 → 1,7), a belső margó és a rés 2 px: 390 px-en 46 × 44, 360 px-en 42 × 44 px – minden szélességen legalább akkora, mint a régi (390: 44, 360: 40,4 px széles) */
+      /* telefonon az „Összes redőny” gombjai 40 × 40 px-esek lettek (a régi 44 × 38): a csempe szélessége (max-width: 100%) a 4 px-es
+         belső margóval és réssel összenyomta őket. Most a csempe szélesebb (flex 1,5 → 1,7), a belső margó és a rés 2 px: 390 px-en 46 × 44, 360 px-en
+         42 × 44 px – minden szélességen legalább akkora, mint a régi (390: 44, 360: 40,4 px széles) */
       .fr.narrow .db.cv { flex: 1.7; }
       .fr.narrow .db.cv .ud { padding: 2px; gap: 2px; }
       .fr.narrow .db.cv .ud button { border-radius: 22px; }
-      /* a keskenyebb szomszéd csempén a „Bevásárlás” és az „Összes redőny” felirat szinte összeért – ahol nem fér el térközzel, a rövid felirat („Lista”, ill. „Redőnyök”; a küszöb a felirat szélessége 12 px-en + ~2 px szélenként: 62,7 / 85,4 px) */
+      /* a keskenyebb szomszéd csempén a „Bevásárlás” és az „Összes redőny” felirat szinte összeért – ahol nem fér el térközzel, a rövid
+         felirat („Lista”, ill. „Redőnyök”; a küszöb a felirat szélessége 12 px-en + ~2 px szélenként: 62,7 / 85,4 px) */
       @container (max-width: 65px) { .fr.narrow .db[data-act="shopping"] .lb .f { display: none; } .fr.narrow .db[data-act="shopping"] .lb .s { display: inline; } }
       @container (max-width: 92px) { .fr.narrow .db.cv .lb .f { display: none; } .fr.narrow .db.cv .lb .s { display: inline; } }
       .fr.narrow.land .more button .mi { width: 36px; height: 36px; }
@@ -39,7 +44,10 @@ export const LOOK_PAGES_CSS = `
       /* értesítés nélkül nincs csengő (state-render.js: .bell.none) */
       .hb.bell.none { display: none; }
 
-      /* a Több oldalain (.pg-b) a HA- és HACS-kártyák (stack-in, mini-graph, better-thermostat, HA tile, entities, Mushroom) a 2026-os dizájnhoz igazodnak – card_mod nélkül, csak a nyilvános témaváltozókkal. A.hac szabálya (styles.js) ugyanezeket a változókat a rács elemén állítja, ezért itt is a rácson (.pg-b.hac, erősebb választó) – a leszármazottak innen öröklik. A meglévő card_mod stílusok a house-* változókat olvassák, azok a.hac-é maradnak (üveg, keret, sarok, árnyék). */
+      /* ---- a Több oldalain (.pg-b) a HA- és HACS-kártyák (stack-in, mini-graph, better-thermostat, HA tile, entities, Mushroom) a
+         2026-os dizájnhoz igazodnak – card_mod nélkül, csak a nyilvános témaváltozókkal. A .hac szabálya (styles.js) ugyanezeket a változókat a
+         rács elemén állítja, ezért itt is a rácson (.pg-b .hac, erősebb választó) – a leszármazottak innen öröklik. A meglévő card_mod stílusok a
+         --house-* változókat olvassák, azok a .hac-é maradnak (üveg, keret, sarok, árnyék). ---- */
       .pg-b .hac {
         /* kártya (ha-card): a .hac üvege, sarka és árnyéka marad; a keret a 2026-os halványabb vonala. (A --ha-card-backdrop-filter szándékosan
            NINCS itt: a beágyazott kártyákra – stack-in → mini-graph – is ráöröklődne, a kettős elmosás a kártyát besötétítette) */

@@ -1,5 +1,5 @@
 // Szobakamera (house-3d-view): a szoba alapterületére vetített kamerakép, amíg a redőnye lent van – vagy amíg a show_when entitása „on”
-// (room_cams; a gyerekszoba kamerája addig látszik, amíg a gyerek alszik); koppintásra teljes képernyő.
+// (room_cams; a gyerekszoba kamerája: amíg a gyerek alszik); koppintásra teljes képernyő.
 import * as THREE from "three";
 import { camHasFrame } from "../camera/camera-controls.js";
 import { camStream } from "../common/data.js";
@@ -9,13 +9,27 @@ import { CUT_HEIGHT } from "../engine/engine.js";
 import { FLOOR_NAME, roomPolygon, pointInPolygon } from "./room-geometry.js";
 import HOUSE_ROOMS from "./rooms.json";
 
-// Önálló rész: a saját állapota a szobák kamerakép-rétegei (_rc); a házzal a host felületen beszél (house-view.js _roomCams). Nyilvános:
-// update, place3d, fullscreen, atPointer, layer, layers, reset.
+// Önálló rész: a saját állapota a szobák kamerakép-rétegei (_rc); a házzal a host felületen beszél (house-view.js _roomCams).
+// Nyilvános: update, place3d, markerCorner, fullscreen, atPointer, layer, layers, reset.
 /**
  * @typedef {Pick<import("./kits.js").BaseKit, "hass" | "config" | "floor" | "later"> & { realHass: () => any, rooms: () => any[],
- *   marks: () => any, overlay: () => HTMLElement, roomBox: () => HTMLElement|null, engine: () => any, view: () => any, placeNow: () => void,
+ *   marks: () => any, overlay: () => HTMLElement, roomBox: () => HTMLElement|null, scene: () => import("./scene.js").Scene, placeNow: () => void,
  *   camFs: () => import("./camera-fullscreen.js").CameraFullscreen, cams: () => import("./cameras.js").CameraKit }} RoomCamerasHost
  */
+// a vetített kép (körvonal, a réteg %-ában) négy csúcsa: jobb felső, bal felső, jobb alsó, bal alsó – a körvonal csúcsai, nem a befoglaló
+// téglalapé, mert elforgatott nézetben a téglalap sarka a képen kívülre esett. A csúcs a kép közepe felé húzva (inset px, de legfeljebb a
+// távolság 45 %-a), hogy a rá tett elem (✕, szobajelölő) a képen belül maradjon. W, H: a réteg mérete px-ben; az eredmény a réteg %-ában
+/** @param {number[][]} P @param {number} W @param {number} H @param {number} inset @returns {number[][]} */
+function insetCorners(P, W, H, inset) {
+  const pts = P.map(([a, b]) => [(a * W) / 100, (b * H) / 100]);
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const most = (f) => pts.reduce((b, p) => (f(p) > f(b) ? p : b));
+  return [most(([a, b]) => a - b), most(([a, b]) => -a - b), most(([a, b]) => a + b), most(([a, b]) => b - a)].map(([a, b]) => {
+    const dx = cx - a, dy = cy - b, L = Math.hypot(dx, dy) || 1, k = Math.min(inset, L * 0.45);
+    return [((a + (dx / L) * k) / W) * 100, ((b + (dy / L) * k) / H) * 100];
+  });
+}
+
 export class RoomCameras {
   /** @param {RoomCamerasHost} host */
   constructor(host) {
@@ -39,8 +53,8 @@ export class RoomCameras {
     for (const rc of cfg.room_cams || []) {
       const room = (H.rooms() || []).find((r) => r.id === rc.room);
       if (!room || !roomPolygon(plan, room.name)) continue; // csak a szint szobája, ha van poligonja
-      // Ha a room_cams-nak van show_when entitása (a gyerekszoba kamerájánál az alvásjelző), a redőny helyett az dönt: a kép csak akkor látszik, amikor az
-      // „on”; a ✕-szel elrejtett kép room_cam_reshow mp után, vagy a következő alváskor / lehúzáskor jelenik meg újra.
+      // ha a room_cams-nak van show_when entitása (a gyerekszoba kamerájánál az alvásjelző), a redőny helyett az dönt: a kép csak
+      // akkor látszik, amikor az „on”; a ✕-szel elrejtett kép room_cam_reshow mp után, vagy a következő alváskor / lehúzáskor jelenik meg újra
       const cs = room.cover && h.states[room.cover];
       const pos = cs?.attributes.current_position;
       const down = rc.show_when ? h.states[rc.show_when]?.state === "on" : !!cs && (cs.state === "closed" || (typeof pos === "number" && pos < 10));
@@ -61,7 +75,7 @@ export class RoomCameras {
         x.innerHTML = `<ha-icon icon="mdi:close"></ha-icon>`;
         x.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          // A ✕-szel elrejtett kép room_cam_reshow mp (alapértelmezés 180) után magától visszajön, ha addig is fennáll a feltétel.
+          // a ✕-szel elrejtett kép room_cam_reshow mp (alap 180) után magától visszajön, ha addig is fennáll a feltétel
           const sec = +(el._roomCam.reshow ?? H.config().room_cam_reshow ?? 180);
           el._dismissed = sec > 0 ? Date.now() + sec * 1000 : Infinity;
           clearTimeout(el._reshowTimer);
@@ -71,10 +85,13 @@ export class RoomCameras {
         H.overlay().appendChild(x);
       }
       if (!down || Date.now() >= (el._dismissed || 0)) el._dismissed = 0; // felhúzott redőny / vége az alvásnak, vagy letelt a rejtés ideje: újra megjelenik
-      // A tablet képernyővédője alatt is fut: a sötétített képernyőn is látszik a gyerekszoba.
+      // a tablet képernyővédője alatt is fut (a sötétített képernyőn is látszik a gyerekszoba)
       const show = down && up && !el._dismissed;
-      // A szoba ikonja (és a hőmérséklet címkéje) nem látszik, amíg a kamerakép a szobán van.
-      H.marks()?.[rc.room]?.classList.toggle("rcon", show);
+      // Az alvást csak a szobajelölő mutatja, ezért a kamera mellett is maradjon látható.
+      const keepMarker = rc.room === "gyerekszoba" && cfg.sleep?.entity && h.states[cfg.sleep.entity]?.state === "on";
+      H.marks()?.[rc.room]?.classList.toggle("rcon", show && !keepMarker);
+      // a rajta maradó jelölő a kép sarkába kerül (markerCorner); ha a kép már látszik, azonnal – nyugalomban a 3D nem rajzol, ami elhelyezne
+      if (!!keepMarker !== !!el._markerCorner) { el._markerCorner = !!keepMarker; if (el.classList.contains("on")) H.placeNow(); }
       if (show === !!el._shown) continue;
       el._shown = show;
       const small = camStream(rc.camera, "small", cfg.cam_streams);
@@ -100,15 +117,15 @@ export class RoomCameras {
         im.onerror = () => { el._busy = false; };
         im.src = `${pic}${pic.includes("?") ? "&" : "?"}t=${Date.now()}`;
       };
-      // A pillanatkép az élőkép tartaléka is (lásd lent); a kép a load()-dal úszik be.
+      // a pillanatkép az élőkép tartaléka is (lásd lent); a kép a load()-dal úszik be
       const snapshot = () => { clearInterval(el._timer); el.classList.remove("live"); load(); el._timer = setInterval(load, (rc.refresh ?? 10) * 1000); };
       // Élőkép: saját house-camera a kamera kis streamjére (cam_streams small; WebRTC, a szobát kitöltve, némítva), amint jön a kép; ha nincs
       // ilyen stream: pillanatkép.
       const live = () => {
         const lv = el.querySelector(".lv");
-        // A kép csak akkor úszik be, ha már valódi képkocka jön (camHasFrame). Ha 16 mp alatt sem jön (pl. csak a hangsáv érkezik, mert a böngésző
-        // nem tudja a kamera kodekjét – H.265), a pillanatkép úszik be; a lejátszó a háttérben (rejtve) még 60 mp-ig próbálkozik – ha közben jön a
-        // kép, átvált élőképre –, utána leáll, és a pillanatkép marad.
+        // a kép csak akkor úszik be, ha már valódi képkocka jön (camHasFrame). Ha 16 mp alatt sem jön (pl. csak a hangsáv érkezik,
+        // mert a böngésző nem tudja a kamera kodekjét – H.265), a pillanatkép úszik be; a lejátszó a háttérben (rejtve) még 60 mp-ig próbálkozik –
+        // ha közben jön a kép, átvált élőképre –, utána leáll, és a pillanatkép marad
         const wait = (cam, n = 0) => {
           if (!el._shown || cam.parentNode !== lv) return;
           if (camHasFrame(cam)) { clearInterval(el._timer); el.classList.add("live"); this._show(el, true); return; } // a pillanatkép frissítése leáll
@@ -139,36 +156,43 @@ export class RoomCameras {
     this._host.placeNow();
   }
 
-  // A ✕ a kép négy sarka közül oda kerül, ahol nem takar szomszéd jelölőt (pl. a mellette lévő szoba „21.9° · 61%” címkéjét). A sarok a vetített kép
-  // (a szoba körvonala) csúcsa, a kép belseje felé húzva – nem a befoglaló téglalapé, mert elforgatott nézetben a téglalap sarka a képen kívülre
-  // esne. Sorrend: jobb felső, bal felső, jobb alsó, bal alsó csúcs.
+  // a ✕ a kép négy sarka közül (insetCorners) oda kerül, ahol nem takar jelölőt: a szomszéd szobáét (pl. a mellette lévő szoba
+  // „21.9° · 61%” címkéjét), ill. a saját, a kép bal felső sarkába tett jelölőt (alvó gyerek – markerCorner).
+  // Sorrend: jobb felső, bal felső, jobb alsó, bal alsó
   _placeClose(el) {
     const x = el._closeButton, P = el._poly, ov = this._host.overlay();
     if (!P?.length || !ov) return;
-    const W = ov.clientWidth || 1, H = ov.clientHeight || 1, pts = P.map(([a, b]) => [(a * W) / 100, (b * H) / 100]);
-    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    const most = (f) => pts.reduce((b, p) => (f(p) > f(b) ? p : b));
-    const corners = [most(([a, b]) => a - b), most(([a, b]) => -a - b), most(([a, b]) => a + b), most(([a, b]) => b - a)];
-    const oth = /** @type {any[]} */ (Object.entries(this._host.marks() || {}).filter(([id, m]) => id !== el._roomCam.room && !m.classList.contains("rcon")).map(([, m]) => m));
+    const corners = insetCorners(P, ov.clientWidth || 1, ov.clientHeight || 1, 24); // a ✕ 26 px-es
+    const oth = /** @type {any[]} */ (Object.entries(this._host.marks() || {})
+      .filter(([id, m]) => (id !== el._roomCam.room || el._markerCorner) && !m.classList.contains("rcon")).map(([, m]) => m));
     const hit = () => {
       const r = x.getBoundingClientRect(), m = 6;
       return oth.some((k) => [k, ...k.querySelectorAll("*")].some((n) => { const q = n.getBoundingClientRect();
         return q.width && q.right + m > r.left && q.left - m < r.right && q.bottom + m > r.top && q.top - m < r.bottom; }));
     };
-    const put = ([a, b]) => { // a csúcsból a kép közepe felé húzva: a ✕ (26 px) a képen belül marad
-      const dx = cx - a, dy = cy - b, L = Math.hypot(dx, dy) || 1, k = Math.min(24, L * 0.45);
-      x.style.left = `${(((a + (dx / L) * k) / W) * 100).toFixed(2)}%`; x.style.top = `${(((b + (dy / L) * k) / H) * 100).toFixed(2)}%`;
+    const put = (/** @type {number[]} */ [a, b]) => {
+      x.style.left = `${a.toFixed(2)}%`; x.style.top = `${b.toFixed(2)}%`;
       x.style.setProperty("--rcx-t", "translate(-50%, -50%)");
     };
     for (const c of corners) { put(c); if (!hit()) return; }
     put(corners[0]); // mindenhol takar: a jobb felső csúcsnál marad
   }
 
+  // a szobajelölő helye (a réteg %-ában), amíg a szoba kamerája látszik, és a jelölő rajta marad (a gyerekszoba alvásjelzője): a kép bal felső
+  // sarka; különben null, és a jelölő a szoba közepén marad. W, H: a kép mérete px-ben
+  /** @param {string} roomId @param {number} W @param {number} H @returns {number[] | null} */
+  markerCorner(roomId, W, H) {
+    const el = this._rc[roomId];
+    if (!el?._markerCorner || !el.classList.contains("on") || !W || !H) return null;
+    const P = this._project(roomId);
+    return P ? insetCorners(P, W, H, 36)[1] : null; // a jelölő 36 px-es: így a köre a képen belül marad
+  }
+
   // A szobára vetített kamerakép koppintásra teljes képernyős lesz. A futó kis élőkép (vagy a pillanatkép) azonnal átkerül, a
   // nagy felbontású élőkép a háttérben indul és átveszi a helyét, amint jön a kép; bezáráskor a kis kép visszakerül a szobára.
   fullscreen(el) {
     const H = this._host;
-    // A kis élőkép csak akkor kerül át, ha már ad képet (.live); a még próbálkozó (rejtett) lejátszó helyett a pillanatkép kerül át.
+    // a kis élőkép csak akkor kerül át, ha már ad képet (.live); a még próbálkozó (rejtett) lejátszó helyett a pillanatkép
     const rc = el._roomCam, lv = el.querySelector(".lv"), small = el.classList.contains("live") ? lv.firstChild : null;
     const first = /** @type {any} */ (small || Object.assign(document.createElement("img"), { src: el.querySelector("img").src }));
     if (!small) first.style.objectFit = "contain";
@@ -198,8 +222,8 @@ export class RoomCameras {
     });
   }
 
-  // A koppintás helyén látszó szobakamera-kép (a vetített körvonala – el._poly, a kép %-ában, mint az .ov), különben null. A koppintás nem
-  // csak a padló síkján dől el (_roomAtPointer), mert a kép a falak tetején látszik: ferde nézetben ~90 px-es elcsúszás lenne.
+  // a koppintás helyén látszó szobakamera-kép (a vetített körvonala – el._poly, a kép %-ában, mint az .ov), különben null.
+  // A koppintás nem csak a padló síkján dől el (_roomAtPointer), mert a kép a falak tetején látszik: ferde nézetben ~90 px-es elcsúszás lenne
   atPointer(ev) {
     const box = this._host.overlay()?.getBoundingClientRect();
     if (!box?.width || !box.height) return null;
@@ -208,17 +232,24 @@ export class RoomCameras {
       el._poly?.length > 2 && pointInPolygon(x, y, el._poly)) || null;
   }
 
-  // A szobakamera képe a szoba körvonalára vágva – a falak tetejének magasságában vetítve (felülről ez a szoba látszó belseje).
-  place3d() {
-    const H = this._host, v = H.view(), eng = H.engine(), floor = H.floor();
-    if (!v?.w) return;
+  // a szoba körvonala a falak tetejének magasságában a nézetre vetítve (a réteg %-ában; felülről ez a szoba látszó belseje), vagy null
+  /** @param {string} roomId @returns {number[][] | null} */
+  _project(roomId) {
+    const H = this._host, S = H.scene(), floor = H.floor();
     const plan = HOUSE_ROOMS[FLOOR_NAME[floor]], top = CUT_HEIGHT[floor] ?? (plan ? plan.elev + 2.75 : 2.75);
+    const r = (H.rooms() || []).find((x) => x.id === roomId), q = r && plan && roomPolygon(plan, r.name);
+    if (!q) return null;
+    const P = q.pts.map(([x, z]) => S.project(new THREE.Vector3(x, top, z)));
+    return P.some((p) => !p) ? null : P;
+  }
+
+  // a szobakamera képe a szoba körvonalára vágva (_project)
+  place3d() {
+    if (!this._host.scene().width) return;
     for (const el of Object.values(this._rc)) {
       if (!el.classList.contains("on")) continue; // csak a látszó kamerakép
-      const r = (H.rooms() || []).find((x) => x.id === el._roomCam.room), q = r && roomPolygon(plan, r.name);
-      if (!q) continue;
-      const P = q.pts.map(([x, z]) => eng.project(v, new THREE.Vector3(x, top, z)));
-      if (P.some((p) => !p)) continue;
+      const P = this._project(el._roomCam.room);
+      if (!P) continue;
       const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
       const box = `left:${bb[0].toFixed(2)}%;top:${bb[1].toFixed(2)}%;width:${(bb[2] - bb[0]).toFixed(2)}%;height:${(bb[3] - bb[1]).toFixed(2)}%`;
       for (const ch of el.children) ch.style.cssText = box;

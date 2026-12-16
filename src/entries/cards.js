@@ -1,5 +1,5 @@
-// house-cards – a saját Lovelace-kártyák csomagja. A main-dashboard és a Fűtés / hűtés Debug dashboard használja; minden
-// dashboardon betöltődik (Lovelace-erőforrás). A sorrend a mellékhatások (elem-regisztráció) sorrendje.
+// house-cards – a saját Lovelace-kártyák csomagja. A main-dashboard és a Fűtés / hűtés Debug dashboard használja;
+// minden dashboardon betöltődik (Lovelace-erőforrás). A sorrend a mellékhatások (elem-regisztráció) sorrendje.
 import "../common/ha-compat.js";
 import "../common/animations.js";
 import "../common/data.js";

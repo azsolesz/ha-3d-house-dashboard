@@ -7,7 +7,7 @@
     {
       "type": "custom:house-covers-card",
       "full": true,
-      "group": "cover.unit_10_shutter",
+      "group": "cover.unit_11_shutter",
       "open_time": "sensor.house_timestamp",
       "close_time": "sensor.house_timestamp_2",
       "automation": "automation.house_automation_8",

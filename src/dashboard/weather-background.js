@@ -1,11 +1,12 @@
-// A háttér: a dinamikus égbolt (<house-sky>), az álüveg (glass: "pre"), a teljes képernyős csapadék és a villám; a szintek csapadékának
-// összehangolása (kamerakép, Több oldal alatt áll). A csapadék eltolással mozgó rétegekből áll (common/precip-layers.js).
+// house-dashboard-impl – a háttér: a dinamikus égbolt (<house-sky>), az álüveg (glass: "pre"), a teljes képernyős csapadék és a villám; a
+// szintek csapadékának összehangolása (kamerakép, Több oldal alatt áll). A csapadék eltolással mozgó rétegekből áll
+// (common/precip-layers.js), nem vászonra képkockánként rajzolva.
 import { createPrecipLayers } from "../common/precip-layers.js";
 import { currentGlass } from "../common/design.js";
 
-// Önálló rész: a saját állapota az álüveg elmosott képe és figyelői, az égbolt eleme, a villám időzítője és a háttér-csapadék rétegei; a
-// kerettel a host felületen át beszél (house-dashboard.js _bg). Nyilvános: preblurGeo, preblurStop, updateSky, syncFloorPrecip, reattach,
-// reset, stopLightning.
+// Önálló rész: a saját állapota az álüveg elmosott képe és figyelői, az égbolt eleme, a villám időzítője, a háttér-csapadék
+// rétegei; a kerettel a host felületen beszél (house-dashboard.js _bg). Nyilvános: preblurGeo, preblurStop, updateSky, syncFloorPrecip,
+// reattach, reset, stopLightning.
 /** @typedef {{ frame: () => any, hass: () => any, config: () => any, floors: () => any, pageOpen: () => boolean }} WeatherBackgroundHost */
 export class WeatherBackground {
   /** @param {WeatherBackgroundHost} host */
@@ -22,10 +23,10 @@ export class WeatherBackground {
   stopLightning() { clearTimeout(this._lightningTimer); this._lightningTimer = null; }
 
   // ---- ÁLÜVEG (glass: "pre"; common/design.js PRE_RULES) – élő elmosás helyett a háttérkép egyszer elmosott, kicsinyített másolata ----
-  // Minden új égbolt-képnél egyszer készül (house-sky-change: napmozgáskor legfeljebb ~4 percenként): a kép kijelzett méretének negyedén, 22 / 4 px
-  // elmosással és 160 %-os telítéssel (mint a backdrop-filter: blur(22px) saturate(160%)); a szélek a kép szélső sávjának kinyújtásával készülnek,
-  // hogy az elmosás ne sötétítse be őket. A kész kép az oldal gyökerére kerül (--house-preblur: url + a helye a nézetben, fixed), a keret „cover”
-  // helyére igazítva – így minden üveglap a saját mögötti darabját mutatja, elemenkénti számolás nélkül
+  // Minden új égbolt-képnél egyszer készül (house-sky-change: napmozgáskor legfeljebb ~4 percenként): a kép kijelzett méretének negyedén,
+  // 22 / 4 px elmosással és 160 %-os telítéssel (mint a backdrop-filter: blur(22px) saturate(160%)); a szélek a kép szélső sávjának
+  // kinyújtásával, hogy az elmosás ne sötétítse be őket. A kész kép az oldal gyökerére kerül (--house-preblur: url + a helye a nézetben, fixed),
+  // a keret „cover” helyére igazítva – így minden üveglap a saját mögötti darabját mutatja, elemenkénti számolás nélkül
   _preblur(url) {
     if (currentGlass() !== "pre" || !url) return;
     const job = (this._preJob = (this._preJob || 0) + 1), img = new Image();
@@ -115,8 +116,9 @@ export class WeatherBackground {
   // ha bármelyik látható szinten kamerakép látszik, az összes szinten áll a csapadék (lásd house-3d-view _syncPrecip) és a háttér figurái
   syncFloorPrecip() {
     const fl = Object.values(this._host.floors() || {}), any = fl.some((x) => !x.el.hidden && x.el.isCameraBusy?.());
-    if (this._skyEl) this._skyEl.paused = any || this._host.pageOpen(); // a figurák és a pocsolyagyűrűk is szünetelnek (house-sky); a Több oldal alatt is, mert az teljesen takarja a hátteret
-    // ha a másik látható szinten kamerakép van nyitva, ezen a szinten sem ugrik fel személyészlelés-értesítés
+    // a figurák és a pocsolyagyűrűk is szünetelnek (house-sky); a Több oldal alatt is, az teljesen takarja a hátteret
+    if (this._skyEl) this._skyEl.paused = any || this._host.pageOpen();
+    // a másik látható szinten nyitott kamerakép alatt ezen a szinten sem ugrik fel személyészlelés-értesítés
     for (const x of fl) {
       const ext = fl.some((y) => y !== x && !y.el.hidden && y.el.isCameraViewOpen?.());
       x.el.cameraViewElsewhere = ext;
@@ -127,7 +129,7 @@ export class WeatherBackground {
     this._lightning(!off && !!src?.el.precipState[1]);
   }
 
-  // villám a teljes képernyőn, véletlen időközönként
+  // villám a teljes képernyőn, véletlen időközönként (a kártyán volt ütem szerint)
   _lightning(on) {
     if (!!this._lightningTimer === on) return;
     clearTimeout(this._lightningTimer);
@@ -138,8 +140,8 @@ export class WeatherBackground {
     next(4000 + Math.random() * 8000);
   }
 
-  // A csapadék a teljes háttéren, mélységi rétegekből áll (common/precip-layers.js): egyszer megrajzolt vásznak, amelyek csak eltolással mozognak
-  // – a fő szálon nincs rajzolás és nincs rAF. A házat a szintek képe takarja; az üvegpanelek mögött van, az üveg eltakarja
+  // a csapadék a teljes háttéren, mélységi rétegekből (common/precip-layers.js): egyszer megrajzolt vásznak, amelyek csak
+  // eltolással mozognak – a fő szálon nincs rajzolás és nincs rAF. A házat a szintek képe takarja; az üvegpanelek mögött van, az üveg eltakarja
   _precip(kind) {
     const cv0 = this._host.frame().querySelector(".wxbg"), w = (this._precipState ||= { cv: cv0, kind: null });
     if (w.cv !== cv0 || !w.layers) { w.layers?.destroy(); w.cv = cv0; w.kind = null; w.layers = createPrecipLayers(cv0); } // új beállításnál (setConfig) a keret újraépül

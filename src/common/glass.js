@@ -1,17 +1,15 @@
 import { handleAction } from "./ha-compat.js";
 import { DESIGN_TOKENS_CSS } from "./design.js";
 
-// =====================================================================================================================
-// glass.js – a saját kártyák közös stílus-építőelemei és koppintás-segédei:
-//   GLASS_CARD_CSS     az infó-kártyák (időjárás, naptár) üveg-kerete, görgethető listái
-//   HOST_TOKENS_CSS    a közös --d-* változók a :host-on (a kártya stíluslapjába kell, ha a kereten kívül is megjelenhet)
-//   PANEL_CSS          a saját üvegpanelt rajzoló kártyák (Zigbee, szakasz, beállítások) kerete és halk címe (.hd)
-//   POPUP_TOKENS       a browser_mod ablakba nyíló kártyák (havi naptár, előrejelzés) változói
-//   bindTap, bindScrollFade, tappedClass, runTapAction   koppintás (görgetés után nem nyit), görgetési halványítás, HA-művelet
-// A dizájn elve: vonalak helyett halvány kitöltés; az üveg sötétsége a keret változóiból jön.
-// =====================================================================================================================
-// Az elmosott üveg (backdrop-filter) a tablet böngészőjében a lekerekítésen túl is látszott (szögletes sarok a kártya mögött), ezért a
-// clip-path pontosan a lekerekítés mentén vág; a külső árnyék a :host-on van, mert azt a vágás nem érinti.
+// glass.js – a saját kártyák közös stílus-építőelemei és koppintás-segédei
+//   GLASS_CARD_CSS az infó-kártyák (időjárás, naptár) üveg-kerete, görgethető listái
+//   HOST_TOKENS_CSS a közös --d-* változók a:host-on (a kártya stíluslapjába kell, ha a kereten kívül is megjelenhet)
+//   PANEL_CSS a saját üvegpanelt rajzoló kártyák (Zigbee, szakasz, beállítások) kerete és halk címe (.hd)
+//   POPUP_TOKENS a browser_mod ablakba nyíló kártyák (havi naptár, előrejelzés) változói
+//   bindTap, bindScrollFade, tappedClass, runTapAction koppintás (görgetés után nem nyit), görgetési halványítás, HA-művelet
+// A szabálykönyv: (vonalak helyett halvány kitöltés; az üveg sötétsége a keret változóiból jön).
+// az elmosott üveg (backdrop-filter) a tablet böngészőjében a lekerekítésen túl is látszott (szögletes sarok a kártya
+// mögött) – a clip-path pontosan a lekerekítés mentén vág; a külső árnyék ezért a:host-on van (azt a vágás nem érinti)
 export const GLASS_CARD_CSS = `:host { display: block; border-radius: var(--house-radius, 28px); box-shadow: var(--house-host-sh, var(--glass-sh, none)); }
       ha-card { position: relative; padding: 14px 14px 10px; box-sizing: border-box; cursor: pointer; color: var(--primary-text-color, #eef1f5);
         background: var(--house-card-bg, rgba(16,20,28,.55)); border: 1px solid var(--d-line); border-radius: var(--house-radius, 28px);
@@ -57,15 +55,15 @@ export const bindScrollFade = (el, x) => {
   f();
   return f;
 };
-// a hosszan nyomandó elem kerete 1 mp alatt körbefut (a.rg réteg; a nyomás alatt az elem „hold” osztályú – bindHold) – a főoldal chipjei
-// (vendég mód, éjszakai mód) és a Számlák ablak „Befizettem” gombja közös stílusa; sel: az elem, radius: a lekerekítése, színe: --cc
+// a hosszan nyomandó elem kerete 1 mp alatt körbefut (a .rg réteg; a nyomás alatt az elem „hold” osztályú – bindHold) – a főoldal
+// chipjei (vendég mód, éjszakai mód) és a Számlák ablak „Befizettem” gombja közös stílusa; sel: az elem, radius: a lekerekítése, színe: --cc
 export const holdRingCss = (sel, radius) => `
       ${sel} .rg { position: absolute; border-radius: ${radius}; border: 2px solid rgb(var(--cc)); clip-path: inset(0 100% 0 0); opacity: 0; pointer-events: none;  inset: 0; }
       ${sel}.hold .rg { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1s linear; }`;
-// hosszú nyomás (pl. a kapu nyitása): csak az elsődleges mutató (egy ujj, bal egérgomb) indítja; amíg fut, újabb érintés nem indít másodikat, és
-// csak ugyanannak a mutatónak az elengedése / elhagyása / megszakítása számít. Különben két ujjnál vagy tenyérnél a második lenyomás felülírná
-// az időzítőt, az első árván lefutna, és egy rövid érintés is nyitná a kaput. onHold: az idő letelte; onShort: korábbi elengedés (tájékoztatás);
-// a nyomás alatt az elem „hold” osztályt kap. prevent: a lenyomás alapműveletét is tiltja (kijelölés, egér-utánzat)
+// hosszú nyomás (pl. a kapu nyitása): csak az elsődleges mutató (egy ujj, bal egérgomb) indítja; amíg fut, újabb érintés nem
+// indít másodikat, és csak ugyanannak a mutatónak az elengedése / elhagyása / megszakítása számít – két ujjnál vagy tenyérnél a második
+// lenyomás különben felülírná az időzítőt, az első árván lefutna: egy rövid érintés is nyitná a kaput. onHold: az idő letelte; onShort: korábbi
+// elengedés (tájékoztatás); a nyomás alatt az elem „hold” osztályt kap. prevent: a lenyomás alapműveletét is tiltja (kijelölés, egér-utánzat)
 export const bindHold = (el, ms, onHold, onShort, prevent = false) => {
   let t = null, pid = null;
   const stop = () => { clearTimeout(t); t = null; pid = null; el.classList.remove("hold"); };
@@ -82,8 +80,8 @@ export const bindHold = (el, ms, onHold, onShort, prevent = false) => {
 };
 // a koppintott rész: az első olyan elem az útvonalon, amelynek ez az osztálya van
 export const tappedClass = (e, ...cls) => cls.find((c) => e.composedPath().some((n) => n.classList?.contains(c)));
-// a közös értelmező (ha-compat: handleAction) – minden HA-művelet működik (navigate, perform-action, toggle …); művelet
-// nélkül (vagy ismeretlen műveletnél) more-info. hass: a toggle / perform-action-höz (a kártya _hass-a).
+// a közös értelmező (ha-compat: handleAction) – minden HA-művelet működik (navigate, perform-action, toggle …);
+// művelet nélkül (vagy ismeretlen műveletnél) more-info. hass: a toggle / perform-action-höz (a kártya _hass-a).
 export const runTapAction = (el, a, entity, hass = el._hass) => {
   if (a?.action === "none") return;
   handleAction(el, hass, a?.action ? a : { action: "more-info" }, entity);

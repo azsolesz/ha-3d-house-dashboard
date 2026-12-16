@@ -3,8 +3,8 @@ import { calm, animate, sparks } from "../common/animations.js";
 import { legendHtml } from "../common/data.js";
 import { VIEW_FLOOR } from "./views.js";
 
-// Önálló rész: a saját állapota a térkép módja (temp / hum / null), a lencse mozgása és a szintekre írás képkockája; a kerettel a host
-// felületen át beszél (house-dashboard.js _map). Nyilvános: mode, usable, syncUsable, set, reset, dispose.
+// Önálló rész: a saját állapota a térkép módja (temp / hum / null), a lencse mozgása és a szintekre írás képkockája; a kerettel a
+// host felületen beszél (house-dashboard.js _map). Nyilvános: mode, usable, syncUsable, set, reset, dispose.
 /**
  * @typedef {{ frame: () => any, view: () => string, floors: () => any, shownFloors: () => string[], layout: () => void, placeVacuumDone: () => void,
  *   showToast: (text: string) => void }} HeatMapHost
@@ -23,7 +23,7 @@ export class HeatMap {
   _moveLens(from) {
     const box = this._host.frame()?.querySelector(".seg .mps"), ind = box?.querySelector(".mind");
     if (!ind) return;
-    // A Kívül nézetben a választott térkép nem látszik (lásd syncUsable), ezért a lencse ott összehúzódik.
+    // a Kívül nézetben a választott térkép nem látszik (lásd syncUsable) – a lencse ott összehúzódik
     const m = (this.usable() && this._mode) || null, to = m && box.querySelector(`button[data-m="${m}"]`), fb = from && box.querySelector(`button[data-m="${from}"]`);
     const noMotion = !ind.animate || calm(), E = "cubic-bezier(.45,0,.35,1)", px = (n) => `${Math.round(n)}px`;
     this._lensAnim?.cancel();
@@ -59,9 +59,9 @@ export class HeatMap {
     const ic = to.querySelector("ha-icon"), rgb = m === "hum" ? "126,196,230" : "240,138,93";
     animate(ic, [{ transform: "scale(.6) rotate(-20deg)", opacity: .3 }, { transform: "scale(1.25) rotate(6deg)", opacity: 1, offset: .5 },
       { transform: "scale(.96)", offset: .78 }, { transform: "none" }], { duration: 650, delay: fb ? 300 : 150, easing: E });
-    // Szikrák a gomb közepéből, a térkép színében (egyszeri, utána törlődnek). A közös sparks() függvényt használja (common/animations.js; a főoldal szintválasztójáé:
-    // 22–38 px, 600–690 ms). A szikrák egy saját, átlátszó rétegbe (.mspk, a választó teljes felületén) kerülnek, így a térkép színe rájuk írható (a keret „.seg .spk”
-    // szabálya arany).
+    // szikrák a gomb közepéből, a térkép színében (egyszeri, utána törlődnek). A közös sparks() (common/animations.js; a főoldal szintválasztójáé:
+    // 22–38 px, 600–690 ms). A szikrák egy saját, átlátszó
+    // rétegbe (.mspk, a választó teljes felületén) kerülnek, így a térkép színe rájuk írható (a keret „.seg .spk” szabálya arany)
     const seg = box.parentElement, cx = box.offsetLeft + to.offsetLeft + to.offsetWidth / 2, cy = box.offsetTop + y + H / 2;
     let host = seg.querySelector(":scope > .mspk");
     if (!host) {
@@ -75,9 +75,9 @@ export class HeatMap {
     for (const k of [...host.children].slice(n0)) { k.style.background = `rgb(${rgb})`; k.style.boxShadow = `0 0 6px rgba(${rgb}, .9)`; }
   }
 
-  // A Kívül nézetnek nincsenek szobái (house-view room-geometry: a FLOOR_NAME-ben nincs „kulso”, a _roomEffects null), ezért ott a hő- /
-  // páratérkép semmit nem színez. Ilyenkor a gombok halványak, koppintásra csak tájékoztatnak; a már választott térkép megmarad, és a szintekre
-  // visszaváltva újra látszik.
+  // a Kívül nézetnek nincsenek szobái (house-view room-geometry: a FLOOR_NAME-ben nincs „kulso”, a _roomEffects null) – ott a
+  // hő- / páratérkép semmit nem színez. Eddig a gomb bekapcsolt és a jelmagyarázat megjelent, a ház változatlan maradt. Most a Kívül nézetben a
+  // gombok halványak, koppintásra csak tájékoztatnak; a már választott térkép megmarad, és a szintekre visszaváltva újra látszik.
   usable() { return VIEW_FLOOR[this._host.view()] !== "kulso"; }
 
   // nézetváltáskor (_setView): a gombok, a jelmagyarázat és a lencse a nézethez igazodik
@@ -89,18 +89,18 @@ export class HeatMap {
     for (const b of box.querySelectorAll("button[data-m]")) b.setAttribute("aria-disabled", String(!ok));
     this._host.frame().querySelector(".legend")?.classList.toggle("on", ok && !!this._mode);
     if (was !== ok && this._mode) this._moveLens(null);
-    // A színskála itt, a nézetváltás elrendezése (_layout) után tűnik el vagy jelenik meg: a látszó „Poros végzett” buborék ehhez igazodik (különben a
-    // Kívül nézetből visszaváltva a színskála alá kerülne).
+    // a színskála itt, a nézetváltás elrendezése (_layout) után tűnik el / jelenik meg – a látszó „Poros végzett” buborék
+    // ehhez igazodik (különben a Kívül nézetből visszaváltva a színskála alá kerülne)
     if (this._host.frame().querySelector(":scope > .vdone.on")) this._host.placeVacuumDone();
   }
 
   set(m) {
-    if (!this.usable()) { this._host.showToast("A hő- és páratérkép csak a Földszint és az Emelet nézetben látszik"); return; } // a Kívül nézetben a gomb csak tájékoztat
+    if (!this.usable()) { this._host.showToast("A hő- és páratérkép csak a Földszint és az Emelet nézetben látszik"); return; }
     const prev = this._mode || null;
     this._mode = m;
     this._host.frame().querySelectorAll("[data-m]").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
     this._moveLens(prev);
-    // a térkép kirajzolása (nehéz) a lencse-animáció elindulása után, a következő képkockákban történik, különben a lencse ~0,6 mp-ig állna
+    // a térkép kirajzolása (nehéz) a lencse-animáció elindulása után, a következő képkockákban – különben a lencse ~0,6 mp-ig állt
     cancelAnimationFrame(this._raf);
     this._raf = requestAnimationFrame(() => (this._raf = requestAnimationFrame(() => {
       if (this._mode !== m) return;

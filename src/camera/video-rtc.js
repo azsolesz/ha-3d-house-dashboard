@@ -1,6 +1,7 @@
 // @ts-nocheck – idegen kód (go2rtc), a típusellenőrzés kihagyja
-// go2rtc VideoRTC v1.6.0 (AlexxIT/go2rtc, MIT licenc) – a go2rtc-ből másolva. A house-camera elem (camera.js) erre épül. Helyi javításokat tartalmaz („helyi javítás” megjegyzéssel jelölve: a close-esemény
-// őre és a videó forrásának törlése az onconnect-ben, az onmse updateend-jében és az ondata-ban). Új go2rtc-verzió bemásolásakor ezeket újra be kell írni, ha a felső forrás még nem javította.
+// go2rtc VideoRTC v1.6.0 (AlexxIT/go2rtc, MIT) – másolat a Frigate go2rtc-jéből. A house-camera elem (camera.js) erre épül. HELYI JAVÍTÁSOK vannak
+// benne („helyi javítás” megjegyzéssel; pl. a close-esemény őre és a videó forrásának törlése: onconnect, az onmse updateend-je és ondata-ja) – új
+// go2rtc-verzió bemásolásakor újra be kell írni őket, ha a felső forrás még nem javította (a bemásolt Frigate go2rtc-ben nincs).
 /**
  * VideoRTC v1.6.0 - Video player for go2rtc streaming application.
  *
@@ -319,12 +320,12 @@ export class VideoRTC extends HTMLElement {
 
         const ws = this.ws = new WebSocket(this.wsURL);
         ws.binaryType = 'arraybuffer';
-        // Helyi javítás: csak a még aktuális websocket nyitása számít. iOS-en a felfüggesztett lap folytatásakor egy közben bontott
-        // (this.ws = null: ondisconnect, house-camera _reconnect) kapcsolat open-eseménye is megjöhet – ez TypeError-t dobna (onopen:
-        // this.ws.addEventListener), egy már lecserélt kapcsolatnál pedig a mostanira tenne második üzenetfigyelőt
+        // helyi javítás: csak a még aktuális websocket nyitása számít. iOS-en a felfüggesztett lap folytatásakor egy közben
+        // bontott (this.ws = null: ondisconnect, house-camera _reconnect) kapcsolat open-eseménye is megjöhet – ez TypeError-t dobna
+        // (onopen: this.ws.addEventListener), egy már lecserélt kapcsolatnál pedig a mostanira tenne második üzenetfigyelőt
         ws.addEventListener('open', () => { if (this.ws === ws) this.onopen(); else ws.close(); });
-        // Helyi javítás: a close is csak az aktuális kapcsolatnál számít – egy régi (lecserélt) socket bezáródása a mostanin futtatná az
-        // onclose-t: this.ws = null lenne, az élő socket pedig árván streamelne tovább
+        // helyi javítás: a close is csak az aktuális kapcsolatnál – egy régi (lecserélt) socket bezáródása a mostanin futtatná
+        // az onclose-t: this.ws = null, az élő socket árván streamelne tovább
         ws.addEventListener('close', () => { if (this.ws === ws) this.onclose(); });
 
         return true;
@@ -346,8 +347,7 @@ export class VideoRTC extends HTMLElement {
             this.pc = null;
         }
 
-        // Helyi javítás: src = '' helyett removeAttribute – az előbbi mindig MEDIA_ERR_SRC_NOT_SUPPORTED hibát dobna (konzolhiba minden
-        // bontáskor)
+        // helyi javítás: src = '' helyett – az MEDIA_ERR_SRC_NOT_SUPPORTED hibát dobna (konzolhiba minden bontáskor)
         this.video.removeAttribute('src');
         this.video.srcObject = null;
         this.video.load();
@@ -465,9 +465,9 @@ export class VideoRTC extends HTMLElement {
             const sb = ms.addSourceBuffer(msg.value);
             sb.mode = 'segments'; // segments or sequence
             sb.addEventListener('updateend', () => {
-                // Helyi javítás: bontáskor (ondisconnect: video.src = '', house-camera _reconnect, WebRTC-re váltás) a MediaSource lezárul, és a
-                // böngésző a félbemaradt hozzáfűzés updateend-jét a már eltávolított SourceBufferre is elküldi; a buffered olvasása ilyenkor
-                // InvalidStateError-t dobna (kezeletlen kivétel). A lezárt MediaSource-szal nincs több teendő.
+                // helyi javítás: bontáskor (ondisconnect: video.src = '', house-camera _reconnect, WebRTC-re váltás) a MediaSource
+                // lezárul, és a böngésző a félbemaradt hozzáfűzés updateend-jét a már eltávolított SourceBufferre is elküldi; a buffered olvasása
+                // ekkor InvalidStateError-t dobott (kezeletlen kivétel → a HA rendszernaplója). A lezárt MediaSource-szal nincs több teendő.
                 if (ms.readyState !== 'open') return;
                 if (!sb.updating && bufLen > 0) {
                     try {
@@ -502,11 +502,11 @@ export class VideoRTC extends HTMLElement {
             this.ondata = data => {
                 if (sb.updating || bufLen > 0) {
                     const b = new Uint8Array(data);
-                    // Helyi javítás: ha a SourceBuffer nem győzi a beérkező adatot (pl. iOS-en a felfüggesztett lap folytatásakor egyszerre
-                    // kézbesített üzenetek; a 4K-s stream ≈ 1 MB/s), a 2 MB-os átmeneti puffer betelik. Ilyenkor a buf.set minden további
-                    // üzenetnél RangeError-t dobna (kezeletlen kivétel), és a kép hiányos adatból folytatódna. Ezért a stream újraindul: a
-                    // websocket bezárása → onclose → újrakapcsolódás friss kezdőszegmenssel (mint a videóhibánál); a már úton lévő üzeneteket ez a
-                    // kapcsolat eldobja.
+                    // helyi javítás: ha a SourceBuffer nem győzi a beérkező adatot (pl. iOS-en a felfüggesztett lap folytatásakor
+                    // egyszerre kézbesített üzenetek; a 4K-s stream ≈ 1 MB/s), a 2 MB-os átmeneti puffer betelik. Eddig a buf.set innentől minden
+                    // üzenetnél RangeError-t dobott (kezeletlen kivétel → a HA rendszernaplója), és a kép hiányos adatból folytatódott. Most a
+                    // stream újraindul: a websocket bezárása → onclose → újrakapcsolódás friss kezdőszegmenssel (mint a videóhibánál); a már
+                    // úton lévő üzeneteket ez a kapcsolat eldobja.
                     if (bufLen + b.byteLength > buf.byteLength) {
                         bufLen = 0;
                         this.ondata = () => {};

@@ -3,8 +3,8 @@ import { closeButtonCss } from "../../common/popup-chrome.js";
 export const PIN_CSS = `
       /* PIN-kérő: a pin-es oldal (Beállítások) előtt; üveg panel, 3×4-es számbillentyűzet */
       .pin { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; }
-      /* a háttér ugyanaz, mint a browser_mod ablakoké (popup_style: blur(4px) brightness(68%), szín nélkül); külön rétegen (:before), hogy az üveglap a már elmosott képet kapja */
-      .pin::before { content: ""; position: absolute; inset: 0; -webkit-backdrop-filter: blur(4px) brightness(68%); backdrop-filter: blur(4px) brightness(68%); animation: pinin .2s ease-out; }
+      /* a háttér ugyanaz a sötétítés, mint a többi felugró ablaké (--d-scrim, common/popup-scrim.js); elmosás nincs, mert drága; külön rétegen (::before) */
+      .pin::before { content: ""; position: absolute; inset: 0; background: var(--d-scrim); animation: pinin .2s ease-out; }
       .pin-b { position: relative; }
       @keyframes pinin { from { opacity: 0; } to { opacity: 1; } }
       .pin-b { width: 320px; box-sizing: border-box; text-align: center;
@@ -22,7 +22,7 @@ export const PIN_CSS = `
         --mdc-icon-size: 24px; transition: background .12s, transform .12s; }
       .pin-k button:active { transform: scale(.94); }
       .pin-k button.fn { font-weight: 500; }
-      /* bezáró X jobb fent minden PIN-ablakon (eddig csak a riasztóén) – a felugró ablakok közös gombja (common/popup-chrome.js), 44 px */
+      /* bezáró X jobb fent minden PIN-ablakon – a felugró ablakok közös gombja (common/popup-chrome.js), 44 px */
       .pin .pin-x { position: absolute; z-index: 1; top: 14px; right: 14px; }
       ${closeButtonCss(".pin .pin-x", { size: "44px" })}
       .pin-k button:disabled { opacity: .3; }

@@ -20,7 +20,9 @@ export const SHELL_TV_POPUP_CSS = `
         .pop .tvap .lgo { width: 100%; aspect-ratio: 16 / 10; box-sizing: border-box; border-radius: var(--r-inner); background: #fff; display: grid; place-items: center;
           border: 2px solid transparent; --mdc-icon-size: 22px; color: #555; }
         .pop .tvap img { width: 80%; height: 64%; object-fit: contain; }
-        /* a csempék nem voltak egyforma magasak (Magenta, Netflix … ~108 px, Disney+, Prime ~85 px): az aspect-ratio csak „ajánlott” arány, a min-height: auto miatt a logó-SVG saját mérete megnyújtotta a cellát. A logó kikerül a méretezésből (abszolút a doboz közepén, ugyanakkora: 80 % × 64 %), így a doboz mindig 16:10 */
+        /* a csempék nem voltak egyforma magasak (Magenta, Netflix … ~108 px, Disney+, Prime ~85 px): az aspect-ratio csak
+           „ajánlott” arány, a min-height: auto miatt a logó-SVG saját mérete megnyújtotta a cellát. A logó kikerül a méretezésből (abszolút,
+           a doboz közepén, ugyanakkora: 80 % × 64 %), így a doboz mindig 16:10 */
         .pop .tvap .lgo { position: relative; min-height: 0; overflow: hidden; }
         .pop .tvap .lgo img { position: absolute; inset: 0; margin: auto; }
         /* a koppintás-hullámhoz (TAP_FX_SELECTOR) pozicionált gombok; a hullám a gomb sarkát követi */

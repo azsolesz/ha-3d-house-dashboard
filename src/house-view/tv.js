@@ -1,7 +1,8 @@
-// TV-k (house-3d-view): a futó alkalmazás a modell képernyőjére vetítve, koppintás a képernyőre, a TV-ablak (be / ki, hangerő, távirányító,
-// számok, alkalmazások). Önálló rész: a saját állapotát (a képernyők) csak ő írja; a házképpel a host felületen át beszél (house-view.js _tv:
-// a közös alap, a felugró ablakok kezelője – kits.js –, a vetítési réteg, a 3D-motor és a nézet). Nyilvános: definitions, runningApp, build,
-// screens, atPointer, update, place3d, updateOcclusion, render.
+// TV-k (house-3d-view): a futó alkalmazás a modell képernyőjére vetítve, koppintás a képernyőre, a TV-ablak (be / ki, hangerő,
+// távirányító, számok, alkalmazások).
+// Önálló rész: a saját állapotát (a képernyők) csak ő írja; a házképpel a host felületen át beszél (house-view.js _tv: a közös
+// alap, a felugró ablakok kezelője – kits.js –, a vetítési réteg, a 3D-motor és a nézet). Nyilvános: definitions, runningApp, build, screens,
+// atPointer, update, place3d, updateOcclusion, render.
 import * as THREE from "three";
 import { TV_DEF, tvApp, quadMatrix3d, TV_LAUNCH, escapeHtml } from "../common/data.js";
 import { play } from "../common/animations.js";
@@ -9,7 +10,7 @@ import { OFF_STATES } from "../common/helpers.js";
 import { FLOOR_NAME, pointInPolygon, roomCenter } from "./room-geometry.js";
 import HOUSE_ROOMS from "./rooms.json";
 
-/** @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, overlay: () => HTMLElement, engine: () => any, view: () => any }} TvHost */
+/** @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, overlay: () => HTMLElement, scene: () => import("./scene.js").Scene }} TvHost */
 export class Tv {
   /** @param {TvHost} host */
   constructor(host) {
@@ -54,8 +55,8 @@ export class Tv {
       s.className = "tvs";
       const w = document.createElement("div");
       w.className = "tvw";
-      // Sötét hátlap a képernyő helyén (.tvb) – csak a képcső-mozdulat idejére látszik (_crt): eltakarja a modell saját, a lámpakörével
-      // áttűnő képernyőjét, hogy a fénycsík sötét alapon látsszon.
+      // sötét hátlap a képernyő helyén (.tvb) – csak a képcső-mozdulat idejére látszik (_crt): eltakarja a modell
+      // saját, a lámpakörével áttűnő képernyőjét, hogy a fénycsík sötét alapon látsszon
       const b = document.createElement("div");
       b.className = "tvb";
       w.appendChild(b);
@@ -78,8 +79,9 @@ export class Tv {
           d.s.innerHTML = app.l ? `<img src="${cfg.path}/logos/${app.l}.svg?v=${cfg.version}" alt="">` : `<ha-icon icon="${app.i}"></ha-icon>`;
         }
       }
-      // Be- és kikapcsoláskor képcső-mozdulat (mint a főoldal eszközcsempéin: tileOn / tileOff); az első állapotnál (betöltés) nincs mozgás.
-      // (A saját állapot neve „lit”: a d.on a TV leírásának mezője – a képernyő lámpaköre –, azt nem szabad felülírni.)
+      // be- és kikapcsoláskor képcső-mozdulat (mint a főoldal eszközcsempéin: tileOn / tileOff); az első állapotnál
+      // (betöltés) nincs mozgás
+      // (a saját állapot neve „lit”: a d.on a TV leírásának mezője – a képernyő lámpaköre –, azt nem szabad felülírni)
       const on = !!app, was = d.lit;
       d.lit = on;
       d.s.classList.toggle("on", on);
@@ -106,11 +108,11 @@ export class Tv {
 
   // ---- TV: a futó alkalmazás a modell képernyőjére vetítve (a képernyő a TV-kör fénycsomópontja) ----
   place3d(W, H) {
-    const eng = this._host.engine(), v = this._host.view(), cp = v.cam.position;
+    const S = this._host.scene(), cp = S.camera.position;
     for (const d of this._screens) {
       if (!d.s?.classList.contains("on")) continue; // kikapcsolt TV-nél nincs képernyő-réteg
       if (!d.c3) {
-        const B = eng.circuitBox(d.on);
+        const B = S.circuitBox(d.on);
         if (!B) continue;
         const c = B.getCenter(new THREE.Vector3()), sz = B.getSize(new THREE.Vector3()), alongX = sz.x >= sz.z;
         // A képernyő a szoba felé néz (amelyik szobában a TV van).
@@ -120,18 +122,19 @@ export class Tv {
         const hw = (alongX ? sz.x : sz.z) / 2, hh = sz.y / 2;
         d.n3 = n; d.c3 = c.clone().addScaledVector(n, 0.01);
         d.k3 = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => d.c3.clone().addScaledVector(r, a * hw).addScaledVector(up, b * hh)); // bal felső, jobb felső, jobb alsó, bal alsó
-        d.t3 = [d.c3, ...d.k3.map((p) => p.clone().lerp(d.c3, 0.15))]; // a takarás pontjai – a közép és a négy sarok 15%-kal befelé (markers.js _updateOcclusion)
+        // a takarás pontjai – a közép és a négy sarok 15%-kal befelé (markers.js _updateOcclusion)
+        d.t3 = [d.c3, ...d.k3.map((p) => p.clone().lerp(d.c3, 0.15))];
       }
-      const w = d.s.parentNode, q = d.k3.map((p) => eng.project(v, p)), to = cp.clone().sub(d.c3);
+      const w = d.s.parentNode, q = d.k3.map((p) => S.project(p)), to = cp.clone().sub(d.c3);
       d.geo = q.every(Boolean) && to.dot(d.n3) > 0.08 * to.length(); // szemből látszik (élből / hátulról nem)
       if (q.every(Boolean)) d.s.style.transform = d.b.style.transform = quadMatrix3d(320, 180, q.map(([x, y]) => [(x / 100) * W, (y / 100) * H]));
-      // Forgatás / nagyítás közben is látszik, a takarást képkockánként nézi – a képernyő közepét és körbe-körbe egy (befelé húzott) sarkát, TV-nként 2 sugár /
-      // képkocka (a közös takarás-vizsgálat 150 ms-onként fut, közben a kép a fal előtt is látszott); nyugalomban mind az öt pontot (markers.js
-      // _updateOcclusion).
-      if (eng.moving && d.geo && d.t3) {
+      // forgatás /
+      // nagyítás közben is látszik, a takarást képkockánként nézi – a képernyő közepét és körbe-körbe egy (befelé húzott) sarkát, TV-nként 2 sugár / képkocka
+      // (a közös takarás-vizsgálat 150 ms-onként fut, közben a kép a fal előtt is látszott); nyugalomban mind az öt pontot (markers.js _updateOcclusion)
+      if (S.moving && d.geo && d.t3) {
         d.occPts ||= d.t3.map(() => false);
         d.occK = ((d.occK || 0) % (d.t3.length - 1)) + 1;
-        for (const i of [0, d.occK]) d.occPts[i] = eng.occluded(v, d.t3[i].clone().addScaledVector(d.n3, 0.03));
+        for (const i of [0, d.occK]) d.occPts[i] = S.occluded(d.t3[i].clone().addScaledVector(d.n3, 0.03));
         d.occ = d.occPts.some(Boolean);
       }
       d.q3 = d.geo && !d.occ ? q : null;
@@ -140,17 +143,17 @@ export class Tv {
     }
   }
 
-  // Takarás nyugalomban (a jelölők takarás-frissítése hívja – markers.js _updateOcclusion): a képernyő közepe és négy (befelé húzott) sarka (d.t3) – ha
-  // bármelyiket takarja fal vagy bútor, a réteg rejtve. A DOM-réteget a fal nem tudja részben takarni: nem elég a közepét nézni, mert ha a fal csak az
-  // alsó részét takarja, a teljes kép a fal elé rajzolódna. Forgatás közben a képkockánkénti vizsgálat (place3d) dolgozik, itt csak nyugalomban – a
-  // megálláskor a végső nézetből mind az öt pont.
+  // takarás nyugalomban (a jelölők takarás-frissítése hívja – markers.js _updateOcclusion). a képernyő közepe és négy (befelé húzott)
+  // sarka (d.t3) – ha bármelyiket takarja fal vagy bútor, a réteg rejtve. A DOM-réteget a fal nem tudja részben takarni: nem elég a közepét nézni: ha a
+  // fal csak az alsó részét takarja, a teljes kép a fal elé rajzolódna. Forgatás közben a képkockánkénti vizsgálat (place3d) dolgozik, itt csak
+  // nyugalomban – a megálláskor a végső nézetből mind az öt pont
   updateOcclusion() {
-    const eng = this._host.engine(), v = this._host.view();
+    const S = this._host.scene();
     for (const d of this._screens) if (d.c3) {
-      if (eng.moving) continue;
-      d.occPts = (d.t3 || [d.c3]).map((p) => eng.occluded(v, p.clone().addScaledVector(d.n3, 0.03)));
+      if (S.moving) continue;
+      d.occPts = (d.t3 || [d.c3]).map((p) => S.occluded(p.clone().addScaledVector(d.n3, 0.03)));
       d.occ = d.occPts.some(Boolean);
-      d.q3 = d.geo && !d.occ ? d.k3.map((p) => eng.project(v, p)) : null;
+      d.q3 = d.geo && !d.occ ? d.k3.map((p) => S.project(p)) : null;
       d.s.parentNode.classList.toggle("occ3", !d.geo || d.occ);
     }
   }
@@ -162,7 +165,7 @@ export class Tv {
   }
 
   // data-tvp: be/ki · data-tvv: hangerő (up / down / mute) · data-tvk: a box gombja · data-tva: alkalmazás · data-tvn: számok / nyilak
-  // A hívások a közös hívón át mennek (house-view.js: _callService) – a HA hibája nem marad kezeletlen, a buborék jelzi.
+  // a hívások a közös hívón át (house-view.js: _callService) – a HA hibája nem marad kezeletlen, a buborék jelzi
   _action(d, ds, p) {
     const H = this._host, h = H.hass(), on = this._isOn(d), pw = h.states[d.uni] ? d.uni : d.tv, call = (domain, service, data) => H.callService(domain, service, data);
     if ("tvp" in ds) {
@@ -255,7 +258,7 @@ export class Tv {
     const logo = (x) => `<img src="${cfg.path}/logos/${x.l}.svg?v=${cfg.version}" alt="">`;
     const big = un ? "Nem elérhető" : pend != null ? (pend ? "Bekapcsolás…" : "Kikapcsolás…") : on ? cur?.n || "Bekapcsolva" : "Kikapcsolva";
     const sub = on && pend == null ? vtx.replace(/^\w/, (m) => m.toUpperCase()) : !on && pend == null && !un ? "A box bekapcsolva marad" : "";
-    // Négy gomb két oszlopban, a felirat a gombban (mint a szobaablakban).
+    // négy gomb két oszlopban, a felirat a gombban (mint a szobaablakban)
     const bl = (t) => `<span class="bl">${t}</span>`;
     put("ctl", `<div class="rs-t">Vezérlés</div><div class="rp-blk"><div class="rp-cv-row">` +
       `<div class="rp-ico vc tvl${cur?.l ? " lg" : ""}">${cur?.l ? logo(cur) : `<ha-icon icon="${cur?.i || (on ? "mdi:television" : "mdi:television-off")}"></ha-icon>`}</div>` +

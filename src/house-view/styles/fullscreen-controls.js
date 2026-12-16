@@ -28,12 +28,12 @@ export const FULLSCREEN_CONTROLS_CSS = `
         ${TAP_FX_CSS}
         .pb, .ccb, .hq span, .x { position: relative; }
 
-        /* kinézet */
+        /* ---- kinézet ---- */
         ${iconOnCss(".ccb.on")}
         :host { ${DESIGN_TOKENS_CSS} --fr: 50%; }
         .hq, .cbar { border-radius: var(--d-r-pill); }
         .hq span.on { background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; }
-        /* a HD | 4K csúszó lencsés választó (gombok +.ind lencse, mint a kameraablakban; a mozgás: lens()) */
+        /* a HD | 4K csúszó lencsés választó (gombok + .ind lencse, mint a kameraablakban; a mozgás: lens()) */
         ${FX_CSS}
         .hq.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; --fx: rgba(255,255,255,.9); }
         .hq.seg > button { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; box-sizing: border-box; margin: 0; border: 0; background: none;

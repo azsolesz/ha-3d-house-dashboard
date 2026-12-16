@@ -1,14 +1,14 @@
 // Redőny (house-3d-view): a szoba ablakának redőnyvezérlője (csúszka, fel / stop / le) és a mozgásirány jelzése.
 import { coverMotion } from "../common/cover-motion.js";
-// ha a csúszkát elhúzzák, a gomb ne ugorjon vissza, amikor a redőny elindul, hanem máshogy jelezzük a mozgást: a csúszka GOMBJA a cél
+// a csúszka GOMBJA a cél
 // (a húzott érték / coverMotion().target), a sáv KITÖLTÉSE (--p) a redőny valódi helye; menet közben a százalék „45% → 30%”
 
 // a redőny állapotszava és ikonja az állásból (p: 0 = lent … 100 = fent; mv: "up" / "dn" / "" – mozog-e)
 export const coverWord = (p, mv = "") => (mv === "up" ? "Nyílik" : mv === "dn" ? "Záródik" : p <= 0 ? "Zárva" : p >= 100 ? "Nyitva" : "Félig");
 export const coverIcon = (p) => (p <= 0 ? "mdi:window-shutter" : p >= 100 ? "mdi:window-shutter-open" : "mdi:blinds-horizontal");
 
-// Önálló rész: a saját állapotát (a felületen kért célok, a mozgás-feliratkozás) csak ő látja; a host (house-view.js _covers) adja: hass,
-// késleltetett hívás, újrarajzolás, az ablakréteg. Nyilvános: html, live, target, setPending, dispose.
+// Önálló rész: a saját állapotát (a felületen kért célok, a mozgás-feliratkozás) csak ő látja; a host (house-view.js _covers):
+// hass, késleltetett hívás, újrarajzolás, az ablakréteg. Nyilvános: html, live, target, setPending, dispose.
 /** @typedef {Pick<import("./kits.js").BaseKit, "hass" | "later" | "update"> & { layer: () => HTMLElement|null }} CoversHost */
 export class Covers {
   /** @param {CoversHost} host */
@@ -49,9 +49,9 @@ export class Covers {
     return d;
   }
 
-  // menet közben képkockánként frissül a redőnyblokk(ok) csúszkája, százaléka, szava és ikonja a modell szerint (a teljes újrarajzolás nélkül);
-  // húzás közben a csúszkához nem nyúl. A közös rAF-hurok magától leáll, ha semmi nem mozog. Ha egy redőny megáll, egyszer teljes újrarajzolás jön:
-  // a fejléc összképe, a Fel / Le tiltása és a Stop kiemelése addig a menet közbeni állapotot mutatta (akár 20 mp-ig)
+  // menet közben képkockánként a redőnyblokk(ok) csúszkája, százaléka, szava és ikonja a modell szerint (a teljes újrarajzolás nélkül);
+  // húzás közben a csúszkához nem nyúl. A közös rAF-hurok magától leáll, ha semmi nem mozog. ha egy redőny megáll, egyszer teljes
+  // újrarajzolás – a fejléc összképe, a Fel / Le tiltása és a Stop kiemelése addig a menet közbeni állapotot mutatta (akár 20 mp-ig)
   live() {
     if (this._liveOff) return;
     const cm = coverMotion(), was = this._wasMoving;
@@ -85,19 +85,19 @@ export class Covers {
   html(r, pop) {
     const hass = this._host.hass(), s = hass.states[r.cover];
     if (!s) return "";
-    // elérhetetlen / ismeretlen állapotú redőny (Zigbee- / wifi-kiesés): „Nem elérhető”, a csúszka és mindhárom gomb tiltva – különben pozíció
-    // nélkül 100 %-nak, „Nyitva”-nak venné, a Stop és a Le gomb aktív lenne (mint a Redőnyök oldalon: covers-card.js)
+    // elérhetetlen / ismeretlen állapotú redőny (Zigbee- / wifi-kiesés): „Nem elérhető”, a csúszka és mindhárom gomb
+    // tiltva – különben pozíció nélkül 100 %-nak, „Nyitva”-nak venné, a Stop és a Le gomb aktív lenne (mint a Redőnyök oldalon: covers-card.js)
     const na = s.state === "unavailable" || s.state === "unknown";
-    // a megjelenített állás a közös mozgásmodellből (common/cover-motion.js): a parancskor nem ugrik a célra, menet közben folyamatosan csúszik (a
-    // live frissíti képkockánként a csúszkát, a százalékot, a szót és az ikont)
+    // a megjelenített állás a közös mozgásmodellből (common/cover-motion.js) – a parancskor nem ugrik a célra, menet közben folyamatosan
+    // csúszik (live frissíti képkockánként a csúszkát, a százalékot, a szót és az ikont)
     const cm = coverMotion();
     cm.ingest(hass, [r.cover]);
     const pos = s.attributes.current_position, hasPos = typeof pos === "number";
     const mp = cm.pos(r.cover), p = hasPos ? Math.round(typeof mp === "number" ? mp : pos) : s.state === "closed" ? 0 : 100;
     const mv = na ? "" : this._motion(r.cover, pop), moving = !!mv;
     const off = (dis) => (na || dis ? "disabled" : "");
-    // állapotszó + százalék külön sorban, az ikon az állást mutatja (fent / félig / lent); végálláson a gomb tiltva marad (a stílus ilyenkor
-    // csak a nyilat halványítja)
+    // állapotszó + százalék külön sorban, az ikon az állást mutatja (fent / félig / lent); végálláson a gomb tiltva marad (a stílus
+    // ilyenkor csak a nyilat halványítja)
     return `<div class="rs-t">Redőny</div><div class="rp-blk rp-cv${na ? " na" : ""}" data-cover="${r.cover}"><div class="rp-cv-row cvr">
       <div class="rp-ico cv"><ha-icon icon="${na ? "mdi:window-shutter-alert" : coverIcon(p)}"></ha-icon></div>
       <div class="cv-t"><b class="t">${na ? "Nem elérhető" : coverWord(p, mv)}</b><small class="pc">${na || !hasPos ? "" : Math.abs(this.target(r.cover) - p) > 1 ? `${p}% → ${this.target(r.cover)}%` : `${p}%`}</small></div>${hasPos

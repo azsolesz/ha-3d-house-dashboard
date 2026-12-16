@@ -1,5 +1,7 @@
 // Állapot → kép (house-3d-view): minden hass-frissítéskor frissül a köd, a légáram, a porszívó, a TV, a kameraértesítések, a
 // szobakamera, a jelölők, a kamerapöttyök, a felugró ablak és a szintgombok; a végén a 3D-motor (engine-sync.js).
+import { sleepMarker } from "./sleep-marker.js";
+import { laundryLabelHtml } from "./laundry-label.js";
 import { CAMS, camUp, camSees, seesText } from "../common/data.js";
 import { coverMotion } from "../common/cover-motion.js";
 import { roomHvac, roomNight, HVAC_GRP, roomStatusRing } from "../common/helpers.js";
@@ -11,12 +13,12 @@ import { E } from "../common/model/entities.js";
 import { resolvePrecipProbEntity } from "../common/model/weather-entity.js";
 
 export class RenderStateMixin {
-  // A nyitott ablak szobája: szobaablak (a szoba id-je) vagy a szoba eszközablaka (dev:<szoba>|…); egyébként null. A szintek elhalványítása és
-  // a 3D-s kiemelés is ebből számol. A szobaablakból nyitott alablaknál (Poros, TV – popups.js push) is a szoba az eredmény: a jelölő kijelölt
-  // marad, a kiemelés nem alszik ki.
+  // a nyitott ablak szobája: szobaablak (a szoba id-je) vagy a szoba eszközablaka (dev:<szoba>|…); egyébként null. a szintek
+  // elhalványítása és a 3D-s kiemelés is ebből
+  // a szobaablakból nyitott alablaknál (Poros, TV – popups.js push) is a szoba: a jelölő kijelölt marad, a kiemelés nem alszik ki
   _popupRoomId() { const p = this._openPopupId, n = this._viewPopups.nav; if (p && n?.top === p) return n.room; return !p || /^(log|cam|tv):/.test(p) ? null : p.startsWith("dev:") ? p.slice(4).split("|")[0] : p; }
 
-  // Menet közben a szobajelölők redőny-szelete a modell szerint nő / fogy (a közös rAF-hurokból; a többi szelet a legutóbbi rajzé).
+  // menet közben a szobajelölők redőny-szelete a modell szerint nő / fogy (a közös rAF-hurokból; a többi szelet a legutóbbi rajzé)
   _coverRingLive() {
     if (this._coverRingOff) return;
     const cm = coverMotion();
@@ -42,7 +44,7 @@ export class RenderStateMixin {
       this._safeSeen.add(k);
       console.error(`haz-3d: ${name}`, e);
       flightRecorderMark("hiba", `${name}: ${e?.message || e}`.slice(0, 160));
-      setErrorReportHass(this._realHass || this._hass); // a hibák a HA-ba is eljutnak (common/error-report.js)
+      setErrorReportHass(this._realHass || this._hass); // a HA-ba is (common/error-report.js)
       reportError("house-view", name, e);
     }
   }
@@ -55,10 +57,10 @@ export class RenderStateMixin {
     // Időjárás: csapadék, villám, köd (a borús idő halványabb házát a motor rajzolja – _syncEngine).
     const w = h.states[this.weatherEntity]?.state || "";
     const fx = this._config.effects;
-    // A hulló csapadék csak akkor jelenik meg, ha az előrejelzés a jelenlegi órára legalább precip_min_prob % csapadékot mond (az Időkép állapota
-    // „rainy” / „snowy” lehet pár %-nál is); a borús idő sötétebb háza (_syncEngine) és a villám ettől független. A „snowy” állapot mindig hulló havat
-    // ad, a valószínűségtől függetlenül (az Időkép aktuális állapota havat mondott 0 %-os órás esély mellett, és nem esett a hó); a szűrő csak az esőre
-    // / havas esőre / jégre vonatkozik.
+    // a hulló csapadék csak akkor, ha a jelenlegi órára legalább precip_min_prob % csapadékot mond az előrejelzés
+    // (az Időkép állapota „rainy” / „snowy” is lehet pár %-nál); a borús idő sötétebb háza (_syncEngine) és a villám marad
+    // a „snowy” állapot mindig hulló havat ad, a valószínűségtől függetlenül (az Időkép most-állapota havat mondott
+    // 0 %-os órás esély mellett, és nem esett a hó); a szűrő csak az esőre / havas esőre / jégre marad
     this._safe("csapadék", () => {
       const rp = parseFloat(h.states[resolvePrecipProbEntity(this._realHass, this._config.precip_prob_entity)]?.state);
       const fall = !(Number.isFinite(rp) && rp < this._config.precip_min_prob);
@@ -69,8 +71,8 @@ export class RenderStateMixin {
     });
     this._safe("köd", () => {
       if (this._fog) {
-        // A keretben (bare) a Kívül nézetben nincs kártya-köd, csak az égbolté. Maszk nélkül, a 3D-s vászon mögött jelenik meg; a 3D-s
-        // nézetben (.pic.rot) továbbra is rejtve van.
+        // a keretben (bare) a Kívül nézetben nincs kártya-köd, csak az égbolté.
+        // maszk nélkül, a 3D-s vászon mögött; a 3D-s nézetben (.pic.rot) továbbra is rejtve
         this._fog.classList.toggle("on", w === "fog" && !!fx && this._floor !== "kulso");
         this._fog.classList.toggle("n", night);
       }
@@ -105,22 +107,22 @@ export class RenderStateMixin {
         // Villany: lámpánként egy rovás + a kapcsoló hangulatfénye.
         const L = r.lights || [];
         const lOn = L.map((l) => isOn(l.e)), mood = L.map((l) => { const md = this._lights.moodLight(l.e); return !!md && isOn(md); });
-        // eszközök: az „Egyéb eszközök” közül a kapcsolhatók / állapotot mutatók (a szenzorok közül csak a nyomtató) a dashboard beállításából a
-        // szobához adott eszközök is: annyi rovás, ahány eszköz a szobaablakban látszik; a nem létező entitás az ablakban sem kap csempét
-        // (room-popup.js)
+        // eszközök: az „Egyéb eszközök” közül a kapcsolhatók / állapotot mutatók (a szenzorok közül csak a nyomtató)
+        // a dashboard beállításából a szobához adott eszközök is annyi rovás, ahány eszköz a szobaablakban látszik;
+        // a nem létező entitás az ablakban sem kap csempét (room-popup.js)
         const D = (r.extras || []).filter((x) => h.states[x.e] && !(x.e.startsWith("sensor.") && x.e !== E.printer));
         const dOn = D.map((x) => this._roomPop.deviceOn(x));
         // Klíma: éppen megy (központi agy) / üzemmód be, de most áll / ki.
         const act = roomHvac(r, h, this._config.hvac_entity);
         const mode = h.states[this._config.mode_entity]?.state;
         const canHeat = !!(r.rad || r.climate || r.grp), canCool = !!HVAC_GRP[r.grp]?.cool;
-        // Éjszakai módban a nem fűtő szoba szelete kékes szürke (nightidle); ha éjjel mégis fűt, a szokásos világító narancs.
+        // éjszakai módban a nem fűtő szoba szelete kékes szürke (nightidle); ha éjjel mégis fűt, a szokásos világító narancs
         const clim = !canHeat && !canCool ? null : act || (mode === "Fűtés" && canHeat ? (roomNight(r, h) ? "nightidle" : "heatidle") : mode === "Hűtés" && canCool ? "coolidle" : "off");
         // Redőny: mennyire van lent (0 = nyitva, 100 = zárva).
         let shut = null;
         if (r.cover && h.states[r.cover]) {
           const cs = h.states[r.cover], pos = cs.attributes.current_position;
-          // A közös mozgásmodell állása (a parancskor nem ugrik a célra; menet közben a _coverRingFrame lépteti egész százalékonként).
+          // a közös mozgásmodell állása (a parancskor nem ugrik a célra; menet közben a _coverRingFrame lépteti egész százalékonként)
           const cm = coverMotion(); cm.ingest(h, [r.cover]);
           const mp = typeof pos === "number" ? cm.pos(r.cover) : null;
           shut = typeof mp === "number" ? Math.round(100 - mp) : typeof pos === "number" ? 100 - pos : cs.state === "closed" ? 100 : 0;
@@ -131,7 +133,14 @@ export class RenderStateMixin {
         m.classList.toggle("lit", lOn.some(Boolean) && !al);
         m.classList.toggle("warn", al?.lvl === "warn");
         m.classList.toggle("crit", al?.lvl === "crit");
-        const icon = al ? al.icon : r.icon;
+        // A figyelmeztetés elsőbbséget élvez az alvásjelzéssel szemben.
+        const sleep = sleepMarker(r, this._config.sleep, h.states);
+        m.classList.toggle("asleep", !al && !!sleep?.asleep);
+        if (sleep) {
+          const label = al ? r.name : sleep.label;
+          if (m.title !== label) m.title = label;
+        }
+        const icon = al?.icon ?? sleep?.icon ?? r.icon;
         const ic = m.querySelector("ha-icon");
         if (ic.getAttribute("icon") !== icon) ic.setAttribute("icon", icon);
         const key = [lOn, mood, dOn, clim, shut].map((x) => JSON.stringify(x)).join("|");
@@ -140,12 +149,15 @@ export class RenderStateMixin {
           m.querySelector(".r4").innerHTML = roomStatusRing(lOn, mood, dOn, clim, shut);
         }
         const tmp = m.querySelector(".tmp");
-        if (tmp) {
+        if (tmp && r.laundry) {
+          const html = laundryLabelHtml(h.states); // a futó mosás / szárítás (laundry-label.js); csak változáskor íródik
+          if (tmp._html !== html) { tmp._html = html; tmp.innerHTML = html; tmp.hidden = !html; labelsChanged = true; }
+        } else if (tmp) {
           // temp: külön hőmérő (pl. légtisztító), különben a termosztát mért értéke.
           const tv = r.temp ? parseFloat(h.states[r.temp]?.state) : NaN;
           const t = !isNaN(tv) ? tv : r.climate ? h.states[r.climate]?.attributes.current_temperature : null;
           const hu = r.hum ? parseFloat(h.states[r.hum]?.state) : NaN;
-          // Tizedesvesszővel, mint a szobaablak (climate.js) és a kártyák: „23,1° · 45%”; a % szóköz nélkül.
+          // tizedesvesszővel, mint a szobaablak (climate.js) és a kártyák: „23,1° · 45%”; a % szóköz nélkül
           const parts = [t != null && isFinite(t) ? `${Number(t).toFixed(1).replace(".", ",")}°` : "", isNaN(hu) ? "" : `${Math.round(hu)}%`].filter(Boolean);
           if (tmp.textContent !== parts.join(" · ")) labelsChanged = true;
           tmp.textContent = parts.join(" · ");
@@ -153,7 +165,9 @@ export class RenderStateMixin {
         }
       });
     }
-    // Ha egy hőfokcímke szövege (így a szélessége) változott, megjelent vagy eltűnt, a címkék helye újraszámolódik (markers.js: _placeMarkerLabels); 3D-s rajz nélkül, a meglévő képkockából.
+    this._safe("kazánjelölő", () => { if (this._boilerMarker.render(h.states)) labelsChanged = true; });
+    // ha egy hőfokcímke szövege (így a szélessége) változott, megjelent vagy eltűnt, a címkék helye újra (markers.js: _placeMarkerLabels); 3D-s rajz
+    // nélkül, a meglévő képkockából
     if (labelsChanged && this._placeKey) { this._placeKey = null; this._onEngineFrame(); }
     this._safe("kuka", () => this._trash.render()); // trash.js
     for (const c of CAMS[this._floor] || []) {
@@ -181,8 +195,8 @@ export class RenderStateMixin {
         nb.classList.toggle("al", lc.alarm);
       });
     }
-    // A jelvényekhez 5 percenként frissül az éjszakai napló. Csak az a szint kéri le, amelyiken van kamerapont (a jelvény ott látszik); különben az
-    // emelet naponta 864-szer kérdezne feleslegesen.
+    // a jelvényekhez 5 percenként frissül az éjszakai napló
+    // csak az a szint kéri le, amelyiken van kamerapont (a jelvény ott látszik); különben az emelet naponta 864-szer kérdezne feleslegesen
     this._safe("napló", () => { if ((CAMS[this._floor] || []).length) this._camLog.refreshBadges(); });
     if (this._overlay) this._safe("ablak", () => this._viewPopups.render());
     try { this._syncEngine(); } catch (e) { console.warn("haz-3d: állapot", e); }

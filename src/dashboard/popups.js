@@ -1,7 +1,8 @@
-// Felugró ablakok: kinövés a gombból / visszahúzódás, a PIN-kérő, az alsó értesítő buborék (visszavonással) és a „Poros végzett” buborék. Önálló rész:
-// a saját állapota az értesítő és a „Poros végzett” buborék időzítője, a visszavonó művelet és a PIN-kérők hibaszámlálója / zárolása (riasztó és oldal
-// külön); a kerettel a host felületen át beszél (house-dashboard.js _popups). Nyilvános: showToast, takeUndo, showVacuumDone, placeVacuumDone,
-// reducedMotion, popIn, popOut, askPin, dispose.
+// house-dashboard-impl – felugró ablakok: kinövés a gombból / visszahúzódás, a PIN-kérő, az alsó értesítő buborék (visszavonással) és a
+// „Poros végzett” buborék.
+// Önálló rész: a saját állapota az értesítő és a „Poros végzett” buborék időzítője, a visszavonó művelet és a PIN-kérők hibaszámlálója /
+// zárolása (riasztó és oldal külön); a kerettel a host felületen beszél (house-dashboard.js _popups).
+// Nyilvános: showToast, takeUndo, showVacuumDone, placeVacuumDone, reducedMotion, popIn, popOut, askPin, dispose.
 import { calm, animate } from "../common/animations.js";
 import { escapeHtml } from "../common/data.js";
 
@@ -34,13 +35,13 @@ export class FramePopups {
     sn.classList.toggle("act", !!undo);
     this._undo = undo || null;
     sn.classList.add("on");
-    this.placeVacuumDone(); // a látszó „Poros végzett” buborék az üzenet fölé kerül
+    this.placeVacuumDone(); // a látszó „Poros végzett” buborék az üzenet fölé
     this._toastTimer = setTimeout(() => { sn.classList.remove("on"); this._undo = null; this.placeVacuumDone(); }, undo ? 8000 : 3000);
   }
 
-  // A „Poros végzett” buborék (vacuum.js _showDone → house-vacuum-done esemény, floors.js) a keret rétegében van, mert a 3D-s nézet alján eltakarná a dokkot és a
-  // gombjait. A dokk (telefonon a szintsáv, hőtérképnél a színskála, látható .snack-nél az) fölött 12 px-re áll, takarás nélkül; 20 mp-ig látszik, koppintásra
-  // eltűnik. m: { icon, title, sub }
+  // a „Poros végzett” buborék (vacuum.js _showDone → house-vacuum-done esemény, floors.js) a keret rétegében
+  // (a 3D-s nézet alján eltakarná a dokkot és a gombjait). A dokk (telefonon a szintsáv, hőtérképnél a színskála, látható .snack-nél az) fölött 12 px-re, takarás
+  // nélkül; 20 mp, koppintásra eltűnik. m: { icon, title, sub }
   showVacuumDone(m) {
     const fr = this._host.frame();
     if (!fr || !m) return;
@@ -58,10 +59,10 @@ export class FramePopups {
     this._vacuumDoneTimer = setTimeout(() => t.classList.remove("on"), 20000);
   }
 
-  // A „Poros végzett” buborék helye az aktuális elrendezésből adódik: a keret alján lévő sávok (dokk, telefonon a szintsáv), a színskála és a látható üzenetbuborék teteje fölött 12 px-re. Az üzenetbuborék megjelenésekor
-  // és eltűnésekor is lefut (_showToast), mert a 20 mp alatt később érkező üzenet (pl. „3 lámpa lekapcsolva · Visszavonás”) ugyanabba a sávba kerülne, és a később beszúrt buborék eltakarná a szövegét és a Visszavonás
-  // gombját. A mérés az elrendezésből (offsetTop) történik, nem a képernyőből: a beúszó üzenet (translateY) a végleges helyén számít. t: a buborék (alapból a meglévő – a rejtett is, a megjelenése egy képkockával később
-  // jön; ha nincs, nincs teendő)
+  // a „Poros végzett” buborék helye a mostani elrendezésből – a keret alján lévő sávok (dokk, telefonon a szintsáv), a
+  // színskála és a látható üzenetbuborék teteje fölött 12 px-re. Az üzenetbuborék megjelenésekor és eltűnésekor is fut (_showToast), mert a 20 mp alatt később jött üzenet
+  // (pl. „3 lámpa lekapcsolva · Visszavonás”) ugyanabba a sávba kerülne, és a később beszúrt buborék eltakarná a szövegét és a Visszavonás gombját. A mérés az elrendezésből (offsetTop), nem a képernyőből: a beúszó üzenet
+  // (translateY) a végleges helyén számít. t: a buborék (alapból a meglévő – a rejtett is, a megjelenése egy képkockával később jön; ha nincs, nincs teendő)
   placeVacuumDone(t) {
     const fr = this._host.frame();
     t ||= fr?.querySelector(":scope > .vdone");
@@ -95,7 +96,7 @@ export class FramePopups {
   }
 
   popOut(el, from, done) {
-    if (el._out) return; // már húzódik vissza: a done egyszer fut le (a második hívás különben azonnal futtatná, pl. egy másik élesítési móddal)
+    if (el._out) return; // már húzódik vissza: a done egyszer fut (a második hívás különben azonnal futtatná, pl. egy másik élesítési móddal)
     const box = el.querySelector(".pin-b");
     if (this.reducedMotion() || !box) { el._out = true; el.remove(); done?.(); return; }
     el._out = true;
@@ -110,10 +111,11 @@ export class FramePopups {
       .onfinish = () => { el.remove(); done?.(); };
   }
 
-  // PIN-kérő: 4 számjegy; hibás kódnál megrázza a pöttyöket, 5 hibás próbálkozás után 30 mp-ig zárolva (riasztás közben nem); 30 mp tétlenség után bezárul: o (opcionális) – más célra (riasztó kikapcsolása): { title, sub, icon,
-  // okIcon, cls, len, from (ebből a gombból nő ki), live() → felirat|null, verify(kód) → Promise<true | false | null>, ok() }; a kódot ekkor a verify ellenőrzi (null: nem sikerült ellenőrizni – nem számít hibás kódnak). Animációk:
-  // kinövés / visszahúzódás, a pöttyök pattannak, ellenőrzéskor hullámzanak, jó kódnál zöldre váltanak (az ikon pipás pajzsra), hibásnál a pöttyök megrázkódnak page (csak oldal-PIN-nél, "pin": true): { len, verify(kód) →
-  // Promise<true | false | null> } – a hosszt és az ellenőrzést a HA adja; nélküle a kód a p.pin szövege
+  // PIN-kérő: 4 számjegy; hibás kódnál megrázza a pöttyöket, 5 hibás próbálkozás után 30 mp-ig zárolva (riasztás közben nem); 30 mp tétlenség után bezárul
+  // o (opcionális) – más célra (riasztó kikapcsolása): { title, sub, icon, okIcon, cls, len, from (ebből a gombból nő ki), live() → felirat|null,
+  // verify(kód) → Promise<true | false | null>, ok() }; a kódot ekkor a verify ellenőrzi (null: nem sikerült ellenőrizni – nem számít hibás kódnak). Animációk: kinövés / visszahúzódás, a pöttyök pattannak, ellenőrzéskor hullámzanak,
+  // jó kódnál zöldre váltanak (az ikon pipás pajzsra), hibásnál a pöttyök megrázkódnak
+  // page (csak oldal-PIN-nél, "pin": true): { len, verify(kód) → Promise<true | false | null> } – a hosszt és az ellenőrzést a HA adja; nélküle a kód a p.pin szövege
   askPin(p, o = null, page = null) {
     const PK = o ? "_alarmPin" : "_pagePin"; // külön hibaszámláló / zárolás a riasztó és az oldal PIN-jéhez (a saját tárolóban: this._pin)
     this._host.frame().querySelector(".pin")?._close?.(true);
@@ -144,7 +146,7 @@ export class FramePopups {
       if (left <= 0) clearInterval(el._lockTimer);
     };
     // 5 hibás próbálkozás után 30 mp zárolás – kivéve a belépési késleltetés / riasztás alatt (o.sticky()): akkor a gazda bármeddig próbálkozhat,
-    // a kódot úgyis az Alarmo ellenőrzi. Visszatérés: zárolt-e
+    // a kódot úgyis az Alarmo ellenőrzi (a zárolás különben a sziréna előtti utolsó másodperceket is elvehetné). Visszatérés: zárolt-e
     const failed = () => {
       const n = (this._pin[PK + "Fails"] = (this._pin[PK + "Fails"] || 0) + 1);
       if (n < 5 || o?.sticky?.()) return false;

@@ -5,8 +5,8 @@ import { hmPad as hm } from "../common/core/format.js";
 import { E } from "../common/model/entities.js";
 
 // =====================================================================================================================
-// house-clock-card – az óra-blokk saját komponensként: óra, alatta a napvonal (napkelte – a nap helye – napnyugta), dátum, névnap. A
-// kidolgozás:
+// house-clock-card – az óra-blokk saját komponensként: óra, alatta a napvonal (napkelte – a nap helye – napnyugta),
+// dátum, névnap. A kidolgozás a 2026-os dizájn szerinti:
 //   - vékony számok, a kettőspont két fénylő arany pötty
 //   - a napvonal vastagabb sáv, a megtett rész halványból aranyba fut, a végén a „nap”; éjjel üres karika a vonal elején,
 //     a következő napkelte és napnyugta időpontjával
@@ -49,7 +49,7 @@ export class HouseClockCard extends HouseCard {
     this._render();
     // a perc váltását saját ütem figyeli (a rajz csak akkor íródik újra, ha a perc vagy a nap adata változott)
     this._tick = setInterval(() => this._render(), 1000);
-    // az Inter betöltése után a szélességek változnak – a később betöltődő betűre is figyelünk (loadingdone; a ready már teljesülhetett)
+    // az Inter betöltése után a szélességek változnak – a később betöltődő betűre is (loadingdone; a ready már teljesülhetett)
     document.fonts?.ready.then(() => this.fit());
     document.fonts?.addEventListener?.("loadingdone", (this._onFonts ||= () => { this._rightTrim = null; this.fit(); }));
   }
@@ -71,7 +71,8 @@ export class HouseClockCard extends HouseCard {
       /* napvonal */
       .sun { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 0 var(--inset); font-size: 19px; font-weight: 500; letter-spacing: .02em; color: rgba(255,255,255,.92); }
       .sun[hidden] { display: none; }
-      .ln { position: relative; flex: 1; min-width: 0; height: 3px; margin: 0 4px; border-radius: 2px; background: rgba(255,255,255,.22); }
+      .ln { position: relative; flex: 1; min-width: 0; height: 3px; margin: 0 4px; border-radius: 2px;
+        background: rgba(255,255,255,.22); } /* A vékony sáv a felirat alatt is elfér. */
       .dn { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(230,194,122,.35), #f0cf8a); }
       .pt { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; text-shadow: none;
         background: radial-gradient(circle at 35% 30%, #fff1c9, #f2c868 65%, #dfa94a); box-shadow: 0 0 0 4px rgba(240,200,110,.2), 0 0 16px rgba(240,200,110,.8); }
@@ -137,8 +138,8 @@ export class HouseClockCard extends HouseCard {
       const cs = getComputedStyle(tm), ctx = (this._ctx ||= document.createElement("canvas").getContext("2d"));
       ctx.font = `${TIME_WEIGHT} ${cs.fontSize} ${cs.fontFamily}`;
       const first = ctx.measureText(tm.querySelector(".h").textContent[0] || "0");
-      // A jobb vágás állandó – a számjegyek közül a legkevesebbet vágóé (betűtípusonként egyszer mérve). Ha az utolsó számjegytől függne, az óra
-      // szélessége percenként változna, és a keret teljes elrendezése (a fejléc ResizeObservere) percenként újraszámolódna
+      // a jobb vágás állandó – a számjegyek közül a legkevesebbet vágóé (betűtípusonként egyszer mérve). Eddig az utolsó számjegytől
+      // függött: az óra szélessége percenként változott, és a keret teljes elrendezése (a fejléc ResizeObservere) percenként újraszámolódott
       if (this._rightTrim?.font !== ctx.font) this._rightTrim = { font: ctx.font, v: Math.max(...[..."0123456789"].map((ch) => { const m = ctx.measureText(ch); return m.actualBoundingBoxRight - m.width; })) };
       tm.style.marginLeft = `${first.actualBoundingBoxLeft.toFixed(1)}px`;
       tm.style.marginRight = `${(this._rightTrim.v - (parseFloat(cs.letterSpacing) || 0)).toFixed(1)}px`;

@@ -1,18 +1,12 @@
 // A böngészőablakra és az eseményekre tett saját / idegen mezők (Fully Kiosk, HA, a saját csomagjaink közös állapota) – a típusellenőrzésnek.
 interface Window {
-  fully?: any; // Fully Kiosk (a falitablet böngészője)
-  customCards?: any[]; // a HA kártyaválasztójának listája
-  loadCardHelpers?: () => Promise<any>; // a HA kártyagyártója
+  // fully, houseNoErrorReport: env-globals.d.ts (a szigorú ellenőrzés is látja)
+  // customCards, loadCardHelpers, browser_mod: ha-globals.d.ts (a szigorú ellenőrzés is látja)
   houseAnimation?: any; // common/animations.js – szándékos: a konzolból állítható (speed / off), mérőeszköz is olvassa
-  houseNoErrorReport?: boolean; // a tesztoldal: nincs hibajelzés a HA-ba
-  browser_mod?: any; // a browser_mod kiegészítő (ablakok, eszközazonosító)
   webkitAudioContext?: any; // régebbi Safari / WebView hangja
   __houseAudio?: any; // a kamerák és a szobapanel közös hangkörnyezete (egy oldalon egy)
   houseRoomPanelTrace?: any; // room-panel/trace.js – a konzolból kapcsolható nyomkövetés
   hazRender?: any; // a 3D-csomag betöltője (régi, magyar nevű közös objektum)
-}
-interface Event {
-  __houseReplay?: boolean; // ha-compat: a visszatartott „kapcsolat megszakadt” buborék újraküldése
 }
 
 // Lazább DOM-típusok

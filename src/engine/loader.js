@@ -21,7 +21,8 @@ export class LoaderMixin {
     const BLACK = (this.BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
     BLACK.colorSpace = THREE.SRGBColorSpace; BLACK.needsUpdate = true;
     this.night = { value: 0 }; this.nightInterior = { value: 1 }; this.allCoversOpen = { value: 1 }; this.dayMultiplier = { value: this._dayMultiplierValue ?? 1 }; this.nightMultiplier = { value: this._nightMultiplierValue ?? 1 };
-    this.sharedUniforms = { tAux: { value: BLACK }, uFx: { value: 0 }, uSel: { value: 0 }, uFxY: { value: new THREE.Vector2() }, uTime: { value: 0 }, uStill: { value: 1 } /* (animációk): álló riasztás-kiemelés*/, uBot: { value: 0 },
+    this.sharedUniforms = { tAux: { value: BLACK }, uFx: { value: 0 }, uSel: { value: 0 }, uFxY: { value: new THREE.Vector2() },
+      uTime: { value: 0 }, uStill: { value: 1 } /* álló riasztás-kiemelés */, uBot: { value: 0 },
       tVac: { value: BLACK }, uVac: { value: 0 }, uVacBox: { value: new THREE.Vector4() }, uVacY: { value: new THREE.Vector2() } };
     this.TOP_CUT = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
     this.BOT_CUT = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1000); // az üvegeknél a talajszint alatti rész (a többi anyagnál: uBot, a pincelejáró kivétel)
@@ -41,19 +42,19 @@ export class LoaderMixin {
       clippingPlanes: fast ? null : cover && cover.plane !== this.TOP_CUT ? [cover.plane] : [this.TOP_CUT],
       uniforms: { ...this.atlasUniforms[a], ...(cover ? { tAlb: { value: cover.map } } : {}), uEmis: emis || { value: new THREE.Vector3() } } });
   }
-  // A közös anyagú, álló hálók discard nélküli árnyalása. Hálónként: a talajszint (−0,92 m) alatti rész leválasztva (a pincegödör téglalapjába
-  // eső darab külön kis háló a régi anyaggal – a gödör „csak a nyílásán át” szabálya ott képpontonként dönt; a többi rész kimarad, a régi
-  // anyag is eldobta), a szintnézet vágási magasságát metsző háló pedig nézetenként előre vágott indexet kap. Az _applyLevel nézetenként
-  // választ anyagot és indexet (x.fast). Ami mozog vagy saját anyagú (redőny, lamella, üveg, jelző, lámpatest-kör, nyíló szárny, terep,
-  // szuterin, a tető az Emelet nézetben), az a régi úton marad. Hibánál minden a régi (x.fast nélkül).
+  // a közös anyagú, álló hálók discard nélküli árnyalása. Hálónként: a talajszint (−0,92 m) alatti rész
+  // leválasztva (a pincegödör téglalapjába eső darab külön kis háló a régi anyaggal – a gödör „csak a nyílásán át” szabálya ott képpontonként
+  // dönt; a többi rész kimarad, a régi anyag is eldobta), a szintnézet vágási magasságát metsző háló pedig nézetenként előre vágott
+  // indexet kap. Az _applyLevel nézetenként választ anyagot és indexet (x.fast). Ami mozog vagy saját anyagú (redőny, lamella, üveg, jelző,
+  // lámpatest-kör, nyíló szárny, terep, szuterin, a tető az Emelet nézetben), az a régi úton marad. Hibánál minden a régi (x.fast nélkül).
   _buildFastPath(shared) {
     const sharedMats = new Set(Object.values(shared).filter((m) => m && m.isShaderMaterial));
     this._fastMats = {};
     this.scene.updateMatrixWorld(true);
     const PIT = [100, 101, 100, 101], GROUND = -0.92, extra = [];
-    // A földszint alját lezáró vízszintes lap a pincelejárónál nem a fal síkjáig ér, hanem 7–12 cm-rel az ajtó elé lóg, így a gödör nyílásán át vízszintes
-    // csíkként látszana az ajtón. Az ajtó szélességében (LIP téglalap) a fal síkján kívüli, talajszint körüli vízszintes lapok kimaradnak; minden más
-    // érintetlen.
+    // a földszint alját lezáró vízszintes lap (y −0,95 és −0,915 m) a pincelejárónál
+    // nem a fal síkjáig (x −4,067, a szuterinajtó) ér, hanem 7–12 cm-rel az ajtó elé lóg – a gödör nyílásán át vízszintes csíkként látszott az ajtón.
+    // Az ajtó szélességében (z 3,2…4,15) a fal síkján kívüli (x −4,2…−4,07) vízszintes, talajszint körüli lapok kimaradnak; minden más érintetlen.
     const LIP = [100, 100.1, 100, 100.1]; // az ajtó síkja mögött 7 mm-ig (különben egy hajszálvékony vonal maradna az ajtó előtt)
     const dropSlabLip = (B, list) => {
       const a = B.split(list, LIP[0], "x"), b = B.split(a.above, LIP[1], "x"), c = B.split(b.below, LIP[2], "z"), d = B.split(c.above, LIP[3], "z"), keep = [];
@@ -85,8 +86,8 @@ export class LoaderMixin {
         if (B.minY >= C) { none[f] = true; continue; }
         idxCut[f] = B.attr(B.split(main, C).below);
       }
-      // a tető kivágása az Emelet nézetben is geometriával történik (ROOF_CUT_PLANES + discard mellett a 119 ezer háromszög mind a lassú úton
-      // menne). A kivágott rész: y > 3,15 és −2,82 < x < 4,52 (a három sík metszete, mint a matCut clipIntersection-je)
+      // a tető kivágása az Emelet nézetben is geometriával (ROOF_CUT_PLANES + discard mellett a 119 ezer
+      // háromszög mind a lassú úton menne). A kivágott rész: y > 3,15 és −2,82 < x < 4,52 (a három sík metszete, mint a matCut clipIntersection-je)
       let roofGeo = false;
       if (x.matCut) {
         const [px0, px1, py] = [-ROOF_CUT_PLANES[0].constant, -ROOF_CUT_PLANES[1].constant, ROOF_CUT_PLANES[2].constant]; // −2,82 → x > −2,82; −4,52 → x < 4,52; y > 3,15
@@ -107,11 +108,11 @@ export class LoaderMixin {
       o.parent.add(m); this.nodes.push(m);
     }
   }
-  // A kép ImageBitmapként jön, a böngésző kicsinyítésével (src > px esetén; srcPx a manifestből). Az érkezéskor azonnal feltöltjük (nem az
-  // első képkockában mind egyszerre), és a feltöltés után a bitmap felszabadul, így nem marad textúránként egy 2D-vászon a memóriában (az kb.
-  // 360 MB lenne). Az előre kicsinyített változat (sizes.json, tools/lightmap_sizes.mjs) ugyanaz a kép, de a böngészőnek nem kell
-  // kicsinyítenie: párhuzamos betöltésnél ezt a fő szálon teszi, a falitableten képenként ~0,65 mp megállással. Ha a változat nem jön le, az
-  // eredeti töltődik.
+  // a kép ImageBitmapként jön, a böngésző kicsinyítésével (src > px esetén; srcPx a manifestből).
+  // Eddig egy 2D-vászon maradt bent textúránként a memóriában (kb. 360 MB). Az érkezéskor azonnal feltöltjük (nem az első képkockában
+  // mind egyszerre), és a feltöltés után a bitmap felszabadul.
+  // Az előre kicsinyített változat (sizes.json, tools/lightmap_sizes.mjs) ugyanaz a kép, de a böngészőnek nem kell kicsinyítenie: párhuzamos
+  // betöltésnél ezt a fő szálon teszi, a falitableten képenként ~0,65 mp megállással. Ha a változat nem jön le, az eredeti töltődik.
   async _loadTexture(file, px, mips = true, srcPx = 0) {
     const alt = this._sizes?.[file]?.[px];
     let res = alt ? await fetch(this._assetUrl(alt)).catch(() => null) : null;
@@ -127,7 +128,7 @@ export class LoaderMixin {
     try { this.renderer.initTexture(t); } catch (e) { uploadFailed(e); }
     return t;
   }
-  // Átmeneti hálózati hiba (wifi-akadás, HA-újraindulás) esetén a letöltés néhányszor újra próbálkozik, növekvő várakozással (a nem létező
+  // átmeneti hálózati hiba (wifi-akadás, HA-újraindulás): a letöltés néhányszor újra, növekvő várakozással (a nem létező
   // fájlt – HTTP 404 – nem). Különben egyetlen megszakadt kérés (a haz.glb vagy egy fénytérkép a ~60-ból) után a ház, ill. a lámpa fénye az
   // oldal újratöltéséig nem jönne vissza
   async _retry(fn, tries = 3, waitMs = 2000) {
@@ -159,8 +160,8 @@ export class LoaderMixin {
     // kicsinyítésével töltődik
     const sizes = fetch(this._assetUrl("sizes.json")).then((r) => (r.ok ? r.json() : null)).then((j) => j?.files || {}, () => ({}));
     this._progress(0.05);
-    // a haladás a modell valódi méretéhez (manifest): tömörített átvitelnél (haz.glb.br / .gz) az e.total a tömörített méret, az e.loaded a
-    // kibontott bájtok – azzal osztva a jelző félúton megtelne
+    // a haladás a modell valódi méretéhez (manifest): tömörített átvitelnél (haz.glb.br / .gz) az e.total a tömörített méret, az
+    // e.loaded a kibontott bájtok – azzal osztva a jelző félúton megtelne
     const glbBytes = man.glb?.bajt || 0;
     const gltf = await this._retry(() => new GLTFLoader().loadAsync(this._assetUrl("haz.glb"), (e) => this._progress(0.05 + 0.65 * Math.min(1, e.loaded / (glbBytes || e.total || 17.4e6)))));
     if (this.disposed) throw new Error("a motor betöltés közben felszabadult"); // az eldobott motorba már nem épít
@@ -173,7 +174,7 @@ export class LoaderMixin {
       o.geometry.deleteAttribute("normal"); if (!x.cover && !x.lamella) o.geometry.deleteAttribute("uv1");
       if (x.glass) { o.material = shared.glass || (shared.glass = this.glassMaterial = new THREE.MeshBasicMaterial({ color: 0xb9d3e0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [this.TOP_CUT, this.BOT_CUT] })); o.renderOrder = 2; }
       // a radiátor jelzőlapja (jelzo: radiator / led) nem rajzolódik: a fűtést a hőfodor-réteg mutatja (house-view/radiator-heat.js) – a
-      // felhasználónak a radiátor elé tett telt narancs lap „nagyon csúnya” volt; a lap csak a helyét adja (engine.heatPanels)
+      // a radiátor elé tett telt narancs lap csúnya lenne; a lap csak a helyét adja (engine.heatPanels)
       else if (x.jelzo && x.jelzo !== "klima") { o.visible = false; this.heatNodes.push(o); }
       else if (x.jelzo) {
         const e = old.userData || {};
@@ -206,8 +207,8 @@ export class LoaderMixin {
     });
     this.scene.add(gltf.scene);
     try { this._buildFastPath(shared); } catch (e) { console.warn("haz-3d: gyors út", e); }
-    // a glTF saját anyagai (helyettük a saját árnyalóink futnak) és a nem használt textúráik (pl. érdesség) felszabadulnak; a megtartott képek
-    // (alapszín, lamella, redőny) a feltöltés után bezárulnak (ImageBitmap) – a memóriában nem marad másolat
+    // a glTF saját anyagai (helyettük a saját árnyalóink futnak) és a nem használt textúráik (pl. érdesség) felszabadulnak;
+    // a megtartott képek (alapszín, lamella, redőny) a feltöltés után bezárulnak (ImageBitmap) – a memóriában nem marad másolat
     const TEX_KEYS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap", "alphaMap", "lightMap", "bumpMap"];
     for (const m of oldMats) { for (const k of TEX_KEYS) { const t = m?.[k]; if (t && !keep.has(t)) t.dispose(); } m?.dispose?.(); }
     for (const t of keep) { t.onUpdate = () => { t.onUpdate = null; t.image?.close?.(); }; try { this.renderer.initTexture(t); } catch (e) { uploadFailed(e); } }
@@ -229,9 +230,10 @@ export class LoaderMixin {
       }
     }
     for (const [k, v] of Object.entries(F)) { if (BASE_LAYERS.has(k) || k.startsWith("nap_")) continue; const L = this._lampEntry(k); for (const [a, f] of Object.entries(v.atlaszok || {})) L.atlasMaps[a] = { fajl: f.fajl, skala: f.skala, px: f.px }; }
-    // a fénytérképek egymástól függetlenül töltődnek (Promise.allSettled, fájlonként újrapróbálással) – egyetlen hibás kép ne buktassa el az egész
-    // modellt; a végleg hiányzó fekete marad, és a háttérben később újra próbálkozik (_retryMaps) legfeljebb 4 kép egyszerre (mind a ~31 egyszerre
-    // memóriacsúcsot okozna a tableten); az eredmény a Promise.allSettled alakja
+    // a fénytérképek egymástól függetlenül (Promise.allSettled, fájlonként újrapróbálással) – egyetlen hibás kép ne buktassa el
+    // az egész modellt; a végleg hiányzó fekete marad, és a háttérben később újra próbálkozik (_retryMaps)
+    // legfeljebb 4 kép egyszerre (mind a ~31 egyszerre memóriacsúcsot okozna a tableten); az eredmény a
+    // Promise.allSettled alakja
     let done = 0, next = 0;
     const res0 = new Array(jobs.length);
     const worker = async () => {
@@ -243,7 +245,7 @@ export class LoaderMixin {
     };
     // telefonon egyesével: kisebb a memória csúcsa (egyszerre egy kép van kicsomagolva)
     const pending = Promise.all(Array.from({ length: Math.min(PHONE ? 1 : 4, jobs.length) }, worker)).then(() => res0);
-    // a nézetek burka a fénytérképek töltődése közben készül (framing.js _hullsEarly), nem a betöltés végén, amikor a fő szálat foglalná
+    // a nézetek burka most, amíg a fénytérképek töltődnek (framing.js _hullsEarly), nem a betöltés végén, amikor a fő szálat foglalná
     try { this._hullsEarly(); } catch (e) { console.warn("haz-3d: burok", e); }
     const res = await pending;
     if (this.disposed) throw new Error("a motor betöltés közben felszabadult");
@@ -255,14 +257,16 @@ export class LoaderMixin {
     this._updateGlass(); this._applyCovers();
     for (const w of this.openings) { w.target = w.f = w.sensor && this._isOpen?.(w.sensor) ? 1 : 0; this._applyOpening(w); } // betöltéskor azonnal a helyén
     for (const J of this.indicators.values()) this._applyIndicator(J);
-    for (const L of this.lamps.values()) if (L.target > 0 && Object.keys(L.atlasMaps).length) this._loadLamp(L).then(() => this._requestFrame()).catch((e) => console.warn("haz-3d: lámpakör", L.c, e)); // .catch – ne maradjon kezeletlen elutasítás
+    // .catch – ne maradjon kezeletlen elutasítás
+    for (const L of this.lamps.values()) if (L.target > 0 && Object.keys(L.atlasMaps).length)
+      this._loadLamp(L).then(() => this._requestFrame()).catch((e) => console.warn("haz-3d: lámpakör", L.c, e));
     this._lampsDirty = true; this._dirty = true; this._requestFrame();
     this._progress(1);
-    // A betöltés előtt küldött lámpák és jelzők elvesznek (a körök a betöltés közben jönnek létre): a nézetek újraküldik az állapotot
-    // (house-3d-view _on3dLoaded) – különben a ház „minden lekapcsolva” képpel jelenne meg a következő frissítésig (akár ~20 mp)
+    // a betöltés előtt küldött lámpák és jelzők elvesztek (a körök a betöltés közben jönnek létre): a nézetek újraküldik az
+    // állapotot (house-3d-view _on3dLoaded) – különben a ház „minden lekapcsolva” képpel jelenne meg a következő frissítésig (akár ~20 mp)
     for (const v of [...this.views]) { try { v.card.on3dLoaded?.(); } catch (e) { console.warn("haz-3d: betöltés utáni frissítés", e); } }
   }
-  // a betöltéskor végleg elmaradt fénytérképek a háttérben újra próbálkoznak (30 mp, 1, 1,5 … perc múlva, legfeljebb 5-ször); ami megjön, a
+  // a betöltéskor végleg elmaradt fénytérképek a háttérben újra (30 mp, 1, 1,5 … perc múlva, legfeljebb 5-ször); ami megjön, a
   // következő rajzon már látszik
   _retryMaps(jobs, n) {
     setTimeout(async () => {

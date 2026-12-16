@@ -1,7 +1,8 @@
 // Felugró ablakok nyitása, lapozása, váltása és keretív.
 import { popupHeaderCss, closeButtonCss } from "../../common/popup-chrome.js";
 export const SHELL_POPUP_MOTION_CSS = `
-        /* ha a megszokott helyén másik jelölőre / címkére lógna, máshova kerül (lásd _placeMarkerLabels): st = a jelölő bal széléhez igazítva, up = a jelölő fölé, sdr / sdl = a jelölő mellé jobbra / balra */
+        /* ha a megszokott helyén másik jelölőre / címkére lógna, máshova kerül (lásd _placeMarkerLabels): st = a jelölő bal széléhez
+           igazítva, up = a jelölő fölé, sdr / sdl = a jelölő mellé jobbra / balra */
         .mk .tmp.st { left: 0; }
         .mk .tmp.up { top: auto; bottom: 100%; margin: 0 0 8px; }
         .mk .tmp.sdr, .mk .tmp.sdl { top: 50%; margin: 0; translate: 0 -50%; }
@@ -19,7 +20,8 @@ export const SHELL_POPUP_MOTION_CSS = `
         /* nyitás: a szoba ikonjából nő ki (transform-origin az ikonra mutat); a szekciók nem úsznak be külön (az adat azonnal látszik) */
         @keyframes pop { from { opacity: 0; transform: scale(.4); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
         .pop.out { pointer-events: none; }
-        /* lapozó ablak (popups.js push …): az alablak (.nv) nem a jelölőből nő ki, a blokkjai a lapozás mozgásával érkeznek; a szobaablak közben rejtve parkol (.park); a repülő ikon (.navhero) a felugró réteg saját eleme; a ‹ (.bk) a bezáró X párja a fejléc elején */
+        /* lapozó ablak (popups.js push …): az alablak (.nv) nem a jelölőből nő ki, a blokkjai a lapozás mozgásával érkeznek; a szobaablak közben
+           rejtve parkol (.park); a repülő ikon (.navhero) a felugró réteg saját eleme; a ‹ (.bk) a bezáró X párja a fejléc elején */
         .pop.nv, .pop.nv .rs, .pop.nv .sec { animation: none; }
         .pop.park { visibility: hidden; }
         .popl > .navhero { position: absolute; z-index: 5; border-radius: 50%; display: grid; place-items: center; pointer-events: none; will-change: transform; }
@@ -34,7 +36,7 @@ export const SHELL_POPUP_MOTION_CSS = `
         .pop.mfx { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(18,22,28,.86) !important;
           will-change: transform, opacity; }
         @media (prefers-reduced-motion: reduce) { .pop, .pop .sec, .pop .rs { animation: none; } }
-        /* fejléc és bezáró: a felugró ablakok közös kerete */
+        /* fejléc és bezáró: a felugró ablakok közös kerete (common/popup-chrome.js) */
         ${popupHeaderCss(".pop")}
         .pop .ri.lit {  background: rgba(var(--d-light), .16); color: rgb(var(--d-light)); }
         .pop .ht small.err { color: #f59a8f; font-weight: 600; }

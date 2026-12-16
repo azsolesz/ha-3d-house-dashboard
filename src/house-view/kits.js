@@ -1,6 +1,6 @@
-// A házkép (house-3d-view) közös csomagjai az önálló részeknek – csak típusleírás (JSDoc), futáskor nincs benne semmi. A csomagokat a
-// house-view.js rakja össze (_baseKit, _popupKit); az önálló részek (camera-log.js, trash.js, tv.js …) ezen át érik el a házat, a belső
-// mezőit nem. A típusellenőrzés (tools/typecheck) ezekkel nézi a részeket.
+// A házkép (house-3d-view) közös csomagjai az önálló részeknek – csak típusleírás (JSDoc), futáskor nincs benne semmi.
+// A csomagokat a house-view.js rakja össze (_baseKit, _popupKit); az önálló részek (camera-log.js, trash.js, tv.js …) ezen át érik el a
+// házat, a belső mezőit nem. A típusellenőrzés (tools/typecheck) ezekkel nézi a részeket.
 
 /**
  * A közös alap.

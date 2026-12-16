@@ -1,19 +1,21 @@
-// A kuka a bejárati lépcső előtt (house-3d-view). A 3D-s ház Földszint és Kívül nézetében, a lépcső aljánál (common/data.js: TRASH_AT) jelenik meg, a
-// 3D-ből vetítve, mint a szobajelölők; alatta a név és a „HOLNAP / MA” címke. Kinézete: világító korong, rajta ugráló rajzolt kuka csapkodó fedéllel,
-// kilátszó szeméttel, a kommunális körül legyekkel. Amíg látszik (kiviteli nap, nyugtázás nélkül), a ház jelölői között van („_kuka” kulccsal): a vetítés,
-// a forgatás közbeni saját réteg, a takarás (_outdoor: a ház mögött rejtve) és a felugró ablak alatti elrejtés így közös; a széthúzásban nem vesz részt
-// (_nospread). Koppintásra nyugtázva (input_boolean.*_nyugtazva, mint a fejléc chipje): a fedél lecsukódik, a szemét lesüllyed, pipa és szikrák,
-// elhalványul. Teljesítmény: minden folyamatos mozgás HTML-elemen, csak transform / opacity (a kompozitoré) – a korong ugrál, a fedél külön rétegben
-// csapkod (SVG-csoportként minden képkockában újrafestene), a hullámok és a legyek futnak; csökkentett mozgásnál áll (styles.js: .kuka). Önálló rész: a
-// saját állapotát (elem, nyugtázások) csak ő látja; a házképpel a host felületen át beszél (house-view.js _trash). Nyilvános: build, render, placeLabel.
+// A kuka a bejárati lépcső előtt (house-3d-view): világító korong, rajta ugráló rajzolt kuka csapkodó fedéllel, kilátszó
+// szeméttel, a kommunális körül legyekkel; alatta a név és a „HOLNAP / MA” címke. A 3D-s ház Földszint és Kívül nézetében, a lépcső aljánál
+// (common/data.js: TRASH_AT), a 3D-ből
+// vetítve, mint a szobajelölők. Amíg látszik (kiviteli nap, nyugtázás nélkül), a ház jelölői között van („_bin” kulccsal): a vetítés, a forgatás közbeni
+// saját réteg, a takarás (_outdoor: a ház mögött rejtve) és a felugró ablak alatti elrejtés így közös; a széthúzásban nem vesz részt (_nospread).
+// Koppintásra nyugtázva (input_boolean.*_nyugtazva, mint a fejléc chipje): a fedél lecsukódik, a szemét lesüllyed, pipa és szikrák, elhalványul.
+// Teljesítmény: minden folyamatos mozgás HTML-elemen, csak transform / opacity (a kompozitoré) – a korong ugrál, a fedél külön rétegben csapkod (a 2D-s
+// változatban SVG-csoport volt: az minden képkockában újrafestett volna), a hullámok és a legyek futnak; csökkentett mozgásnál áll (styles.js: .bin).
+// Önálló rész: a saját állapotát (elem, nyugtázások) csak ő látja; a házképpel a host felületen át beszél (house-view.js _trash).
+// Nyilvános: build, render, placeLabel.
 import { escapeHtml, TRASH_BINS, TRASH_AT } from "../common/data.js";
 
 /**
  * @typedef {object} TrashHost
  * @property {() => string} floor  a nézet szintje (foldszint, kulso …)
  * @property {() => any} hass
- * @property {() => boolean} compact  kicsi szint (a .kuka kisebb)
- * @property {(key: string) => any} getMarker  a jelölők közül egy (a kuka „_kuka” kulccsal kerül közéjük, amíg látszik)
+ * @property {() => boolean} compact  kicsi szint (a .bin kisebb)
+ * @property {(key: string) => any} getMarker  a jelölők közül egy (a kuka „_bin” kulccsal kerül közéjük, amíg látszik)
  * @property {(key: string, el: any) => void} setMarker  jelölő be (el) / ki (null)
  * @property {() => any[]} obstacles  a látható jelölők és kamerapöttyök (a felirat elhelyezéséhez)
  * @property {() => [number, number]} picSize  a kép mérete (px)
@@ -42,7 +44,7 @@ const SPARK = `<svg viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 2
 // lesüllyed), test bordákkal, perem, kerék; a fedél külön SVG ugyanabban a keretben (a jobb, fogantyú felőli vége a peremen marad, a bal emelkedik).
 const binHtml = (b, i) => `<span class="kk" style="--kc:${b.rgb};--kd:${(i * -0.35).toFixed(2)}s"><i class="kr"></i><i class="kr r2"></i><i class="kdc"></i>` +
   `<span class="kh"><svg class="kb" viewBox="0 0 100 114" aria-hidden="true">` +
-  `<g class="ksz"><svg x="24" y="17" width="52" height="28" viewBox="0 0 130 70">${GARBAGE[b.kind] || GARBAGE.ordures}</svg></g>` +
+  `<g class="kwaste"><svg x="24" y="17" width="52" height="28" viewBox="0 0 130 70">${GARBAGE[b.kind] || GARBAGE.ordures}</svg></g>` +
   `<path d="M22 44H78L72.5 100Q72 105 67 105H33Q28 105 27.5 100Z" fill="#c3ccd8" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>` +
   `<path d="M26 50H38L40 101H33Q30 101 29.7 98Z" fill="#fff" opacity=".35"/>` +
   `<path d="M45 56L46 96M56 56L55.5 96M66.5 56L64.5 96" stroke="#7b8797" stroke-width="3.5" stroke-linecap="round" fill="none"/>` +
@@ -70,7 +72,7 @@ export class Trash {
     this._el = null;
     if (!TRASH_FLOORS.includes(floor)) return;
     const el = /** @type {any} */ (document.createElement("button"));
-    el.className = "kuka";
+    el.className = "bin";
     el.hidden = true;
     el.title = "Ki kell vinni a szemetet – koppintásra nyugtázva";
     el.innerHTML = `<span class="kbks"></span><span class="kl"></span>`;
@@ -100,9 +102,9 @@ export class Trash {
       return !!v && !["off", "unknown", "unavailable"].includes(v) && h.states[b.ack]?.state !== "on" && !(now - (acked[b.ack] || 0) < 10000);
     });
     const on = list.length > 0;
-    if (on !== (H.getMarker("_kuka") === el)) {
+    if (on !== (H.getMarker("_bin") === el)) {
       // A jelölők közül kivéve az ablak alatti rejtés (.under) nem frissül – levéve; visszakerülve az első elhelyezés után újranézi (placeLabel).
-      if (on) { H.setMarker("_kuka", el); el._chkUnder = true; } else { H.setMarker("_kuka", null); el.classList.remove("under"); }
+      if (on) { H.setMarker("_bin", el); el._chkUnder = true; } else { H.setMarker("_bin", null); el.classList.remove("under"); }
       el.hidden = !on;
       H.replace(on); // a következő 3D-képkocka elhelyezi (és a takarását is nézi)
     }
@@ -113,7 +115,7 @@ export class Trash {
     const when = String(h.states[list[0].sensor].state).trim();
     el._acks = list.map((b) => b.ack);
     el.style.setProperty("--kc", list[0].rgb); // a felirat kerete és címkéje az első kuka színével
-    el.classList.toggle("ma", /^ma$/i.test(when)); // aznap reggel: piros címke, gyorsabb hullám
+    el.classList.toggle("today", /^ma$/i.test(when)); // aznap reggel: piros címke, gyorsabb hullám
     const bks = el.querySelector(".kbks");
     bks.classList.toggle("n2", list.length > 1);
     bks.innerHTML = list.map(binHtml).join("");
@@ -128,7 +130,7 @@ export class Trash {
   // nézetben mellette a kaputelefon pöttye. Minden elhelyezés után (markers.js _spreadMarkers) és tartalomváltáskor fut; a felirat mérete csak a tartalom
   // változása után mérődik (képkockánként nincs elrendezés-olvasás).
   placeLabel(W, H) {
-    const host = this._host, el = host.getMarker("_kuka");
+    const host = this._host, el = host.getMarker("_bin");
     if (!el || el.hidden || !(W > 0) || !(H > 0)) return;
     if (!el._bsz) {
       // A kukasor (egy vagy két korong) és a felirat mérete – csak a tartalom változása után, és csak ha látszik (a kicsi szinten rejtve: 0 – akkor
@@ -138,7 +140,7 @@ export class Trash {
       el._bsz = [bks.offsetWidth, bks.offsetHeight]; el._lsz = [lb.offsetWidth, lb.offsetHeight];
       el.style.setProperty("--kx", `${el._bsz[0] / 2}px`); el.style.setProperty("--ky", `${el._bsz[1] / 2}px`);
     }
-    const k = (host.compact() ? 0.84 : 1) * (host.floor() === "kulso" ? 0.8 : 1); // a .kuka scale-je (styles.js)
+    const k = (host.compact() ? 0.84 : 1) * (host.floor() === "kulso" ? 0.8 : 1); // a .bin scale-je (styles.js)
     const [bw, bh] = el._bsz, RX = (bw / 2) * k, RY = (bh / 2) * k, G = 6 * k, lw = el._lsz[0] * k, lh = el._lsz[1] * k, x = el._bx || 0, y = el._by || 0;
     const box = { "": [x - lw / 2, y + RY + G, x + lw / 2, y + RY + G + lh], up: [x - lw / 2, y - RY - G - lh, x + lw / 2, y - RY - G],
       rt: [x + RX + G, y - lh / 2, x + RX + G + lw, y + lh / 2], lf: [x - RX - G - lw, y - lh / 2, x - RX - G, y + lh / 2] };
@@ -167,7 +169,7 @@ export class Trash {
   }
 
   // koppintás: nyugtázás – azonnal kapcsol (input_boolean.turn_on; a kártya leválása se veszítse el), a kuka közben lecsukódik, pipa, szikrák, elhalványul
-  // (styles.js: .kuka.done, 1,6 mp); 1,8 mp múlva rajzol újra (a nyugtázó addigra „on”: a kuka eltűnik). A frissen nyugtázott 10 mp-ig akkor sem jön
+  // (styles.js: .bin.done, 1,6 mp); 1,8 mp múlva rajzol újra (a nyugtázó addigra „on”: a kuka eltűnik). A frissen nyugtázott 10 mp-ig akkor sem jön
   // vissza, ha az állapot késik; ha a kapcsolás nem sikerült (a keret buboréka jelzi), utána igen
   _ack(el) {
     const ids = el._acks || [];

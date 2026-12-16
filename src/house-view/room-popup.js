@@ -1,7 +1,7 @@
 // A szoba felugró ablaka (house-3d-view): létrehozás és koppintások (fűtés −/+, redőny, Poros, lámpák, hangulatfény, TV / eszköz alablak),
-// elrendezés (egy vagy két oszlop), fejléc-összegzés, csempék (eszközök), úszó nevek, kamerák; csak a változott részek íródnak újra. Önálló
-// rész: a ház többi része csak a render / tileHtml / deviceOn metódust hívja; a házzal a host felületen beszél (house-view.js _roomPop: a közös
-// alap, a felugró ablakok kezelője, a szoba részei – lámpák, redőny, klíma, riasztás, TV, Poros –, a kamerák).
+// elrendezés (egy vagy két oszlop), fejléc-összegzés, csempék (eszközök), úszó nevek, kamerák; csak a változott részek íródnak újra.
+// Önálló rész: a ház többi része csak a render / tileHtml / deviceOn metódust hívja; a házzal a host felületen beszél
+// (house-view.js _roomPop: a közös alap, a felugró ablakok kezelője, a szoba részei – lámpák, redőny, klíma, riasztás, TV, Poros –, a kamerák).
 import { tileOn, tileOff, growBar, pop, roll, animate } from "../common/animations.js";
 import { coverMotion } from "../common/cover-motion.js";
 import { fitMarquee, fitMarqueeHtml, marqueeTime } from "../common/marquee.js";
@@ -11,7 +11,7 @@ import { OFF_STATES, DOMAIN_ICON } from "../common/helpers.js";
 import { E } from "../common/model/entities.js";
 
 const PRINTER_STATE_LABELS = { idle: "Készenlétben", printing: "Nyomtat", processing: "Nyomtat", busy: "Nyomtat", stopped: "Megállt" };
-// A klíma módja a szobaablak eszközcsempéjén (a house-device-card HVAC feliratai szerint).
+// a klíma módja a szobaablak eszközcsempéjén (a house-device-card HVAC feliratai szerint)
 const CLIMATE_MODE_LABELS = { heat: "Fűtés", cool: "Hűtés", dry: "Szárítás", fan_only: "Ventilátor", auto: "Auto", heat_cool: "Auto" };
 
 /**
@@ -35,7 +35,7 @@ export class RoomPopup {
     if (back) p = back;
     let built = false, woke = false;
     if (!p || p.dataset.r !== r.id) {
-      // A szoba rejtve megtartott ablaka (popups.js _keepRoomPopup) – ha ugyanarra a szobára és ugyanakkora rétegre épült, nem épül újra.
+      // a szoba rejtve megtartott ablaka (popups.js _keepRoomPopup) – ha ugyanarra a szobára és ugyanakkora rétegre épült, nem épül újra
       const shape = this._shape(r, layer), kept = Pk.kept(r.id);
       if (kept && (kept._room !== r || kept._shape !== shape.key)) kept.remove();
       else if (kept) {
@@ -94,13 +94,14 @@ export class RoomPopup {
         // az esti fény módjának gombja a lámpacsempén – a lista nyílik, a lámpa nem kapcsol
         const ms = ev.target.closest("[data-mdsel]");
         if (ms) { H.lights().pickMood(ms, r); return; }
-        // Hosszú nyomás után ne kapcsolja a lámpát is. Időkorlát nélkül, különben 1,25 mp-nél tovább nyomva a hangulatfény mellett a fő lámpa
-        // is kapcsolhatna; a jelzőt a következő lenyomás törli.
+        // hosszú nyomás után ne kapcsolja a lámpát is. időkorlát nélkül (különben 1,25 mp-nél tovább nyomva a hangulatfény
+        // mellett a fő lámpa is kapcsolhatna); a jelzőt a következő lenyomás törli
         if (p._swallowClick) { p._swallowClick = false; return; }
         const tp = ev.target.closest("[data-tvpop]");
         if (tp) { Pk.push(`tv:${tp.dataset.tvpop}`, `[data-tvpop="${CSS.escape(tp.dataset.tvpop)}"] .rp-ico`); return; } // a TV-ablak (lapozva, push)
         const dp = ev.target.closest("[data-devpop]");
-        if (dp) { Pk.push(`dev:${r.id}|${dp.dataset.devpop}`, `[data-devpop="${CSS.escape(dp.dataset.devpop)}"] .rp-ico`); return; } // az eszközablak (device-popup.js)
+        // az eszközablak (device-popup.js)
+        if (dp) { Pk.push(`dev:${r.id}|${dp.dataset.devpop}`, `[data-devpop="${CSS.escape(dp.dataset.devpop)}"] .rp-ico`); return; }
         const t = ev.target.closest("[data-tog],[data-more]");
         if (!t) return;
         if (t.dataset.tog) H.toggle(t.dataset.tog, `${r.name} – ${t.querySelector(".mq")?.textContent || "lámpa"}`); // a buborékban a csempe neve
@@ -112,7 +113,7 @@ export class RoomPopup {
         if (!rg) return;
         const v = +rg.value;
         rg.closest(".rs")._dragging = true;
-        // Húzás közben a gomb a kért érték, a sáv kitöltése (--p) marad a redőny valódi helyén; a százalék „most → cél”.
+        // húzás közben a gomb a kért érték, a sáv kitöltése (--p) marad a redőny valódi helyén; a százalék „most → cél”
         const cur = Math.round(coverMotion().pos(r.cover) ?? v);
         rg.closest(".rp-cv").querySelector(".pc").textContent = cur === v ? `${v}%` : `${cur}% → ${v}%`;
       });
@@ -128,8 +129,8 @@ export class RoomPopup {
       // Hosszú nyomás a lámpacsempén: a kapcsoló hangulatfénye be/ki (a csempe közben újrarajzolódhat, ezért p-n figyeljük).
       p.addEventListener("pointerdown", (ev) => {
         p._swallowClick = false; // új mozdulat – az előző hosszú nyomás kattintás-elnyelése törlődik
-        // A csúszka gombjára tett ujj már a lenyomáskor „húzásnak” számít – mozgó redőnynél a blokk képkockánként újrarajzolódna, és a kicserélt
-        // csúszka elvenné a mozdulatot; a felengedés (lent) 600 ms múlva oldja.
+        // a csúszka gombjára tett ujj már a lenyomáskor „húzásnak” számít – mozgó redőnynél a blokk képkockánként újrarajzolódna, és
+        // a kicserélt csúszka elvenné a mozdulatot; a felengedés (lent) 600 ms múlva oldja
         const rg = ev.target.closest(".rp-range");
         if (rg) rg.closest(".rs")._dragging = true;
         const t = ev.target.closest("[data-mood]");
@@ -171,11 +172,11 @@ export class RoomPopup {
     if (woke) this._host.later(() => this._updateMarquees(p), 0); // a rejtve töltött idő alatt átírt csempenevek úszása
   }
 
-  // Az ablak felépítését meghatározó adatok: görgetés helyett, ha egy oszlopban nem fér ki, széles változat (ha van hozzá hely).
-  // Széles képernyőn (tablet) akkor is két oszlop, ha legalább 3 funkciója van, és mindkét oldalra jut (bal: fűtés / redőny /
-  // takarítás, jobb: világítás / eszközök) – így nem nyúlik le a képernyő feléig; a kis szobák (pl. WC) keskenyek maradnak. Az
-  // eszközök közül csak a létezők számítanak (_presentExtras) – hiányzó entitásoknál nem nyílik szélesre. key: ha ez változik, a
-  // rejtve megtartott ablak nem használható újra (más a réteg mérete vagy a szakaszok köre).
+  // az ablak felépítését meghatározó adatok: görgetés helyett, ha egy oszlopban nem fér ki, széles változat (ha van hozzá hely).
+  // széles képernyőn (tablet) akkor is két oszlop, ha legalább 3 funkciója van, és mindkét oldalra jut (bal: fűtés /
+  // redőny / takarítás, jobb: világítás / eszközök) – így nem nyúlik le a képernyő feléig; a kis szobák (pl. WC) maradnak keskenyek.
+  // az eszközök közül csak a létezők számítanak (_presentExtras) – hiányzó entitásoknál nem nyílik szélesre.
+  // key: ha ez változik, a rejtve megtartott ablak nem használható újra (más a réteg mérete vagy a szakaszok köre)
   _shape(r, layer) {
     const layerW = layer.clientWidth, layerH = layer.clientHeight, ex = this._presentExtras(r).length;
     const nL = [r.climate && !r.fixed, r.cover, this._host.vacPop().segment(r)].filter(Boolean).length, nR = [r.lights?.length, ex].filter(Boolean).length;
@@ -185,15 +186,15 @@ export class RoomPopup {
 
   // Csempe állapotváltása (az új elemen, a régi állapothoz képest): lámpa felgyúl / kialszik, eszköz (TV) képcsőszerűen be / ki.
   _animateTile(t, on, dev) {
-    // A mozgás a közös animációs modulban van (common/animations.js: tileOn / tileOff).
+    // a mozgás a közös animációs modulban van (common/animations.js: tileOn / tileOff – ennek a kódnak a kiemelése, azonos értékekkel)
     const ic = t.querySelector(".rp-ico");
     if (!ic || this._host.calm()) return;
     if (on) tileOn(t, ic, ic.firstElementChild, dev); else tileOff(ic.firstElementChild, dev);
   }
 
-  // A ki nem férő csempenevek úszása: a túllógás mértékéből a távolság és az idő (kb. 25 px/mp). Nem végtelen – néhány kör után az elején
-  // megáll (styles.js: iteration-count), ekkor a név „…”-tal levágva marad (.end); a fél kör ideje a közös futószövegé (common/marquee.js
-  // marqueeTime – ugyanaz a képlet).
+  // a ki nem férő csempenevek úszása: a túllógás mértékéből a távolság és az idő (kb. 25 px/mp)
+  // nem végtelen – néhány kör után az elején megáll (styles.js: iteration-count), ekkor a név „…”-tal levágva marad
+  // (.end); a fél kör ideje a közös futószövegé (common/marquee.js marqueeTime – ugyanaz a képlet)
   _updateMarquees(root) {
     for (const tn of /** @type {any} */ (root.querySelectorAll(".tn"))) {
       const over = tn.firstElementChild.scrollWidth - tn.clientWidth;
@@ -211,8 +212,8 @@ export class RoomPopup {
     }
   }
 
-  // Fekvő csempe: ikon balra, mellette a név (ha nem fér ki, úszik – _updateMarquees) és az állapot; tail – a csempe vége (a tévénél nyíl,
-  // az égő lámpánál fényerőcsík). A name escape-elt szöveg, a sub HTML is lehet (pl. „Esti fény” kiemelés).
+  // fekvő csempe: ikon balra, mellette a név (ha nem fér ki, úszik – _updateMarquees) és az állapot; tail – a csempe vége (a
+  // tévénél nyíl, az égő lámpánál fényerőcsík). A name escape-elt szöveg, a sub HTML is lehet (pl. „Esti fény” kiemelés)
   tileHtml(cls, icon, name, sub, attrs = "", ring = "", tail = "") {
     return `<div class="rp-tile ${cls}" ${attrs}><span class="rp-ico ${ring}"><ha-icon icon="${icon}"></ha-icon></span>` +
       `<span class="tx"><span class="tn"><span class="mq">${name}</span></span><span class="ts">${sub}</span></span>${tail}</div>`;
@@ -225,8 +226,8 @@ export class RoomPopup {
     return !!s && !OFF_STATES.includes(s.state) && !x.e.startsWith("sensor.");
   }
 
-  // A szoba eszközei közül a létezők (átnevezett / törölt entitás nélkül) – az Eszközök szakasz és az ablak szélessége ebből számol; az r.extras hossza
-  // nem döntő, mert hiányzó entitásoknál üres „ESZKÖZÖK” fejléc maradna, és az ablak üres jobb oldallal szélesre nyílna.
+  // a szoba eszközei közül a létezők (átnevezett / törölt entitás nélkül) – az Eszközök szakasz és az ablak szélessége ebből számol;
+  // az r.extras hossza nem döntő, mert hiányzó entitásoknál üres „ESZKÖZÖK” fejléc maradna, és az ablak üres jobb oldallal szélesre nyílna
   _presentExtras(r) {
     const h = this._host.hass();
     return (r.extras || []).filter((x) => h.states[x.e]);
@@ -245,11 +246,11 @@ export class RoomPopup {
       const unit = s.attributes.unit_of_measurement ? " " + s.attributes.unit_of_measurement : "";
       // TV: a boxon futó alkalmazás (pl. „Netflix”) a „Be” helyett.
       const tvd = tv.definitions().find((d) => d.tv === x.e), app = tvd && tv.runningApp(tvd);
-      // Klímánál a mód (és a cél) a „Be” helyett – a szobaablakba került klímák (Nappali, a két folyosó) csempéjén.
+      // klímánál a mód (és a cél) a „Be” helyett – a szobaablakba került klímák (Nappali, a két folyosó) csempéjén
       const clim = dom === "climate" && on ? [CLIMATE_MODE_LABELS[s.state] || "Be", s.attributes.temperature != null ? `${String(s.attributes.temperature).replace(".", ",")}°` : ""].filter(Boolean).join(" · ") : "";
       const sub = un ? "Nem elérhető" : dom === "sensor" ? escapeHtml(PRINTER_STATE_LABELS[String(s.state).toLowerCase()] || `${s.state}${unit}`) : app ? app.n : clim || (on ? "Be" : "Ki");
-      // A dashboard beállításában eszközkártyával megadott eszköz (x.dev, common/helpers.js mergeRoom) az eszközablakot nyitja
-      // (device-popup.js); a tévé továbbra is a TV-ablakot.
+      // a dashboard beállításában eszközkártyával megadott eszköz (x.dev, common/helpers.js mergeRoom) az eszközablakot nyitja
+      // (device-popup.js); a tévé a TV-ablakot nyitja
       const attrs = tvd ? `data-tvpop="${x.e}"` : x.dev ? `data-devpop="${escapeHtml(x.e)}"` : x.more ? `data-more="${x.e}"` : "";
       return this.tileHtml(`d${un ? " un" : on ? " on" : ""}${x.ro ? " ro" : ""}`, icon, name, sub, attrs, "",
         tvd || x.dev || x.more ? `<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>` : ""); // nyíl azon, ami ablakot nyit
@@ -264,8 +265,8 @@ export class RoomPopup {
       `<span class="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></span><div class="nm"><span class="who"></span></div></div>`).join("")}</div>`;
   }
 
-  // A fejléc egysoros összképe – [osztály, szöveg] párok: hőfok, fűtés / pára, redőny, lámpák, eszközök, Poros. Ami éppen
-  // megy, a saját színével áll (hot / cold / lit / dv / vc), a többi halvány.
+  // a fejléc egysoros összképe – [osztály, szöveg] párok: hőfok, fűtés / pára, redőny, lámpák, eszközök, Poros.
+  // Ami éppen megy, a saját színével áll (hot / cold / lit / dv / vc), a többi halvány
   _summaryParts(r) {
     const H = this._host, h = H.hass(), st = (e) => h.states[e], f1 = (v) => Number(v).toLocaleString("hu-HU", { maximumFractionDigits: 1 }), out = [];
     const t = H.climate().roomTemperature(r);
@@ -275,7 +276,7 @@ export class RoomPopup {
     else { const hum = H.climate().roomHumidity(r); if (hum != null) out.push(["", `${Math.round(hum)}%`]); }
     const cv = r.cover && st(r.cover);
     if (cv && cv.state !== "unavailable" && cv.state !== "unknown") {
-      // A közös mozgásmodell állása; menet közben „redőny nyílik / záródik” (nem a cél százaléka).
+      // a közös mozgásmodell állása; menet közben „redőny nyílik / záródik” (nem a cél százaléka)
       const cm = coverMotion(); cm.ingest(h, [r.cover]);
       const pos = cv.attributes.current_position, mp = cm.pos(r.cover), pv = typeof pos === "number" ? Math.round(typeof mp === "number" ? mp : pos) : cv.state === "closed" ? 0 : 100;
       const md = cm.moving(r.cover) ? cm.dir(r.cover) : "";
@@ -293,9 +294,9 @@ export class RoomPopup {
     return out;
   }
 
-  // Az összkép kiírása; ha nem fér ki, fut – a közös futószöveg szerint, de az elemek színesek, ezért a kész HTML-lel. Csak változáskor
-  // nyúl a DOM-hoz, a futás nem indul újra. A közös fitMarqueeHtml-t használja – ugyanaz az oda-vissza futás, mint a csempenevekné, és
-  // néhány kör után az elején megáll.
+  // az összkép kiírása; ha nem fér ki, fut – a közös futószöveg szerint, de az elemek színesek, ezért a kész HTML-lel.
+  // Csak változáskor nyúl a DOM-hoz, a futás nem indul újra. a saját (végtelen, körbefutó) változat helyett a közös
+  // fitMarqueeHtml – ugyanaz az oda-vissza futás, mint a csempenéveké, és néhány kör után az elején megáll
   _fitSummary(el, parts) {
     const html = parts.map(([cls, tx]) => `<i class="si${cls ? " " + cls : ""}">${escapeHtml(tx)}</i>`).join("");
     el.classList.add("mqb", "sum");
@@ -306,9 +307,9 @@ export class RoomPopup {
   _popupStatus(p, r) {
     const h = this._host.hass(), st = (e) => h.states[e];
     const lit = (r.lights || []).filter((l) => st(l.e)?.state === "on").length;
-    // Egysoros, színes összkép; telefonon csak ami éppen megy (színes elemek); ha semmi, a hőfok és a lámpák – a hőfok, a pára és a redőny
-    // úgyis ott van az ablak blokkjaiban, így a sor nem fut. Ha így semmi sem maradna (pl. a Kívül nézet redőny-ablakai), legalább az első
-    // elem (ott a redőny állapota).
+    // egysoros, színes összkép; telefonon csak ami éppen megy (színes elemek); ha semmi, a hőfok és a
+    // lámpák – a hőfok, a pára és a redőny úgyis ott van az ablak blokkjaiban, így a sor nem fut. Ha így semmi sem maradna (pl. a Kívül nézet
+    // redőny-ablakai), legalább az első elem (ott a redőny állapota)
     let parts = this._summaryParts(r);
     if (this._host.compact()) {
       const act = parts.filter(([cls]) => cls), calm = parts.filter(([, tx]) => /°$|lámp/.test(tx)).slice(0, 2);
@@ -319,7 +320,7 @@ export class RoomPopup {
     this._cameraPersonMarks(p);
   }
 
-  // A szoba kameraképein a személyjelzés („most”) – a fejléc-összegzésből kiemelve, a tartalma változatlan.
+  // a szoba kameraképein a személyjelzés („most”) – a fejléc-összegzésből kiemelve, a tartalma változatlan
   _cameraPersonMarks(p) {
     const h = this._host.hass(), st = (e) => h.states[e];
     for (const el of p.querySelectorAll(".rp-cam")) {
@@ -351,13 +352,13 @@ export class RoomPopup {
     for (const [el, html] of [[p.querySelector(".lights"), H.lights().html(r)], [p.querySelector(".extras"), this._extrasHtml(r)]]) {
       if (!put(el, html)) continue;
       requestAnimationFrame(() => this._updateMarquees(el));
-      // Ami az előző rajzoláshoz képest be- vagy kikapcsolt, az animál (az első rajzoláskor semmi).
+      // ami az előző rajzoláshoz képest be- vagy kikapcsolt, az animál (az első rajzoláskor semmi)
       const dev = el.classList.contains("extras"), M = (p._tileStates ||= new Map());
       [...el.children].forEach((t, i) => {
         const k = (dev ? "d" : "l") + (t.dataset.tog || t.dataset.tvpop || t.dataset.devpop || t.dataset.more || i), on = t.classList.contains("on"), was = M.get(k);
         M.set(k, on);
         if (!quiet && was != null && was !== on && !t.classList.contains("un")) this._animateTile(t, on, dev);
-        // A fényerőcsík felkapcsoláskor nő ki; fényerő-állításnál csak átáll. Az első rajzoláskor (ablaknyitás) nem animál – az adat azonnal látszik.
+        // a fényerőcsík felkapcsoláskor nő ki; fényerő-állításnál csak átáll. az első rajzoláskor (ablaknyitás) nem – az adat azonnal látszik
         const lv = t.querySelector(".lvl i");
         if (lv && !quiet && was != null && was !== on && on) growBar(lv, lv.style.getPropertyValue("--v") || 1, 120);
       });
@@ -365,10 +366,10 @@ export class RoomPopup {
     this._popupStatus(p, r);
   }
 
-  // A szobaablak blokkjainak mozgásai a közös animációs modulból (csak transform / opacity, egyszer futnak le; a play() csökkentett mozgásnál
-  // nem csinál semmit). ch: mely blokk íródott most újra. A fűtésgörbe NEM animál, mert terheli a tabletet: az előzmény megérkezése után nem nő
-  // fel alulról a görbe, nem nő ki balról a fűtési szakaszok sávja, nem pattan fel a mostani érték pontja: minden azonnal a helyén áll. A többi
-  // mozgás animál.
+  // a szobaablak blokkjainak mozgásai a közös animációs modulból (csak transform / opacity, egyszer futnak le; a play()
+  // csökkentett mozgásnál nem csinál semmit). ch: mely blokk íródott most újra
+  // a fűtésgörbe NEM animál – az előzmény megjötte után nem nő fel alulról a görbe,
+  // nem nő ki balról a fűtési szakaszok sávja, nem pattan fel a mostani érték pontja: minden azonnal a helyén áll. A többi mozgás változatlan.
   _popupMotion(p, ch) {
     // Redőny: az állapotszó változásakor (Nyitva → Nyílik → Félig …) a szó begördül.
     const word = p.querySelector(".cv-t b"), wt = word?.textContent || "";
@@ -387,8 +388,8 @@ export class RoomPopup {
   // a jobb oldalon minden szakasz egysoros, soronként párban, egyforma magasan.
   _build(p, r, wide) {
     const sec = (k, inner = "") => `<section class="rs" data-k="${k}">${inner}</section>`;
-    // Fekvő csempék, soronként legfeljebb kettő (a sort kitöltik); a jobb oldali oszlopot a kamera tölti ki a maradék helyen (a két
-    // oszlop egy vonalban végződik).
+    // fekvő csempék, soronként legfeljebb kettő (a sort kitöltik); a jobb oldali oszlopot a kamera tölti ki a maradék helyen
+    // (a két oszlop egy vonalban végződik)
     const ex = this._presentExtras(r); // csak a létező eszközök
     const S = {
       al: r.alarms?.length ? `<div class="rp-als" data-k="al"></div>` : "",

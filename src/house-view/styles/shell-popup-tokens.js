@@ -14,7 +14,7 @@ export const SHELL_POPUP_TOKENS_CSS = `
           --fs-xs: 12px; --fs-s: 14px; --fs-m: 17px; --fs-l: 22px; --fs-xl: 34px;
           --r-panel: 28px; --r-tile: 18px; --r-inner: 12px; --r-pill: 999px;
           /* szöveg */
-          /* 60 /.50 → kontraszt */
+          /* .60 / .50 → kontraszt */
           /* üveg */
           --pop-blur: 16px; --pop-w: 380px; --pop-w-wide: 720px; --pop-pad: 16px; --pop-gap: 14px;
           /* belső blokk (mushroom) */
@@ -27,7 +27,7 @@ export const SHELL_POPUP_TOKENS_CSS = `
           --cl-temp: var(--fs-xl); --cl-temp-dec: var(--fs-m); --cl-meta: var(--fs-xs); --cl-spark-h: 44px; --cl-axis: var(--fs-xs); --cl-sub: var(--fs-xs);
           --cl-set: var(--fs-m); --cl-pulse: 2.6s; --cl-idle-op: .5;
           /* kerek gombok (fűtés −/+, redőny fel/stop/le) és a nyomó animáció */
-          --btn: 52px; --btn-font: 24px; --btn-hit: 3px; --btn-gap: 8px;
+          --btn: 52px; --btn-font: 24px; --btn-hit: 3px; --btn-gap: 8px; /* nagyobb gombok: 52 px */
           --press-scale: .96; --press-t: .12s;
           /* csempék, hangulatfény-gyűrű, kamera */
           --tile-min: 96px; --tile-gap: 8px; --ring-w: 2px; --ring-gap: 3px; --cam-min: 150px;
@@ -37,5 +37,5 @@ export const SHELL_POPUP_TOKENS_CSS = `
           --bar-bg: var(--glass-bg); --seg-txt: var(--primary-text-color, #fff); --rail-pb: 22px; /* a sáv alatti hely */
           --seg-act-bg: rgba(255,255,255,.7); --seg-act-border: rgba(255,255,255,.3); --seg-act-txt: #3A3A3A; --dot: 8px;
           /* kamerajelölő a házképen */
-          --cp-size: 38px; --cp-font: 20px; /* a szobajelölő külső mérete (36 px + 2 × 1 px keret; a.cdot border-box); +2 px */
+          --cp-size: 38px; --cp-font: 20px; /* a szobajelölő külső mérete (36 px + 2 × 1 px keret; a .cdot border-box); +2 px */
         }`;

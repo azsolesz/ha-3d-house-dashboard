@@ -1,9 +1,12 @@
 // =====================================================================================================================
-// marquee.js – futószöveg, ha egy felirat nem fér ki. A fejléc chipjeinek megoldása (dashboard/header.js _marqueeChip + a .chip .tx.run
-// stílusa) közös modulba emelve, hogy az új komponensek ugyanúgy viselkedjenek. A futás a szobaablak csempeneveié (house-view/styles.js
-// @keyframes mq): oda-vissza úszik, a két végén megállva (a mozgó rész a kör 64 %-a, kb. 25 px/mp), és NEM végtelen – megjelenéskor /
-// változáskor két kört tesz meg, utána az elején áll meg, a vége „…”-tal levágva (nyugalomban semmi nem mozog). Futás közben a jobb széle
-// elhalványul. Csökkentett mozgásnál (calm()) nem fut: a szöveg vége „…”.
+// marquee.js – futószöveg, ha egy felirat nem fér ki.
+// A fejléc chipjeinek megoldása (dashboard/header.js _marqueeChip + a .chip .tx.run stílusa) közös modulban, hogy az új
+// komponensek ugyanúgy viselkedjenek.
+// a futás fajtája a szobaablak csempeneveié (house-view/styles.js @keyframes mq): oda-vissza úszik, a két végén
+// megállva (a mozgó rész a kör 64 %-a, kb. 25 px/mp), és NEM végtelen – megjelenéskor / változáskor két kört tesz meg, utána az elején áll
+// meg, a vége „…”-tal levágva (szabálykönyv 5.: „nyugalomban semmi nem mozog”).
+// Így egy ablakban egyféle futószöveg van, és a fejléc üveg fölött nem mozog megállás nélkül.
+// Futás közben a jobb széle elhalványul. Csökkentett mozgásnál (calm()) nem fut: a szöveg vége „…”.
 //   MARQUEE_CSS                 a komponens stíluslapjába; a szöveget tartó elem osztálya: mqb (a szélességét a hívó korlátozza)
 //   fitMarquee(el, szöveg)      kiírja a szöveget, és eldönti, fut-e; újrahívható (a futás csak akkor indul újra, ha valami változott)
 //   fitMarqueeHtml(el, html)    ugyanez kész (escape-elt) HTML-lel – pl. a szobaablak színes összképe (house-view/room-popup.js)

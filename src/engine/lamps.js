@@ -2,10 +2,10 @@
 import * as THREE from "three";
 import { isLamp, LAMP_COLOR, PHONE } from "./constants.js";
 
-// A lámpatérképek a csomagban 2048 px-esek. Amíg kevés kör ég, a térképek és az összegző puffer is 2048-as (élesebb fényfolt- és bútorkörvonal);
-// sok égő körnél marad az 1024 (2048-on egy térkép 16 MB videómemória, minden lámpánál 51 térkép 816 MB lenne). A váltás hiszterézissel megy, a
-// nagy felbontásra késleltetve (ne töltsön oda-vissza kapcsolgatás közben); áttűnés közben az összegzés az 1024-es pufferbe megy (képkockánként
-// olcsó), a nyugalmi kép kerül a 2048-asba.
+// a lámpatérképek a csomagban 2048 px-esek. Amíg kevés kör ég, a térképek és
+// az összegző puffer is 2048-as (élesebb fényfolt- és bútorkörvonal); sok égő körnél marad az 1024 (2048-on egy térkép 16 MB videómemória, minden
+// lámpánál 51 térkép 816 MB lenne). A váltás hiszterézissel megy, a nagy felbontásra késleltetve (ne töltsön oda-vissza kapcsolgatás közben);
+// áttűnés közben az összegzés az 1024-es pufferbe megy (képkockánként olcsó), a nyugalmi kép kerül a 2048-asba.
 const LAMP_HI_PX = 2048, LAMP_LO_PX = 1024, LAMP_HI_MAX_MAPS = 10, LAMP_HI_BACK_MAPS = 8, LAMP_HI_DELAY_MS = 4000;
 
 export class LampsMixin {
@@ -54,9 +54,9 @@ export class LampsMixin {
     this._lampsDirty = true; this._requestFrame();
   }
   _lampEntry(c) { let L = this.lamps.get(c); if (!L) this.lamps.set(c, (L = { c, atlasMaps: {}, w: 0, target: 0, tex: {}, loading: null, ready: false })); return L; }
-  // Képenként újrapróbálással (_retry); ha így sem jön meg, az elutasított ígéret nem marad meg (L.loading = null – különben a lámpa az oldal
-  // újratöltéséig nem világítana): 20, 40, 60 mp múlva újra, ill. a következő bekapcsoláskor. A már megjött atlaszok képei megmaradnak, csak a
-  // hiányzók töltődnek újra; a régi (elbukott vagy felszabadított) betöltés késve jött képe eldobódik
+  // képenként újrapróbálással (_retry); ha így sem jön meg, az elutasított ígéret nem marad meg (L.loading = null – különben
+  // a lámpa az oldal újratöltéséig nem világítana): 20, 40, 60 mp múlva újra, ill. a következő bekapcsoláskor. A már megjött
+  // atlaszok képei megmaradnak, csak a hiányzók töltődnek újra; a régi (elbukott vagy felszabadított) betöltés késve jött képe eldobódik
   _loadLamp(L) {
     if (L.loading) return L.loading;
     if (this._lampHi === undefined) this._lampResolution();
@@ -87,8 +87,8 @@ export class LampsMixin {
         blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
         blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`,
-        // lámpánként kódolva (≈ sRGB) adódnak össze, mint a 2D-ben a plus-lighter rétegek: w · (erősség · szín ⊙ skála · t^p)^(1/2,2) (t: a fénytérkép
-        // 0…1-re normált értéke; p > 1: élesebb fényfolt, mint a 2D-ben, a csúcs marad)
+        // lámpánként kódolva (≈ sRGB) adódnak össze, mint a 2D-ben a plus-lighter rétegek: w · (erősség · szín ⊙ skála · t^p)^(1/2,2)
+        // (t: a fénytérkép 0…1-re normált értéke; p > 1: élesebb fényfolt, mint a 2D-ben, a csúcs marad)
         fragmentShader: `uniform sampler2D tMap; uniform float uS, uW; varying vec2 vUv;
           void main(){ vec3 l = max(texture2D(tMap, vUv).rgb, vec3(0.0)) * uS; gl_FragColor = vec4(uW * pow(l, vec3(0.4545)), 1.0); }` });
       return { scene, cam, geo, mat, quads: [], rt: {}, rtHi: {} };

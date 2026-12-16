@@ -9,10 +9,11 @@ import { bindTapFx, FX_CSS, roll, tint } from "../common/animations.js";
 import { E } from "../common/model/entities.js";
 
 // =====================================================================================================================
-// house-thermostat-tile – egy szoba fűtése / hűtése a Fűtés / Hűtés oldalon, a szobaablak fűtésblokkjának mintájára (kiváltja a
-// stack-in-card + mini-graph-card csempéket). Ugyanazt mutatja és ugyanúgy számol, mint a szobaablak: a logika és a görbe közös
-// (common/climate-view.js) – mostani hőfok, pára, 12 órás görbe a céllal és a fűtési szakaszokkal, fűt / áll / ki / éjszakai mód /
-// nyitott ablak, a cél −/+-szal állítható. A csempére koppintva a beállított ablak nyílik (tap_action – a Better Thermostat-ablak).
+// house-thermostat-tile – egy szoba fűtése / hűtése a Fűtés / Hűtés oldalon, a szobaablak fűtésblokkjának mintájára
+// Kiváltja a stack-in-card + mini-graph-card csempéket. Ugyanazt mutatja és ugyanúgy számol, mint a
+// szobaablak: a logika és a görbe közös (common/climate-view.js) – mostani hőfok, pára, 12 órás görbe a céllal és a fűtési
+// szakaszokkal, fűt / áll / ki / éjszakai mód / nyitott ablak, a cél −/+-szal állítható. A csempére koppintva a beállított ablak
+// nyílik (tap_action – a régi Better Thermostat-ablak).
 // Beállítás: { type: custom:house-thermostat-tile, room: nappali, name?, tap_action?, mode_entity?, hvac_entity? }
 //   room – a common/data.js ROOMS azonosítója (abból jön a termosztát, a hőmérő, a pára, a radiátor, a nyitásérzékelők)
 // =====================================================================================================================
@@ -67,9 +68,11 @@ export class HouseThermostatTile extends HouseCard {
       .step { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; height: var(--btn); padding: 4px; box-sizing: border-box; border-radius: 26px; background: rgba(255,255,255,.07); margin-top: auto; }
       .step button { height: 100%; border: 0; border-radius: 22px; background: var(--d-raised); color: #fff; font-size: 22px; display: grid; place-items: center; cursor: pointer; transition: transform .12s, background .2s; -webkit-tap-highlight-color: transparent; }
       .step button:active { transform: scale(.94); background: var(--d-pressed); } .step button:disabled { opacity: .3; }
-      .sv { text-align: center; line-height: 1; } .sv b { display: block; font-size: 24px; font-weight: 400; } /* a „cél” felirat (a −/+ között és a fejlécben) lekerült, a szám nagyobb, nem félkövér */
+      .sv { text-align: center; line-height: 1; } .sv b { display: block; font-size: 24px;
+        font-weight: 400; } /* a „cél” felirat (a −/+ között és a fejlécben) nincs, a szám nagyobb, nem félkövér */
       @media (prefers-reduced-motion: reduce) { .ico.active::before, .ico.active::after { animation: none; opacity: .5; transform: scale(1.15); } }
-      /* fűtés / hűtés közben álló gyűrű az ikonkör körül (a végtelen halo helyett – nyugalomban semmi nem mozog) ugyanúgy, mint a house-device-card és a house-heating-flow-card. */
+      /* fűtés / hűtés közben álló gyűrű az ikonkör körül (a végtelen halo helyett – nyugalomban semmi nem mozog),
+         ugyanúgy, mint a house-device-card és a house-heating-flow-card. */
       .ico.active::before { animation: none; inset: -5px; border: 2px solid rgba(var(--rgb), .45); opacity: 1; transform: none; }
     </style><div class="t" role="button" tabindex="0" data-mv></div>`;
     const t = this.shadowRoot.querySelector(".t");
@@ -81,12 +84,12 @@ export class HouseThermostatTile extends HouseCard {
       open();
     });
     t.addEventListener("keydown", (ev) => { if (ev.target === t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); open(); } });
-    // a saját belépő (enter) kimarad – a Több oldal rácsa (pgc) már beúsztatja a csempét, kétszer úszna be. Koppintás-hullám a −/+
-    // gombon és a csempén is (a BT-ablakot nyitja). A csempén a data-mv miatt csak a hullám fut, a bindTapFx gomb-rugózása (scale
-    // .85 → 1.1) nem – egy egész csempén az túl nagy mozdulat.
+    // a saját belépő (enter) kivéve – a Több oldal rácsa (pgc) már beúsztatja a csempét, kétszer úszott be.
+    // Koppintás-hullám a −/+ gombon és a csempén is (a BT-ablakot nyitja). A csempén a data-mv miatt csak a hullám fut, a bindTapFx
+    // gomb-rugózása (scale .85 → 1.1) nem – egy egész csempén az túl nagy mozdulat.
     bindTapFx(this.shadowRoot, ".step button, .t");
     bindChartScrub(this.shadowRoot); // ujjal leolvasható görbe; a rajzra koppintás nem nyitja a termosztát-ablakot
-    // átméretezéskor a görbe időtengelyén a „most”-tal ütköző órafelirat elrejtése (common/climate-view.js fitChartAxis)
+    // átméretezéskor a görbe időtengelyén a „most”-tal ütköző órafelirat elrejtése (common/climate-view.js fitChartAxis, az A segéd megoldása)
     this.observeResize("tengely", t, () => fitChartAxis(this.shadowRoot)); // leváláskor szünetel, visszacsatoláskor újra figyel (core/card.js)
   }
 
@@ -137,8 +140,8 @@ export class HouseThermostatTile extends HouseCard {
     const hd = `<span class="ico ${cool ? "cool" : ""} ${st}${c.night ? " night" : ""}">${iconSvg(icon, st === "active")}</span>
       <div class="nm"><b>${escapeHtml(this._config.name || r.name)}</b><small>${word}</small></div>
       <div class="val"><div class="tmp"><span class="i">${i}</span><span class="d">${d ? `,${d}` : ""}°</span></div>${c.hum != null ? `<div class="hum">${iconSvg("waterdrop", true)}${c.hum}%</div>` : ""}</div>`;
-    // részleges frissítés – a szerkezet (van-e −/+ sáv, megjegyzés) változásakor íródik újra az egész, különben csak a változott rész: a fejléc, a
-    // görbe, a megjegyzés szövege, a cél értéke és a gombok tiltása. Így a −/+ (és a csempe) koppintás-hulláma nem tűnik el a léptetéskor.
+    // részleges frissítés – a szerkezet (van-e −/+ sáv, megjegyzés) változásakor íródik újra az egész, különben csak a változott rész:
+    // a fejléc, a görbe, a megjegyzés szövege, a cél értéke és a gombok tiltása. Így a −/+ (és a csempe) koppintás-hulláma nem tűnik el a léptetéskor.
     const struct = `${step ? 1 : 0}|${c.note ? 1 : 0}`;
     if (struct !== this._struct) {
       this._struct = struct;
@@ -160,7 +163,7 @@ export class HouseThermostatTile extends HouseCard {
       bm.disabled = minDis; bp.disabled = maxDis;
     }
     // a görbe nem nő fel az első megjelenésekor – az adat azonnal látszik
-    fitChartAxis(this.shadowRoot); // a „most”-tal ütköző órafelirat rejtve (telefonon a „12:00” rácsúszna)
+    fitChartAxis(this.shadowRoot); // a „most”-tal ütköző órafelirat rejtve (telefonon a „12:00” rácsúszott)
   }
 }
 applyMixins(HouseThermostatTile, ClimateViewMixin);

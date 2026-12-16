@@ -1,32 +1,30 @@
 // =====================================================================================================================
-// house-frame-dialog – a keret saját felugró ablaka. A keretből (fejléc, dokk, infó-oszlop, Több panel, oldalak, házkép) induló
-// browser_mod-ablakok (fire-dom-event → browser_mod.popup) ebben nyílnak, a HA modális párbeszédablaka helyett. Ok (tableti mérés): a modális
-// ablak nyitáskor és záráskor az egész oldal stílusát újraszámoltatta (~0,33 mp akadás mindkét irányban). Ez az elem a document.body-ban ül
-// (mint a browser_mod ablaka, ugyanabban a CSS-környezetben – a keret változói nem öröklődnek rá), de nem modális, ezért a beillesztése csak
-// a saját részfáját érinti. Az automatizmusok által, a szerverről nyitott ablakok (kapucsengő, kapu) továbbra is a browser_mod-on mennek.
+// house-frame-dialog – a keret saját felugró ablaka. A keretből (fejléc, dokk, infó-oszlop, Több panel, oldalak, házkép)
+// induló browser_mod-ablakok (fire-dom-event → browser_mod.popup) ebben nyílnak, a HA modális párbeszédablaka helyett. Ok (tableti mérés): a modális
+// ablak nyitáskor és záráskor az egész oldal stílusát újraszámoltatta (~0,33 mp akadás mindkét irányban); ez az
+// elem a <home-assistant> árnyékgyökerében ül (ha-compat overlayRoot: ott kapják meg a HA-kártyák a nyelvi és állapotadataikat; a keret
+// változói nem öröklődnek rá), de nem modális, ezért a beillesztése csak a saját részfáját érinti. Az automatizmusok által, a szerverről nyitott ablakok (kapucsengő, kapu)
+// továbbra is a browser_mod-on mennek.
 //
-// Kinézet: a felugró ablakok közös kerete (common/popup-chrome.js), hogy minden ablak egyforma legyen. A házkép ablakainak fejléce: ikonkör,
-// cím 21/600, alatta halvány állapotsor (popup-meta.js), a bezáró X 48 px, megnyomásra összehúzódik és negyedet fordul. Közös az üveg
-// (--d-pop-bg; álüveg módban a tablet előre elmosott háttere, mint minden más ablakon) és az ikonbőr; a tartalom kártyái a popup_style
-// tartalmi változóit kapják (POPUP_CONTENT_VARS). Méret: normál 580 px, wide 90 % (browser_mod), legfeljebb a képernyő magassága − 80 px,
-// középen; telefonon (≤ 450 px széles vagy ≤ 500 px magas) a képernyőt tölti ki 6 px-es szegéllyel, lekerekítve (mint a házkép ablakai), a
-// rendszersávok (notch, home-sáv) helyén kívül. Mozgás (common/animations.js): a megérintett elemből nő ki (popup-grow.js POP_KEYFRAMES, mint
-// a házkép ablakai), záráskor oda húzódik vissza; a mozgás idejére az üveg elmosás nélküli sötét felület (mozgó üveg nem mos el). Csökkentett
-// mozgásnál nincs animáció. Bezárás: X, koppintás a sötét háttérre és Esc (ha dismissable), a böngésző vissza gombja (saját
-// history-bejegyzés), closeDialog().
+// Kinézet (a felugró ablakok közös kerete, common/popup-chrome.js – minden ablak egyforma): a házkép
+// ablakainak fejléce (ikonkör, cím 21/600, alatta halvány állapotsor – popup-meta.js –, a bezáró X 48 px, megnyomásra összehúzódik és
+// negyedet fordul), a közös üveg (--d-pop-bg; álüveg módban a tablet előre elmosott háttere, mint minden más ablakon) és ikonbőr; a tartalom
+// kártyái a popup_style tartalmi változóit kapják (POPUP_CONTENT_VARS). Méret: normál 580 px, wide 90 % (browser_mod), legfeljebb a képernyő
+// magassága − 80 px, középen; telefonon (≤ 450 px széles vagy ≤ 500 px magas) a képernyőt tölti ki 6 px-es szegéllyel, lekerekítve (mint a
+// házkép ablakai), a rendszersávok (notch, home-sáv) helyén kívül.
+// Mozgás (common/animations.js): a megérintett elemből nő ki (popup-grow.js POP_KEYFRAMES – mint a házkép ablakai), záráskor oda húzódik
+// vissza; a mozgás idejére az üveg elmosás nélküli sötét felület (mozgó üveg nem mos el). Csökkentett mozgásnál nincs animáció.
+// Bezárás: X, koppintás a sötét háttérre és Esc (ha dismissable), a böngésző vissza gombja (saját history-bejegyzés), closeDialog().
 //
 // Használat (dashboard/dialogs.js): el.show({ title, size, dismissable, content }, helpers, hass, from); el.hass = …; el.closeDialog().
 // Események: house-dialog-closed (a záró animáció után, a DOM-ból már kikerült elemen).
 // =====================================================================================================================
-import { defineElement, createCard, setHass } from "../common/ha-compat.js";
-import { play, calm } from "../common/animations.js";
-import { POP_KEYFRAMES, POP_MS, POP_EASE } from "./popup-grow.js";
+import { defineElement, createCard, setHass, overlayRoot } from "../common/ha-compat.js";
+import { growDialog } from "./popup-grow.js";
 import { DESIGN_TOKENS_CSS, adoptSharedStyles } from "../common/design.js";
 import { popupHeaderCss, popupHeaderHtml, closeButtonCss } from "../common/popup-chrome.js";
 import { bindScrollFade } from "../common/glass.js";
 import { popupMeta } from "./popup-meta.js";
-
-const CLOSE_MS = 200; // a záró visszahúzódás ideje (a házkép ablakaié is 0,2 mp)
 
 // a popup_style ha-dialog blokkjának tartalmi változói (a kártyák: halvány kitöltés keret nélkül, 18 px-es sarok, a Mushroom és a HA csempe
 // feliratai, a jelentés szerinti színek). Ugyanazok az értékek, hogy a tartalom pontosan úgy nézzen ki, mint a browser_mod ablakában.
@@ -56,7 +54,7 @@ const CSS = `
   :host { position: fixed; inset: 0; z-index: 100; display: block; font-family: "Inter", Roboto, system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
     ${DESIGN_TOKENS_CSS} }
   /* a háttér: sötétítés + enyhe elmosás (álüveg módban az elmosás nélkül – élő elmosás ott sehol nincs) */
-  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .scrim { position: absolute; inset: 0; background: var(--d-scrim); }
   .wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .dlg { pointer-events: auto; position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(580px, calc(100vw - 32px));
     max-height: calc(100svh - 80px); border-radius: var(--d-r-panel); overflow: hidden; color: #fff; ${POPUP_CONTENT_VARS}
@@ -162,7 +160,7 @@ export class HouseFrameDialog extends HTMLElement {
     this._ct.replaceChildren(this._card);
     this._ct.scrollTop = 0;
     this._watchFade();
-    if (!this.isConnected) document.body.appendChild(this);
+    if (!this.isConnected) overlayRoot().appendChild(this);
     addEventListener("keydown", this._onKey);
     addEventListener("popstate", this._onPop);
     if (!replacing || !this._histId) {
@@ -207,32 +205,9 @@ export class HouseFrameDialog extends HTMLElement {
     if (instant) { for (const x of this.shadowRoot.getAnimations()) x.cancel(); finish(); } else this._grow(false, finish);
   }
 
-  // kinövés / visszahúzódás: transform + opacity, a mozgás idejére .mv (elmosás nélkül); a háttér csak megjelenik / elhalványul
+  // kinövés / visszahúzódás (popup-grow.js growDialog – a chipek ablaka is ezzel nyílik)
   _grow(open, done) {
-    const dlg = this._dlg;
-    if (calm()) { done?.(); return; }
-    if (this._from) {
-      const a = dlg.getBoundingClientRect();
-      dlg.style.transformOrigin = `${Math.round(this._from.x - a.left)}px ${Math.round(this._from.y - a.top)}px`;
-    } else dlg.style.transformOrigin = "";
-    dlg.classList.add("mv");
-    const kf = open ? POP_KEYFRAMES : POP_KEYFRAMES.slice().reverse();
-    const an = play(dlg, kf, open ? { duration: POP_MS, easing: POP_EASE } : { duration: CLOSE_MS, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
-    play(this._scrim, open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: open ? 220 : CLOSE_MS, easing: "ease-out", fill: open ? "none" : "forwards" });
-    let ended = false;
-    const gen = (this._gen = (this._gen || 0) + 1); // egy későbbi mozgás (pl. zárás közbeni újranyitás) után a régi vége már nem nyúl az ablakhoz
-    const end = () => {
-      if (ended) return;
-      ended = true;
-      if (gen !== this._gen) { done?.(); return; }
-      dlg.classList.remove("mv");
-      dlg.style.transformOrigin = "";
-      if (!open) for (const x of this.shadowRoot.getAnimations()) x.cancel(); // a forwards-kitöltés ne maradjon a következő nyitásra
-      done?.();
-    };
-    if (!an) { end(); return; }
-    an.addEventListener("finish", end);
-    an.addEventListener("cancel", end);
+    growDialog(this._dlg, this._scrim, this._from, open, done, () => { for (const x of this.shadowRoot.getAnimations()) x.cancel(); });
   }
 }
 

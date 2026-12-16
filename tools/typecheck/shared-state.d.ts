@@ -2,6 +2,8 @@
 // A mixinek ugyanazon a `this`-en osztoznak; az itt felsorolt mezőket és metódusokat egy MÁSIK fájl adja. Új közös mező → ide is fel kell venni,
 // különben a típusellenőrzés jelez (így derül ki az elírt mezőnév). A típusok egyelőre lazák (any) – a második kör pontosítja őket.
 import type { ClimateViewMixin } from "../../src/common/climate-view.js";
+import type { Scene } from "../../src/house-view/scene.js";
+import type { BoilerMarker } from "../../src/house-view/boiler-marker.js";
 export {}; // modul: így a lenti „declare module” a forrásfájlok kiegészítése (nem új modul)
 type AnyFn = (...args: any[]) => any;
 
@@ -35,10 +37,7 @@ declare module "../../src/common/climate-view.js" {
   interface ClimateViewMixin { _hass: any; _config: any; _history: any; _onClimateHistory?: AnyFn; }
 }
 
-// ---- kártya-alaposztály (common/core/card.js): az első használatkor létrejövő mezők ----------------------------------------------------
-declare module "../../src/common/core/card.js" {
-  interface HouseCard { _hcTimers?: Set<any>; _hcFrames?: Set<number>; _hcRO?: Map<any, { ro: ResizeObserver; el: Element }>; }
-}
+// ---- kártya-alaposztály (common/core/card.js): külön fájlban (card-state.d.ts), mert a szigorú ellenőrzés (strict.json) is használja ----
 
 
 // ---- kártyák: a csak „||=”-rel (első használatkor) vagy a közös segédfüggvényből létrejövő mezők ----------------------------------------
@@ -60,6 +59,8 @@ interface HouseViewState {
   _heatMapMode: any; _keepClearRects: any; _lights: any; _lightsPart: any; _loadingIndicator: any; _marks: any; _onCameraViewEvent: any;
   _openPopupId: any; _orbitGroup: any; _otherPopupRects: any; _overlay: any; _picH: any; _picW: any; _popupKitObj: any;
   _popupLayer: any; _precipState: any; _realHass: any; _removedLights: any; _resizeObserver: any; _roomCams: any; _roomCamsPart: any;
+  _scene: Scene; _scenePart: Scene | undefined;
+  _boilerMarker: BoilerMarker; _boilerMarkerPart: BoilerMarker | undefined;
   _roomLayers: any; _roomPop: any; _roomPopPart: any; _rooms: any; _safeSeen: any; _timers: any; _trash: any; _trashPart: any; _tv: any; _tvPart: any;
   _vac: any; _vacPart: any; _viewPopups: any; _viewPopupsPart: any; _vacPop: any; _vacPopPart: any; _view3d: any; weatherEntity: any;
   // metódusok (egy másik fájlból)
@@ -81,7 +82,7 @@ declare module "../../src/house-view/engine-sync.js" { interface EngineSyncMixin
 interface DashboardState {
   // állapot (a mezőt egy másik fájl hozza létre)
   _alarm: any; _alarmPart: any; _bg: any; _bgPart: any; _camLinkPart: any; _remindersPart: any; _camPoke: any; _dialogsPart: any; _popupGrow: any; _camTiles: any; _camTilesPart: any; _cards: any;
-  _chipsResizeObserver: any; _config: any; _deviceLinkPart: any; _dock: any; _dockPart: any; _popups: any; _stateRender: any; _stateRenderPart: any; _interactionPart: any; _popupsPart: any; _floors: any; _floorsBox: any; _frame: any; _hass: any;
+  _chipsResizeObserver: any; _config: any; _deviceLinkPart: any; _dock: any; _dockPart: any; _popups: any; _stateRender: any; _stateRenderPart: any; _chipSheetPart: any; _interactionPart: any; _popupsPart: any; _floors: any; _floorsBox: any; _frame: any; _hass: any;
   _header: any; _headerPart: any; _idle: any; _idlePart: any; _infoFade: any; _infoFitSoon: any; _infoLaidOutHeight: any; _map: any; _mapPart: any;
   _pages: any; _pagesPart: any; _perfPart: any; _renderDeps: any; _renderedAt: any; _swapping: any; _view: any; _viewLensAnim: any;
   // metódusok (egy másik fájlból)

@@ -1,7 +1,7 @@
 // house-loader – a main-dashboard (<house-dashboard>) kis betöltője. Lovelace-erőforrás: minden dashboardon betöltődik, de a dashboard
 // kódját (house-dashboard.js: keret, 3D-s ház, three.js) csak akkor tölti le, amikor az elem először létrejön. Addig az elem üres; utána a
 // valódi keretet (house-dashboard-impl) gyermekként hozza létre, és továbbadja neki a beállítást és a hass-t. A saját kártyák
-// (house-cards.js) külön erőforrás; a keret megvárja őket.
+// (house-cards.js) külön erőforrás; a keret megvárja őket. Build
 (() => {
   const VERSION = "__VER__";
   const src = document.currentScript && /** @type {HTMLScriptElement} */ (document.currentScript).src;
@@ -50,24 +50,39 @@
     async _boot() {
       if (this._booting || this._impl) return;
       this._booting = true;
-      for (let wait = RETRY_MIN, n = 1; ; wait = Math.min(wait * 2, RETRY_MAX), n++) {
-        try { await Promise.all([loadBundle(), loadCards()]); break; }
-        catch (e) {
-          console.error(`house-dashboard: a dashboard csomagja nem töltődött be (${n}. próba)`, e);
-          this.textContent = "A dashboard még nem töltődött be – magától újrapróbálja.";
-          if (n >= 3) await reloadIfStuck();
-          await untilRetry(wait);
-          if (!this.isConnected) { this._booting = false; return; } // a lapról lekerült elem ne próbálkozzon; visszakerüléskor a connectedCallback indítja
+      try {
+        for (let wait = RETRY_MIN, n = 1; ; wait = Math.min(wait * 2, RETRY_MAX), n++) {
+          try { await Promise.all([loadBundle(), loadCards()]); break; }
+          catch (e) {
+            console.error(`house-dashboard: a dashboard csomagja nem töltődött be (${n}. próba)`, e);
+            this.textContent = "A dashboard még nem töltődött be – magától újrapróbálja.";
+            if (this.isConnected && n >= 3) await reloadIfStuck();
+            await untilRetry(wait);
+            if (!this.isConnected) { return; } // a lapról lekerült elem ne próbálkozzon; visszakerüléskor a connectedCallback indítja
+          }
         }
+        if (!this.isConnected) return;
+        // A csomag már megvan. Hibás inicializáláskor ne töltsük újra az egész lapot.
+        for (let attempt = 1; this.isConnected; attempt++) {
+          try {
+            this.textContent = "";
+            const impl = document.createElement("house-dashboard-impl");
+            if (this._isPanel != null) impl.isPanel = this._isPanel;
+            impl.setConfig(this._config);
+            if (this._hass) impl.hass = this._hass;
+            this.append(impl);
+            this._impl = impl;
+            return;
+          } catch (error) {
+            console.error("house-dashboard: inicializálási hiba", error);
+            this.textContent = attempt < 3 ? "A dashboard indítása sikertelen, újrapróbálja." : "A dashboard nem indult el. Frissítsd az oldalt.";
+            if (attempt >= 3) return;
+            await untilRetry(RETRY_MIN * attempt);
+          }
+        }
+      } finally {
+        this._booting = false;
       }
-      this.textContent = "";
-      const impl = document.createElement("house-dashboard-impl");
-      if (this._isPanel != null) impl.isPanel = this._isPanel;
-      impl.setConfig(this._config);
-      if (this._hass) impl.hass = this._hass;
-      this.append(impl);
-      this._impl = impl;
-      this._booting = false;
     }
   }
   if (!customElements.get("house-dashboard")) customElements.define("house-dashboard", HouseDashboardLoader);

@@ -1,15 +1,16 @@
-// Poros (Roborock S7 – roborock.vacuum.a15, xiaomi_miot) szövegei egy helyen: a módok feliratai és a hibakódok magyarul. Kicsi, függőség nélküli
-// modul: a main-dashboard (data.js újraexportálja), a saját kártyák (house-device-card) és a szobapanel is ezt használja (a szobapanel csomagjába
-// így nem kerül bele a data.js).
+// Poros (Roborock S7 – roborock.vacuum.a15, xiaomi_miot) szövegei egy helyen: a módok feliratai és a hibakódok magyarul.
+// Kicsi, függőség nélküli modul: a main-dashboard (data.js újraexportálja), a saját kártyák (house-device-card) és a szobapanel is ezt használja
+// (a szobapanel csomagjába így nem kerül bele a data.js).
 
-// a Poros választóinak (select.house_select_15 / mop_mode / water_level, ill. a vacuum fan_speed-je) közös feliratai: „Csendes / Normál /
-// Erős / Max”, „Normál / Alapos”, „Nincs / Kevés / Közepes / Sok” – mindenhol ugyanezek. Ha a beállítás saját feliratot ad (speeds /
-// labels), az felülírja.
+// a Poros választóinak (select.house_select_15 / mop_mode / water_level, ill. a vacuum fan_speed-je) közös feliratai: a 3D-s Poros-ablakban, az
+// Eszközök oldalon és a szobapanelekben ugyanaz („Csendes / Normál / Erős / Max”, „Normál / Alapos”, „Nincs / Kevés / Közepes / Sok” –
+// a dashboard-beállítás feliratai). Ha a beállítás saját feliratot ad (speeds / labels), az felülírja.
 export const VAC_OPT = { Silent: "Csendes", Basic: "Normál", Strong: "Erős", "Full Speed": "Max", "Mop Only": "Mop", Custom: "Egyéni",
   Standard: "Normál", Deep: "Alapos", Off: "Nincs", Level1: "Kevés", Level2: "Közepes", Level3: "Sok" };
 
 // a hibakód (vacuum.fault = a Roborock error_code-ja) magyarul. A kódok a Home Assistant roborock integrációjáéi (python-roborock
 // RoborockErrorCode); a robot saját szövege (vacuum.status_desc) angol, hibánál általában csak „Error” – az csak tartalék.
+/** @type {Record<number, string>} */
 export const VAC_FAULT = {
   1: "beakadt a lézertorony (LDS)", 2: "beragadt az ütköző", 3: "a kerék nem ér le", 4: "piszkos a leesésgátló érzékelő",
   5: "beakadt a főkefe", 6: "beakadt az oldalkefe", 7: "beakadt a kerék", 8: "elakadt, nem tud kijutni", 9: "hiányzik a portartály",
@@ -26,6 +27,7 @@ export const VAC_FAULT = {
   55: "nézd meg a tisztítókorongot", 56: "hanghiba", 254: "megtelt a portartály", 255: "belső hiba",
 };
 // a robot / az integrációk angol szövegei (HA roborock, python-miio) → kód: ha a kód nem jön, de a szöveg ismert
+/** @type {Record<string, number>} */
 const VAC_FAULT_EN = {
   "lidar blocked": 1, "laser distance sensor error": 1, "bumper stuck": 2, "collision sensor error": 2, "wheels suspended": 3,
   "wheels on top of void, move robot": 3, "cliff sensor error": 4, "clean hovering sensors, move robot": 4, "main brush jammed": 5,
@@ -46,9 +48,10 @@ const GENERIC = /^(error|fault|hiba|unknown|none|no error|no faults?|ismeretlen 
 
 // a hiba oka magyarul a vacuum attribútumaiból: a hibakód fordítása; ha nincs, az ismert angol szövegé; végül a nyers szöveg (ha mond valamit).
 // Ismeretlen kódnál „ismeretlen ok (kód: N)”. Semmi használható: "" (a hívó csak „Hiba”-t ír). cap: nagy kezdőbetűvel (mondat elején)
-export function vacuumFaultText(a, cap = false) {
-  a = a || {};
-  const code = Math.round(+(a["vacuum.fault"] ?? a.error_code ?? 0)) || 0;
+/** @param {Record<string, unknown> | null | undefined} attrs @param {boolean} [cap] */
+export function vacuumFaultText(attrs, cap = false) {
+  const a = attrs || {};
+  const code = Math.round(Number(a["vacuum.fault"] ?? a.error_code ?? 0)) || 0;
   const raw = String(a["vacuum.status_desc"] || a.status || "").trim(), k = raw.toLowerCase().replace(/[?.!]+$/, "");
   const t = VAC_FAULT[code] || VAC_FAULT[VAC_FAULT_EN[k]] || (raw && !GENERIC.test(k) ? raw : code ? `ismeretlen ok (kód: ${code})` : "");
   return cap && t ? t[0].toUpperCase() + t.slice(1) : t;

@@ -6,6 +6,9 @@
   "columns": 1,
   "cards": [
     {
+      "type": "custom:house-maintenance-card"
+    },
+    {
       "type": "custom:house-section-card",
       "title": "Rendszerfigyelő",
       "icon": "mdi:server",
@@ -13,30 +16,28 @@
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_18",
+          "entity": "sensor.cpu_pressure",
           "name": "CPU",
           "icon": "mdi:cpu-64-bit"
         },
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_20",
+          "entity": "sensor.memory_used",
           "name": "Memória",
           "icon": "mdi:memory"
         },
         {
           "type": "custom:house-device-card",
           "kind": "stat",
-          "entity": "sensor.house_sensor_19",
+          "entity": "sensor.disk_used",
           "name": "Lemez",
           "icon": "mdi:harddisk"
         }
       ],
       "min": 220,
-      "full": true
-    },
-    {
-      "type": "custom:house-maintenance-card"
+      "full": true,
+      "anchor": "host"
     },
     {
       "type": "custom:house-section-card",
@@ -57,7 +58,8 @@
         }
       ],
       "min": 260,
-      "full": true
+      "full": true,
+      "anchor": "battery"
     },
     {
       "type": "custom:house-zigbee-card"

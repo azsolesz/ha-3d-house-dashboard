@@ -1,27 +1,36 @@
 import { HouseCard } from "../common/core/card.js";
-import { animate, calm } from "../common/animations.js"; // minden animáció a közös modulon megy át (sebesség, kikapcsoló)
+import { animate, calm, confirmFx, shake } from "../common/animations.js"; // minden animáció a közös modulon megy át (sebesség, kikapcsoló)
 import { escapeHtml, hm } from "../common/core/format.js";
 import { nameDayOf } from "../common/name-days.js";
 import { bindTapFx, TAP_FX_CSS } from "../camera/camera-controls.js";
 import { POPUP_TOKENS, HOST_TOKENS_CSS } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
 import { WEEKDAY_HEADINGS, startOfDay, addDays, loadCalendarEvents, eventsOfDay, eventRowHtml, EVENT_ROW_CSS, eventDetailHtml, animateEventDetail, EVENT_DETAIL_CSS, EVENT_SKIN_CSS } from "./calendar-card.js";
-import { defineElement } from "../common/ha-compat.js";
+import { hasRestApi, defineElement } from "../common/ha-compat.js";
+import { TaskFeed } from "../common/task-feed.js";
+import { tasksOfDay, isOverdue } from "../common/domain/tasks.js";
+import { avatarHtml, taskRowHtml, TASK_ROW_CSS } from "./task-rows.js";
+import { offlineNote } from "../common/domain/internet.js";
 
-// =====================================================================================================================
-// house-month-card – havi naptár a „Havi” gomb ablakába, a HA beépített calendar kártyája helyett. Hétfővel kezdődő rács. Lapozás: ‹ Ma › kapszula, vízszintes
-// húzás (irány szerinti beúszás); a szomszéd hónapok előre betöltődnek. Hetenként egy CSS-rács – fölül a nap fejléce, alatta „sávok” (egész napos / többnapos
-// esemény, sávkiosztással: a hét napjain át egy darabban, a címe egyszer, teljes hosszban olvasható), alattuk a napon belüli események (pötty + idő + cím); ami
-// nem fér ki: „+N”. A mai nap pezsgő korongban, a múlt halványabb, a kiválasztott nap pezsgő kerettel, a magyar ünnepnapok piros számmal és névvel. Fölül a
-// személyek (fotó + havi eseményszám) – koppintásra elrejthetők. Alul a kiválasztott nap: dátum-lap, ünnep / névnap, eseményei a naptár-kártya soraival.
-// Eseményre koppintva a nap-panel helyén az esemény részletei (mint a naptár-kártyán), „Vissza” gombbal; másik napnál bezárul. focus: { id, day: "ÉÉÉÉ-HH-NN",
-// start: ISO } – a naptár-kártya eseményére koppintva nyílik az ablak ezzel: a nap hónapját mutatja,
+// house-month-card – havi naptár a „Havi” gomb ablakába, a HA beépített calendar kártyája helyett. Hétfővel kezdődő rács
+// Lapozás: ‹ Ma › kapszula, vízszintes húzás (irány szerinti beúszás); a szomszéd hónapok előre betöltődnek.
+// Hetenként egy CSS-rács – fölül a nap fejléce, alatta „sávok” (egész napos / többnapos esemény
+// sávkiosztással: a hét napjain át egy darabban, a címe egyszer, teljes hosszban olvasható), alattuk a napon belüli események
+// (pötty + idő + cím); ami nem fér ki: „+N”. A mai nap pezsgő korongban, a múlt halványabb, a kiválasztott nap pezsgő kerettel
+// a magyar ünnepnapok piros számmal és névvel. Fölül a személyek (fotó + havi eseményszám) – koppintásra elrejthetők.
+// Alul a kiválasztott nap: dátum-lap, ünnep / névnap, eseményei a naptár-kártya soraival.
+// eseményre koppintva a nap-panel helyén az esemény részletei (mint a naptár-kártyán), „Vissza” gombbal; másik napnál bezárul.
+// focus: { id, day: "ÉÉÉÉ-HH-NN", start: ISO } – a naptár-kártya eseményére koppintva nyílik az ablak ezzel: a nap hónapját mutatja
 //   kiválasztja a napot, és az események megérkezése után magától megnyitja az esemény részleteit (id szerint; ha nincs, az adott nap azonos kezdésű
 //   eseménye; ha az sincs, a nap eseményei látszanak), és szükség esetén a nap-panelt a látható részre görgeti (_revealAgenda)
 //   Az így nyitott ablak idle_close mp (alap 60) érintés nélkül bezárul (mint a naptár-kártyán belüli részlet); a „Havi” gombról nyitott nem (alap 0)
-// Beállítás: { type: custom:house-month-card, calendars: [{ entity, name, color, person? }], show_description?: true, max_rows?: 4, focus?, idle_close? }
-//   max_rows: ennyi sor (sáv + esemény) fér egy napba; a max_chips név is elfogadott
-// =====================================================================================================================
+// calendars[].tasks: a személy todo-listája. A rács napjaiban az események után a
+//   feladatok gyűrűvel (kész: telt gyűrű, áthúzva; elmaradt: piros gyűrű); a nap-panelen az események alatt „Feladatok”: pipálható sorok (a pipa
+//   visszavonható), mai és későbbi napnál „+ Feladat” gomb – az űrlap (szöveg, kié) saját, állandó DOM-rész a nap-panel alatt: az újrarajzolás nem
+//   viszi el a begépelt szöveget. A felvett feladat a kiválasztott napra kerül (todo.add_item due_date). Egy személy elrejtése a feladatait is elrejti.
+//   focus: { day } (esemény nélkül): csak a nap kiválasztása (a főoldal naptárában feladatra koppintva).
+// Beállítás: { type: custom:house-month-card, calendars: [{ entity, name, color, person?, tasks? }], show_description?: true, max_rows?: 4, focus?, idle_close? }
+//   max_rows: ennyi sor (sáv + esemény) fér egy napba; a régi max_chips is elfogadott
 export const GRID_WEEKDAY_ABBR = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 export const MONTH_NAMES = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 const GRID_MONTH_ABBR = ["jan", "febr", "márc", "ápr", "máj", "jún", "júl", "aug", "szept", "okt", "nov", "dec"];
@@ -57,8 +66,8 @@ export class HouseMonthCard extends HouseCard {
     if (!Array.isArray(c.calendars) || !c.calendars.length) throw new Error("calendars kell");
     this._c = { show_description: true, ...c };
     this._rows = Math.max(2, +(c.max_rows || c.max_chips) || 4);
-    // Az eseményről (focus) nyitott ablak idle_close mp (alap 60) érintés nélkül bezárul – mint a naptár-kártyán belüli részlet és a ház ablakai;
-    // minden érintés, görgő, billentyű újraindítja. A „Havi” gombról nyitott ablak magától nem zárul (alap 0) – _armIdleClose
+    // az eseményről (focus) nyitott ablak idle_close mp (alap 60) érintés nélkül bezárul – mint a naptár-kártyán belüli részlet és a ház
+    // ablakai; minden érintés, görgő, billentyű újraindítja. A „Havi” gombról nyitott ablak magától nem zárul (alap 0) – _armIdleClose
     this._idleS = Math.max(0, +(c.idle_close ?? (c.focus ? 60 : 0)) || 0);
     if (!this._idleBound) {
       this._idleBound = true;
@@ -75,6 +84,11 @@ export class HouseMonthCard extends HouseCard {
     this._detailId = null;
     this._cache = {};
     this._off = new Set(); // elrejtett naptárak (entity)
+    // a feladatlisták; _flipped: az ablakban most átpipált feladatok – a helyükön maradnak (nem ugranak a lista aljára)
+    this._taskFeed?.stop();
+    this._flipped = new Set();
+    this._taskFeed = new TaskFeed({ calendars: this._c.calendars, onChange: () => { this._renderGrid(); this._renderAgenda(); } });
+    if (this.isConnected && this._hass) this._taskFeed.start(this._hass);
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; ${POPUP_TOKENS}
@@ -155,6 +169,11 @@ export class HouseMonthCard extends HouseCard {
       .te.om { opacity: .35; }
       .te.nw span { color: #fff; font-weight: 600; }
       .te.nw time { color: var(--acc); }
+      /* feladat a rácsban – a pötty helyén gyűrű; kész: telt, a cím áthúzva; elmaradt: piros gyűrű */
+      .te.tq::before { width: 8px; height: 8px; box-sizing: border-box; background: none; box-shadow: inset 0 0 0 1.5px var(--ec); }
+      .te.tq.ok::before { background: var(--ec); box-shadow: none; }
+      .te.tq.ok span { text-decoration: line-through; color: var(--txt-3, rgba(255,255,255,.5)); }
+      .te.tq.od::before { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hol) 80%, transparent); }
       .more { align-self: flex-start; height: 18px; padding: 0 7px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 600;
          background: var(--d-raised); color: var(--d-t2); }
       .wait { padding: 4px 6px; font-size: 12px;  color: var(--d-t3); }
@@ -195,6 +214,30 @@ export class HouseMonthCard extends HouseCard {
       .none ha-icon { color: color-mix(in srgb, var(--acc) 70%, transparent); }
       ${EVENT_ROW_CSS}
       ${EVENT_DETAIL_CSS}
+      ${TASK_ROW_CSS}
+      /* a nap feladatai és az új feladat űrlapja */
+      .tsh { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 8px; }
+      .tsh b { font-size: var(--d-label-size); font-weight: var(--d-label-weight); letter-spacing: var(--d-label-track); text-transform: uppercase; color: var(--d-t3); }
+      .tadd, .nf .who button, .nf .cnl, .nf .add { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px;
+        padding: 0 14px; border-radius: var(--r-pill); background: var(--d-raised); font-size: 14px; font-weight: 500; --mdc-icon-size: 18px; transition: transform .12s, background .2s; }
+      .tadd ha-icon, .nf .add ha-icon { color: rgb(var(--d-accent)); }
+      .tadd:active, .nf button:active { transform: scale(.95); background: var(--d-pressed); }
+      .tnone { padding: 2px 4px 6px; font-size: 13px; color: var(--d-t2); }
+      .nf { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 16px; border-radius: var(--d-r-block); background: var(--d-surface); }
+      .nf[hidden] { display: none; }
+      .nf .nft { font-size: var(--d-label-size); font-weight: var(--d-label-weight); letter-spacing: var(--d-label-track); text-transform: uppercase; color: var(--d-t3); }
+      .nf input { box-sizing: border-box; width: 100%; height: 48px; padding: 0 16px; border: 0; outline: 0; border-radius: 24px; background: var(--d-raised); color: inherit;
+        font: inherit; font-size: 16px; color-scheme: dark; }
+      .nf input::placeholder { color: var(--d-t3); }
+      .nf input:focus { box-shadow: inset 0 0 0 1px rgba(var(--d-accent), .5); }
+      .nf .who, .nf .nfb { display: flex; flex-wrap: wrap; gap: 8px; }
+      .nf .who button { padding-left: 4px; color: var(--d-t2); }
+      .nf .who .av { width: 28px; height: 28px; box-shadow: 0 0 0 2px var(--ec); font-size: 11px; }
+      .nf .who button.on { color: #fff; background: color-mix(in srgb, var(--ec) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ec) 55%, transparent); }
+      .nf .nfb { justify-content: flex-end; }
+      .nf .add { background: rgba(var(--d-accent), .2); font-weight: 600; padding: 0 18px; }
+      .nf .hint { min-height: 18px; font-size: 13px; color: var(--d-t2); }
+      .nf .hint.bad { color: rgb(var(--d-warn)); }
       .dx { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px 0 8px; margin-bottom: 14px;
         border-radius: var(--r-pill); font-weight: 500; --mdc-icon-size: 20px;
         transition: transform .12s, background .2s;  border: 0; background: var(--d-raised); box-shadow: none; font-size: 15px; }
@@ -208,14 +251,20 @@ export class HouseMonthCard extends HouseCard {
       .c:active { background: var(--d-pressed); }
       .c.td { background: rgba(var(--d-accent), .12); }
       .c.om { background: rgba(255,255,255,.025); }
-      /* a kiválasztott nap lencséje semleges fehér (a választók közös lencséje: --d-sel-bg / --d-sel-sh); az arany csak a mai nap hangsúlya marad (.c.td) */
+      /* a kiválasztott nap lencséje semleges fehér (a választók közös lencséje: --d-sel-bg / --d-sel-sh); az arany
+         csak a mai nap hangsúlya marad (.c.td) */
       .dl.td { background: rgba(var(--d-accent), .2); }
       .agt h3 { font-size: 16px; }
       @container (max-width: 560px) { .wk { column-gap: 2px; } .wk + .wk { margin-top: 2px; } .ttl h2 { font-size: 26px; } }
     </style><ha-card><div class="mh"><div class="ttl"><h2></h2><div class="lgs"></div></div>
       <div class="nav"><button class="pv" title="Előző hónap"><ha-icon icon="mdi:chevron-left"></ha-icon></button><button class="td">Ma</button>
       <button class="nx" title="Következő hónap"><ha-icon icon="mdi:chevron-right"></ha-icon></button></div></div>
-      <div class="gw"><div class="wd">${GRID_WEEKDAY_ABBR.map((d, i) => `<span${i >= 5 ? ' class="we"' : ""}>${d}</span>`).join("")}</div><div class="g"></div></div><div class="ag"></div></ha-card>`;
+      <div class="gw"><div class="wd">${GRID_WEEKDAY_ABBR.map((d, i) => `<span${i >= 5 ? ' class="we"' : ""}>${d}</span>`).join("")}</div><div class="g"></div></div><div class="ag"></div>
+      <div class="nf" hidden><div class="nft"></div>
+        <input class="tx" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Mi a feladat?" aria-label="A feladat szövege">
+        <div class="who"></div>
+        <div class="nfb"><button class="cnl">Mégse</button><button class="add"><ha-icon icon="mdi:plus"></ha-icon>Felveszem</button></div>
+        <div class="hint"></div></div></ha-card>`;
     const r = this.shadowRoot;
     bindTapFx(r.querySelector(".mh"), ".nav button, .lg");
     r.querySelector(".pv").addEventListener("click", () => this._go(-1));
@@ -240,9 +289,13 @@ export class HouseMonthCard extends HouseCard {
       Promise.all(els.map((x) => animate(x, [{ opacity: 0, transform: "scale(.92)" }], { duration: 200, easing: "ease-in", fill: "forwards" }).finished)).then(done, done);
     });
     // a nap-panelen eseményre koppintás → részletek; „Vissza” → a nap eseményei
-    bindTapFx(r.querySelector(".ag"), ".dx");
+    bindTapFx(r.querySelector(".ag"), ".dx, .tadd, .tk");
     r.querySelector(".ag").addEventListener("click", (e) => {
-      if (e.target.closest(".dx")) { this._focus = null; this._detailId = null; this._renderAgenda(); this._fxAgenda(0); return; } // a kiválasztás után a
+      // feladat – a kör pipál / visszavon; „+ Feladat”: az űrlap
+      const tk = e.target.closest(".tk"), task = tk && this._agendaTasks?.find((t) => t.uid === tk.dataset.t);
+      if (task) { if (e.target.closest(".ck")) this._toggleTask(task); return; }
+      if (e.target.closest(".tadd")) { this._openForm(); return; }
+      if (e.target.closest(".dx")) { this._focus = null; this._detailId = null; this._renderAgenda(); this._fxAgenda(0); return; } // a bezárás után a
       const ev = !this._detailId && this._agendaEvents?.[+e.target.closest(".ev[data-i]")?.dataset.i];                    // függő focus (egy naptár hibája miatt) már nem nyit
       if (!ev) return;
       this._focus = null;
@@ -251,6 +304,17 @@ export class HouseMonthCard extends HouseCard {
       this._renderAgenda();
       if (!calm()) animateEventDetail(r.querySelector(".ag"), 1);
     });
+    const nf = r.querySelector(".nf");
+    bindTapFx(nf, "button");
+    nf.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.l) { this._formList = b.dataset.l; this._renderForm(); this._hint(""); }
+      else if (b.classList.contains("cnl")) this._closeForm();
+      else if (b.classList.contains("add")) this._addTask();
+    });
+    nf.querySelector(".tx").addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); this._addTask(); } });
+    this._formList = null;
     const g = r.querySelector(".g");
     // napra koppintás: kiválasztás (más hónap napjánál oda is lapoz); vízszintes húzás: hónapváltás
     let px = null;
@@ -285,22 +349,23 @@ export class HouseMonthCard extends HouseCard {
   set hass(h) {
     const first = !this._hass;
     this._hass = h;
+    if (this.isConnected) this._taskFeed.start(h);
     if (first || this._stale(this._cache[key(this._m)])) this._load();
   }
 
   // a lencse méretfigyelője csak csatolt állapotban fut
-  connectedCallback() { super.connectedCallback(); if (this._roEl?.isConnected) this._ro?.observe(this._roEl); this._armIdleClose(); }
-  disconnectedCallback() { super.disconnectedCallback(); this._ro?.disconnect(); clearTimeout(this._idleT); }
+  connectedCallback() { super.connectedCallback(); if (this._roEl?.isConnected) this._ro?.observe(this._roEl); this._armIdleClose(); if (this._hass) this._taskFeed?.start(this._hass); }
+  disconnectedCallback() { super.disconnectedCallback(); this._ro?.disconnect(); clearTimeout(this._idleT); this._taskFeed?.stop(); }
 
-  // Érintés nélküli zárás (idle_close, lásd setConfig) – csak a kártyát tartó browser_mod ablakot zárja (a closeDialog-jával, mint az ablak saját X-e), nem a
-  // legutóbb nyitottat; ablakon kívül (pl. dashboardba téve) nem jár, leválva sem
+  // érintés nélküli zárás (idle_close, lásd setConfig) – csak a kártyát tartó browser_mod ablakot zárja (a closeDialog-jával, mint az ablak saját
+  // X-e), nem a legutóbb nyitottat; ablakon kívül (pl. dashboardba téve) nem jár, leválva sem
   _armIdleClose() {
     clearTimeout(this._idleT);
     if (!(this._idleS > 0) || !this.isConnected || !this._hostPopup()) return;
     this._idleT = setTimeout(() => { const p = this.isConnected && this._hostPopup(); if (p?.open) p.closeDialog(); }, this._idleS * 1000);
   }
-  // a kártyát tartó ablak a shadow-gyökereken át felfelé, ha van: browser_mod (browser-mod-popup*) vagy a keret saját ablaka (house-frame-dialog)
-  // – mindkettőnek van open-je és closeDialog-ja
+  // a kártyát tartó ablak a shadow-gyökereken át felfelé, ha van: browser_mod (browser-mod-popup*) vagy a keret saját ablaka (house-frame-dialog,
+  // mindkettőnek van open-je és closeDialog-ja)
   _hostPopup() {
     for (let n = /** @type {any} */ (this); n; n = n.parentNode || n.host) if (/^(browser-mod-popup|house-frame-dialog)/i.test(n.nodeName || "") && typeof n.closeDialog === "function") return n;
     return null;
@@ -322,10 +387,10 @@ export class HouseMonthCard extends HouseCard {
     return { st: addDays(m, -((m.getDay() + 6) % 7)), weeks: 6 };
   }
 
-  // A részben vagy egészen sikertelen lekérés (evs.failed) nem marad örökre a tárban: egy perc múlva újra próbálja (_stale)
+  // a részben vagy egészen sikertelen lekérés (evs.failed) nem marad örökre a tárban: egy perc múlva újra próbálja (_stale)
   _fetch(m) {
     const h = this._hass, k = key(m), c = this._cache[k];
-    if (!h?.callApi || (c && !this._stale(c))) return c;
+    if (!hasRestApi(h) || (c && !this._stale(c))) return c;
     const { st, weeks } = this._grid(m);
     return (this._cache[k] = loadCalendarEvents(h, this._c.calendars, st, addDays(st, weeks * 7)).then((evs) => Object.assign(evs, { at: Date.now() }),
       (e) => { console.warn("house-month-card", e); return Object.assign([], { failed: this._c.calendars.map((x) => x.entity), at: Date.now() }); }));
@@ -371,8 +436,8 @@ export class HouseMonthCard extends HouseCard {
     this._renderGrid();
     this._renderAgenda();
     if (this._reveal) { this._reveal = false; this._revealAgenda(); }
-    // animációk: első megnyitás – csak a mai nap pattan fel (design); hónapváltás (irány szerint). Megnyitáskor és az adat megérkezésekor a rács, a sávok és a
-    // napi lista nem úszik be – az adat azonnal látszik
+    // animációk: első megnyitás – csak a mai nap pattan fel (design); hónapváltás (irány szerint). Megnyitáskor és
+    // az adat megérkezésekor a rács, a sávok és a napi lista nem úszik be – az adat azonnal látszik
     if (calm()) { this._dir = 0; return; }
     const dir = this._dir, first = !this._shown && loaded;
     if (first) { this._shown = true; this._fxToday(120); }
@@ -405,7 +470,7 @@ export class HouseMonthCard extends HouseCard {
   _renderGrid() {
     const r = this.shadowRoot, m = this._m, now = new Date(), today = startOfDay(now), raw = this._cache[key(m)];
     const evs = Array.isArray(raw) ? raw.filter((e) => !this._off.has(e.cal.entity)) : null, ki = (e) => this._c.calendars.indexOf(e.cal);
-    const { st, weeks } = this._grid(), R = this._rows;
+    const { st, weeks } = this._grid(), R = this._rows, tasks = this._visibleTasks();
     let g = "";
     for (let w = 0; w < weeks; w++) {
       const ws = addDays(st, w * 7), we = addDays(ws, 7), col = (d) => Math.round((startOfDay(d) - ws) / 864e5);
@@ -433,11 +498,15 @@ export class HouseMonthCard extends HouseCard {
           `<span class="dn">${lbl}</span>${hol ? `<span class="hn${hol.h ? "" : " nt"}">${escapeHtml(hol.n)}</span>` : ""}</button>`;
         if (!evs) { if (i === 0 && w === 0) tls += `<div class="tl" style="grid-row:${nl + 2};grid-column:1/8"><span class="wait">Betöltés…</span></div>`; continue; }
         const tm = evs.filter((e) => !e.ad && e.s >= d0 && e.s < d1 && startOfDay(e.s) >= startOfDay(new Date(e.e - 1))).sort((a, b) => a.s - b.s || a.sum.localeCompare(b.sum));
-        const slots = R - nl, tot = tm.length + hid[i], show = tot > slots ? slots - 1 : tm.length;
-        let t = tm.slice(0, show).map((e) => {
+        // a nap feladatai az események után (a határidő nélküliek a mai napnál)
+        const tks = tasksOfDay(tasks, d0, today, true, this._flipped);
+        const items = tm.map((e) => {
           const st2 = e.e <= now ? " ps" : e.s <= now ? " nw" : "";
           return `<i class="te${st2}${om ? " om" : ""}" data-k="${ki(e)}" style="--ec:${escapeHtml(e.cal.color || "#e6c27a")}"><time>${hm(e.s)}</time><span>${escapeHtml(e.sum || "(nincs cím)")}</span></i>`;
-        }).join("");
+        }).concat(tks.map((x) => `<i class="te tq${x.done ? " ok" : isOverdue(x, today) ? " od" : ""}${om ? " om" : ""}" data-k="${this._c.calendars.indexOf(x.cal)}" ` +
+          `style="--ec:${escapeHtml(x.cal.color || "#e6c27a")}"><span>${escapeHtml(x.text)}</span></i>`));
+        const slots = R - nl, tot = items.length + hid[i], show = tot > slots ? slots - 1 : items.length;
+        let t = items.slice(0, show).join("");
         if (tot > show) t += `<span class="more">+${tot - show}</span>`;
         if (t) tls += `<div class="tl" data-w="${w}" data-a="${i}" style="grid-row:${nl + 2};grid-column:${i + 1}">${t}</div>`;
       }
@@ -474,8 +543,8 @@ export class HouseMonthCard extends HouseCard {
   _renderAgenda() {
     const r = this.shadowRoot, h = this._hass, now = new Date(), today = startOfDay(now), raw = this._cache[key(this._m)];
     const evs = Array.isArray(raw) ? raw.filter((e) => !this._off.has(e.cal.entity)) : null;
-    // Nyitott részlet-nézet (másik nap / elrejtett személy / eltűnt esemény: bezárul) focus: a betöltött hónapban az esemény
-    // megkeresése (id, majd ugyanaz a kezdés a napon), és megnyitása – egyszer
+    // nyitott részlet-nézet (másik nap / elrejtett személy / eltűnt esemény: bezárul)
+    // focus: a betöltött hónapban az esemény megkeresése (id, majd ugyanaz a kezdés a napon), és megnyitása – egyszer
     const f = this._focus;
     if (f && evs && +f.date === +this._sel) {
       const dayEvs = eventsOfDay(evs, f.date, addDays(f.date, 1), now, true), fe = dayEvs.find((e) => e.id === f.id) || dayEvs.find((e) => f.start && e.s.toISOString() === f.start);
@@ -488,6 +557,8 @@ export class HouseMonthCard extends HouseCard {
     if (!dev) this._detailId = null;
     else {
       r.querySelector(".ag").innerHTML = `<button class="dx"><ha-icon icon="mdi:chevron-left"></ha-icon>Vissza</button>${eventDetailHtml(dev, now, h)}`;
+      this._agendaTasks = [];
+      this._closeForm(false);
       return;
     }
     const s0 = this._sel, s1 = addDays(s0, 1), day = evs ? eventsOfDay(evs, s0, s1, now, true) : null, hol = holidayOf(s0), nn = nameDayOf(s0);
@@ -501,7 +572,92 @@ export class HouseMonthCard extends HouseCard {
       (day === null ? `<div class="none">Betöltés…</div>`
         : day.length ? day.map((e, i) => eventRowHtml(e, s0, s1, now, h, this._c.show_description).replace('<div class="ev', `<div data-k="${this._c.calendars.indexOf(e.cal)}" data-i="${i}" class="ev`)).join("")
         : `<div class="none"><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>${hol?.h ? "Ünnepnap – nincs esemény" : s0.getDay() % 6 === 0 ? "Szabad hétvégi nap" : "Nincs esemény ezen a napon"}</div>`) +
-      (raw?.failed?.length ? `<div class="none">${raw.failed.length > 1 ? `${raw.failed.length} naptár` : "Egy naptár"} most nem érhető el</div>` : "");
+      (raw?.failed?.length
+        ? `<div class="none">${raw.failed.length > 1
+        ? `${raw.failed.length} naptár`
+        : "Egy naptár"} most nem érhető el${offlineNote(h)}</div>` : "") +
+      this._tasksHtml(s0, today);
+    // az űrlap a kiválasztott napé: múlt napra váltva bezárul, különben a fejléce az új nap
+    if (s0 < today) this._closeForm(false); else this._renderForm();
+  }
+
+  // ---- napi feladatok ----
+  _taskCals() { return this._c.calendars.filter((c) => c.tasks); }
+  // a látható személyek feladatai, mindegyikhez a naptár-beállítása (szín, név, fotó)
+  /** @returns {import("../common/domain/tasks.js").CalendarTask[]} */
+  _visibleTasks() {
+    return this._taskFeed.tasks(this._c.calendars.filter((cal) => !this._off.has(cal.entity)));
+  }
+  // a nap-panel „Feladatok” része: pipálható sorok, mai / későbbi napnál „+ Feladat”; feladatlista nélkül semmi
+  _tasksHtml(s0, today) {
+    if (!this._taskCals().length) { this._agendaTasks = []; return ""; }
+    const list = tasksOfDay(this._visibleTasks(), s0, today, true, this._flipped);
+    this._agendaTasks = list;
+    const add = s0 >= today ? `<button class="tadd"><ha-icon icon="mdi:plus"></ha-icon>Feladat</button>` : "";
+    const rows = list.map((t) => taskRowHtml(t, t.cal, this._hass, isOverdue(t, today), this._c.show_description).replace('<div class="tk', `<div data-k="${this._c.calendars.indexOf(t.cal)}" class="tk`)).join("");
+    if (!rows && !add) return "";
+    return `<div class="tsh"><b>Feladatok${list.length ? ` · ${list.filter((t) => t.done).length}/${list.length}` : ""}</b>${add}</div>` + (rows || `<div class="tnone">Nincs feladat erre a napra</div>`);
+  }
+  // pipa / visszavonás: azonnal látszik (a kör felpattan), a HA-nak elküldve; hibánál visszaáll, a kör megrázkódik
+  _toggleTask(t) {
+    const sent = this._taskFeed.flipDone(t, !t.done); // a tárolt feladat azonnal átvált, hibánál visszaáll
+    if (!sent) return;
+    navigator.vibrate?.(20);
+    this._flipped.add(t.uid);
+    this._renderGrid(); this._renderAgenda();
+    const ring = () => [...this.shadowRoot.querySelectorAll(".ag .tk")].find((x) => /** @type {HTMLElement} */ (x).dataset.t === t.uid)?.querySelector(".ck span");
+    confirmFx(ring());
+    sent.then((ok) => {
+      if (ok) return;
+      this._renderGrid(); this._renderAgenda(); shake(ring());
+    });
+  }
+  _openForm() {
+    const nf = this.shadowRoot.querySelector(".nf"), cals = this._taskCals();
+    if (cals.length === 1) this._formList = cals[0].tasks;
+    nf.hidden = false;
+    this._renderForm();
+    this._hint("");
+    nf.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+    /** @type {HTMLInputElement} */ (nf.querySelector(".tx")).focus({ preventScroll: true });
+  }
+  _closeForm(clear = true) {
+    const nf = this.shadowRoot?.querySelector(".nf");
+    if (!nf || nf.hidden) return;
+    nf.hidden = true;
+    if (clear) { /** @type {HTMLInputElement} */ (nf.querySelector(".tx")).value = ""; this._formList = null; }
+  }
+  // az űrlap fejléce (a kiválasztott nap) és a személy-választó; csak a változott rész íródik újra
+  _renderForm() {
+    const nf = this.shadowRoot.querySelector(".nf");
+    if (nf.hidden) return;
+    const s0 = this._sel, today = startOfDay(new Date()), d = +s0 - +today;
+    const head = `Új feladat · ${d === 0 ? "ma" : d === 86400000 ? "holnap" : `${MONTH_NAMES[s0.getMonth()]} ${s0.getDate()}.`}`;
+    const nft = nf.querySelector(".nft");
+    if (nft.textContent !== head) nft.textContent = head;
+    const who = this._taskCals().map((c) => `<button data-l="${escapeHtml(c.tasks)}" class="${this._formList === c.tasks ? "on" : ""}" style="--ec:${escapeHtml(c.color || "#e6c27a")}">` +
+      `${avatarHtml(c, this._hass)}${escapeHtml(c.name || c.tasks)}</button>`).join("");
+    const w = nf.querySelector(".who");
+    if (w._h !== who) { w.innerHTML = w._h = who; }
+  }
+  _hint(text, bad = false) {
+    const el = this.shadowRoot.querySelector(".nf .hint");
+    el.textContent = text; el.classList.toggle("bad", bad);
+  }
+  _addTask() {
+    const nf = this.shadowRoot.querySelector(".nf"), tx = /** @type {HTMLInputElement} */ (nf.querySelector(".tx")), btn = nf.querySelector(".add");
+    const text = tx.value.trim(), list = this._formList, day = this._sel;
+    const miss = !text ? "Írd be, mi a feladat" : !list ? "Válaszd ki, kié a feladat" : "";
+    if (miss) { this._hint(miss, true); shake(btn); return; }
+    if (this._saving) return; // dupla koppintás: ne kerüljön fel kétszer
+    this._saving = true;
+    this._taskFeed.add(list, text, day).then((ok) => {
+      this._saving = false;
+      if (!ok) { this._hint("A felvétel nem sikerült – próbáld újra", true); shake(btn); return; }
+      tx.value = "";
+      confirmFx(btn);
+      this._hint(`Felvéve: ${text}`);
+    });
   }
 
   // ---- animációk (egyszeriek, a Web Animations API-val; „csökkentett mozgás” beállításnál nincsenek) ----
@@ -527,8 +683,8 @@ export class HouseMonthCard extends HouseCard {
       { duration: 1000, delay: delay + 200, easing: "ease-out" });
   }
 
-  // A focus-szal nyitott ablakban a nap-panel a hónaprács alatt van – ha kilóg az ablakból, a legkisebb mozdulattal a látható részre görget (calm() /
-  // csökkentett mozgás: ugrás nélkül, azonnal); a rács és az animációk rajzolása után fut
+  // a focus-szal nyitott ablakban a nap-panel a hónaprács alatt van – ha kilóg az ablakból, a legkisebb mozdulattal a látható részre görget
+  // (calm() / csökkentett mozgás: ugrás nélkül, azonnal); a rács és az animációk rajzolása után fut
   _revealAgenda() {
     const a = this.shadowRoot.querySelector(".ag");
     requestAnimationFrame(() => a?.isConnected && a.scrollIntoView({ block: "nearest", inline: "nearest", behavior: calm() ? "auto" : "smooth" }));

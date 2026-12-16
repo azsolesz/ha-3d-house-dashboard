@@ -1,5 +1,5 @@
 // Az Inter betűtípus helyben (www/fonts/inter, internet nélkül is). A @font-face a shadow DOM-ban hatástalan, ezért a dokumentum
-// fejébe kerül, egyszer; a kártyák is használják.
+// fejébe kerül, egyszer.
 export const loadFonts = () => {
   if (document.getElementById("house-fonts")) return;
   const st = document.createElement("style");

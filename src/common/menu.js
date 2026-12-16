@@ -1,14 +1,15 @@
 import { escapeHtml } from "./core/format.js"; // közvetlenül, nem a data.js gyűjtőn át: az a szobapanelbe a ház fölösleges kódját is behúzná
 import { DESIGN_TOKENS_CSS } from "./design.js";
 
-// ===================================================================================================================== menu.js – a dashboard
-// saját lenyíló listája. openMenu(gomb, [[érték, felirat],...], mostani, (érték) =>...): üveg lista a gomb alatt (ha ott nem fér el: fölötte).
+// =====================================================================================================================
+// menu.js – a dashboard saját lenyíló listája.
+// openMenu(gomb, [[érték, felirat], ...], mostani, (érték) => ...): üveg lista a gomb alatt (ha ott nem fér el: fölötte).
 // A böngésző <select> listája a tableten nem illett a dizájnhoz – új választóhoz mindig ezt használd.
-// ===================================================================================================================== A document.body-ra
-// kerül (a csempék üvegpaneljei és a görgetett oldal levágnák), a gomb alá vagy – ha ott nem fér el – fölé nyílik. Felugró üveg (a közös --d-*
-// változók a:host-on – a lista a body-ra nyílik, ahol a kártya változói nincsenek), 46 px magas sorok, a kijelölés semleges (fehér lencse és
-// pipa; az arany csak hangsúly); kívülre koppintva, Esc-re vagy görgetésre bezárul. o.solid: élő elmosás nélkül, telt háttérrel – a gyenge fali
-// panelnek (room-panel: ott nincs backdrop-filter)
+// =====================================================================================================================
+// A document.body-ra kerül (a csempék üvegpaneljei és a görgetett oldal levágnák), a gomb alá vagy – ha ott nem fér el – fölé nyílik.
+// Felugró üveg (a közös --d-* változók a :host-on – a lista a body-ra nyílik, ahol a kártya változói nincsenek), 46 px magas sorok, a kijelölés
+// semleges (fehér lencse és pipa; az arany csak hangsúly); kívülre koppintva, Esc-re vagy görgetésre bezárul.
+// o.solid: élő elmosás nélkül, telt háttérrel – a gyenge fali panelnek (room-panel: ott nincs backdrop-filter)
 let menuHost = null;
 export function closeMenu() { menuHost?._close?.(); }
 export function openMenu(anchor, opts, cur, onPick, o = {}) {

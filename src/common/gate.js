@@ -1,10 +1,9 @@
-// Kapu állása (%) élőben – közös a dokk Kapu-csempéjének (house-dashboard) és a kapucsengő-kártyának (house-cards). Nem a
-// kamera-osztályozó (sensor.gate_position_camera) értékét mutatjuk (mozgás közben 3–7 mp-et késik, 10%-os lépésekben, gyakran
-// kihagyva ugrál), hanem a HA kapumodelljéből számolunk: a sensor.gate_position „modell” attribútumából (a HA kapu.jinja
-// sablonjának kapu_allas / kapu_menetvege makrója ugyanez a képlet: ha ott változik, itt is módosítani kell) és a kapu
-// állapotváltásának idejéből. A modellt a Frigate-felvételekből mértük képkockánként és élő próbával: végállásból 0,6, megállás
+// Kapu állása (%) élőben – közös a dokk Kapu-csempéjének (house-dashboard) és a kapucsengő-kártyának (house-cards). nem a
+// kamera-osztályozó (sensor.gate_position_camera) értékét mutatjuk (mozgás közben 3–7 mp-et késik és 10%-os lépésekben, gyakran
+// kihagyva ugrál), hanem a HA kapumodelljéből számolunk: a sensor.gate_position „modell” attribútuma és a kapu
+// állapotváltásának ideje. A modellt a Frigate-felvételekből mértük képkockánként és élő próbával: végállásból 0,6, megállás
 // után 0,16 mp-cel indul, a gyors szakasz időarányos, a végállás előtt a vezérlő lassít (szünet + kúszás). Ha a modell-szenzor
-// nincs meg, a position entitás értéke marad.
+// nincs meg, a régi viselkedés marad (a position entitás értéke).
 
 const DIRS = { "Nyílik": "nyit", "Záródik": "zar" };
 const clamp = (p) => Math.max(0, Math.min(100, p));
@@ -138,4 +137,10 @@ export class GateLive {
     }
     this.run(p.moving || !!p.settle);
   }
+}
+
+// A kapuvezérlő léptető impulzust kap. Ismeretlen állapotból nem találgatunk.
+const gateStates = new Set(["Zárva", "Nyílik", "Nyitva", "Záródik", "Megállt (nyitás közben)", "Megállt (zárás közben)"]);
+export function gateKnown(hass, gate) {
+  return hass?.connected !== false && hass?.connection?.connected !== false && gateStates.has(hass?.states?.[gate?.state]?.state);
 }

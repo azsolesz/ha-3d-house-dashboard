@@ -1,5 +1,5 @@
-// Szobapanel: a porszívó oldal parancsai. A HouseRoomPanelView metódusai; az applyMixins fűzi rájuk (common/mixins.js), a room-panel.js
-// hívja.
+// Szobapanel – a porszívó oldal parancsai.
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import * as fx from "../../common/animations.js";
 
 export class RoomPanelVacuumMixin {

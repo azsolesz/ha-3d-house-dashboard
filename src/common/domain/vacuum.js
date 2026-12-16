@@ -1,11 +1,11 @@
 // common/domain/vacuum.js – a robotporszívó (Poros): vetítés, szobák, állapotszövegek.
 
 // ---- Poros (robotporszívó) a földszinti képen ----
-// A robot pozíciója (x, y mm-ben, a: irány °; a xiaomi_cloud_map_extractor takarítás közben 10 mp-enként frissíti) → ház-JSON (m)
-// → a földszinti renderkamera (kamerak.json) → képpont (1920 × 1200). A padló sík, ezért egy-egy magasságra ez egyetlen
-// homográfia: a kártya CSS matrix3d-vel a robot síkját (és rajta a robotot, a takarított sávot) perspektívában rajzolja. VAC_A:
-// robot (x, y, 1) → ház-JSON (X, Z); a 10 szoba befoglaló téglalapjából illesztve (lépték 1,000, elforgatás 1,7°, eltérés ~20 cm).
-// VAC_P: a kamera vetítési mátrixa, Blender (X, −Z, magasság, 1) → képpont (homogén).
+// A robot pozíciója (x, y mm-ben, a: irány °; a xiaomi_cloud_map_extractor takarítás közben 10 mp-enként frissíti) →
+// ház-JSON (m) → a földszinti renderkamera (kamerak.json) → képpont (1920 × 1200). A padló sík, ezért egy-egy magasságra ez
+// egyetlen homográfia: a kártya CSS matrix3d-vel a robot síkját (és rajta a robotot, a takarított sávot) perspektívában rajzolja.
+// VAC_A: robot (x, y, 1) → ház-JSON (X, Z); a 10 szoba befoglaló téglalapjából illesztve (lépték 1,000, elforgatás
+// 1,7°, eltérés ~20 cm). VAC_P: a kamera vetítési mátrixa, Blender (X, −Z, magasság, 1) → képpont (homogén).
 import { E } from "../model/entities.js";
 
 export const VAC_PROJECTION = [[-104.886661, -18.945206, -35.123959, 958.746925], [1.5e-05, 82.43344, -68.111243, 644.323259], [0, -0.018672, -0.034618, 1]];
@@ -41,7 +41,7 @@ export const VAC_DEF = {
   segment_script: E.vacuumRoomScript,
   // a Poros-ablak adatai (mint a dashboard Poros-ablakában)
   fan: "select.house_select_15", mop: "select.house_select_16", water: "select.house_select_17",
-  // a felmosó indítógombok a Mód szakasz alján, a Poros-ablak Mód része alatt
+  // a felmosó indítógombok a Mód szakasz alján (a Poros-ablak Mód része alatt)
   mop_buttons: [["button.house_button_16", "Csak felmosás", "mdi:water-outline"], ["button.house_button_17", "Porszívózás + felmosás", "mdi:robot-vacuum-variant"]],
   wear: [[E.vacuumFilterLife, "Szűrő", "mdi:air-filter"], ["sensor.house_sensor_15", "Főkefe", "mdi:brush"],
     ["sensor.house_sensor_16", "Oldalkefe", "mdi:broom"]],

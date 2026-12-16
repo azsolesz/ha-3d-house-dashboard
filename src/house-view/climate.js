@@ -6,11 +6,12 @@ import { windLinesHtml } from "./wind-lines.js";
 
 // a klímaállapot (_climateMode, _climateState, _nightNote) és a görbe (_climateChartHtml, _chartHtml, _loadHistory) a
 // common/climate-view.js-ben van (a termosztát-csempével közös); itt a 3D-s légáram, a hő- / páratérkép színei és a szobaablak fűtésblokkja.
-// Önálló rész: a saját állapotát (a légáramok) csak ő írja; a házzal a host felületen beszél (house-view.js _climate). Nyilvános: heatColor,
-// humidityColor, roomHumidity, roomTemperature, airflows, buildAirflows, updateAirflows, placeAirflows, updateOcclusion, onHistory, html.
+// Önálló rész: a saját állapotát (a légáramok) csak ő írja; a házzal a host felületen beszél (house-view.js _climate).
+// Nyilvános: heatColor, humidityColor, roomHumidity, roomTemperature, airflows, buildAirflows, updateAirflows, placeAirflows, updateOcclusion,
+// onHistory, html.
 
 /**
- * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, engine: () => any, view: () => any, overlay: () => any,
+ * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, scene: () => import("./scene.js").Scene, overlay: () => any,
  *   renderPopup: () => void, climateState: (r: any) => any, climateChartHtml: (r: any, c: any, set: any) => string }} ClimateHost
  */
 export class Climate {
@@ -50,8 +51,8 @@ export class Climate {
 
   // takarás a 3D-ből (a jelölők takarás-frissítése hívja – markers.js _updateOcclusion)
   updateOcclusion() {
-    const eng = this._host.engine(), v = this._host.view();
-    for (const a of this._airflows) if (a.a3) { a.occ = eng.occluded(v, a.a3); a.el.classList.toggle("occ3", !a.geo || a.occ); }
+    const S = this._host.scene();
+    for (const a of this._airflows) if (a.a3) { a.occ = S.occluded(a.a3); a.el.classList.toggle("occ3", !a.geo || a.occ); }
   }
 
   // hőtérkép színe: 18 °C kék … 21 zöld … 23 sárga … 25+ narancs
@@ -93,32 +94,32 @@ export class Climate {
 
   // ---- klíma: a légáram a beltéri egység 3D-s helyéről (a modell klíma-jelzőcsíkja), a fúvás iránya a fal normálisa ----
   placeAirflows(W, H) {
-    const H0 = this._host, eng = H0.engine(), v = H0.view(), floor = H0.floor();
+    const S = this._host.scene();
     for (const a of this._airflows) {
       if (!a.el?.classList.contains("on")) continue; // kikapcsolt klímánál nincs légáram-rajz
       if (!a.a3) {
-        const B = eng.circuitBox(`light.${a.grp}_ac_indicator`);
+        const B = S.circuitBox(`light.${a.grp}_ac_indicator`);
         if (!B) continue;
         const c = B.getCenter(new THREE.Vector3()), sz = B.getSize(new THREE.Vector3()), alongX = sz.x >= sz.z;
         // az irány előjele a 2D-s adatból (a = egység, b = fúvás iránya a képen), az egység magasságában visszavetítve
-        const pa = eng.backProject(floor, a.a[0], a.a[1], c.y), pb = eng.backProject(floor, a.b[0], a.b[1], c.y);
+        const pa = S.backProject(a.a[0], a.a[1], c.y), pb = S.backProject(a.b[0], a.b[1], c.y);
         const dd = pa && pb ? (alongX ? pb.z - pa.z : pb.x - pa.x) : (alongX ? -c.z : -c.x);
         const n = alongX ? new THREE.Vector3(0, 0, Math.sign(dd) || 1) : new THREE.Vector3(Math.sign(dd) || 1, 0, 0);
         a.n3 = n;
         a.a3 = c.clone().addScaledVector(n, 0.12).add(new THREE.Vector3(0, -0.1, 0)); // a kifúvó: a csík előtt, kicsit alatta
         a.d3 = n.clone().add(new THREE.Vector3(0, -0.32, 0)).normalize(); // előre és kicsit lefelé
       }
-      const Lm = (a.l || AIRFLOW_LENGTH) * 15.2, p0 = eng.project(v, a.a3), p1 = eng.project(v, a.a3.clone().addScaledVector(a.d3, Lm));
+      const Lm = (a.l || AIRFLOW_LENGTH) * 15.2, p0 = S.project(a.a3), p1 = S.project(a.a3.clone().addScaledVector(a.d3, Lm));
       if (!p0 || !p1) { a.el.classList.add("occ3"); a.geo = false; continue; }
       a.geo = true;
       // a képernyőn mért hossz; ha a fúvás felénk / tőlünk mutat (rövidül), legalább a 45%-a
-      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(v.cam.quaternion), pr = eng.project(v, a.a3.clone().addScaledVector(right, Lm));
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(S.camera.quaternion), pr = S.project(a.a3.clone().addScaledVector(right, Lm));
       const ax = (p0[0] / 100) * W, ay = (p0[1] / 100) * H, dx = ((p1[0] - p0[0]) / 100) * W, dy = ((p1[1] - p0[1]) / 100) * H;
       const full = pr ? Math.hypot(((pr[0] - p0[0]) / 100) * W, ((pr[1] - p0[1]) / 100) * H) : Math.hypot(dx, dy);
       const L = Math.max(40, Math.hypot(dx, dy), 0.45 * full);
-      // a légáram szélvonalakból áll (wind-lines.js), a pályájuk CSS-változókból jön: --L a hossz, --c a sáv fél magassága, --upx / --upy: merre van
-      // „fel” a képen az elem saját (elforgatott) tengelyein – a meleg levegő erre hajlik, a hideg ellenkezőleg. A vonalak csak eltolással mozognak,
-      // a 3D-s jelenet nem rajzolódik újra miattuk
+      // a légáram szélvonalakból áll (wind-lines.js), a pályájuk CSS-változókból jön: --L a hossz, --c a sáv fél magassága,
+      // --upx / --upy: merre van „fel” a képen az elem saját (elforgatott) tengelyein – a meleg levegő erre hajlik, a hideg ellenkezőleg. A vonalak
+      // csak eltolással mozognak, a 3D-s jelenet nem rajzolódik újra miattuk
       const AH = Math.round(Math.min(130, Math.max(52, L * 0.85))), c = AH / 2, ang = Math.atan2(dy, dx);
       a.el.style.left = `${(ax / W) * 100}%`;
       a.el.style.top = `${(ay / H) * 100}%`;
@@ -149,8 +150,8 @@ export class Climate {
     // gyors egymás utáni koppintásnál a még be nem ért (helyben léptetett) értéket mutatja
     const set = p?._targetTemp && Date.now() - p._targetTemp.at < 4000 ? p._targetTemp.v : c.set;
     const sv = set == null ? "–" : c.step >= 1 ? Math.round(set) : f1(set);
-    // a −/+ egy kapszulában, középen a cél (nincs „cél” felirat); a görbe kitöltött, a végén a cél- és a mostani értékkel, alatta a fűtési
-    // szakaszok és az időtengely (climate-view.js _chartHtml)
+    // a −/+ egy kapszulában, középen a cél („cél” felirat nélkül); a görbe kitöltött, a végén a
+    // cél- és a mostani értékkel, alatta a fűtési szakaszok és az időtengely (climate-view.js _chartHtml)
     const step = c.state === "off" || set == null ? "" : `<div class="rp-step">
       <button class="rp-btn" data-tset="-1" title="Csökkentés" ${c.min != null && set <= c.min ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
       <div class="rp-setw" aria-label="Célhőfok"><b class="rp-set">${sv}°</b></div>

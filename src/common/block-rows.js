@@ -1,6 +1,6 @@
 // common/block-rows.js – a felugró ablakok sor-blokkjainak közös stílusa: az értesítések ablaka (house-notifications-card) és a nap
-// ablaka (house-day-card) használja, hogy a soraik egyformák legyenek. Függés nélkül; a változók a kártya:host-ján élnek (HOST_TOKENS_CSS).
-//   w a kártya oszlopa ·.blk blokk ·.lt címke ·.n egy sor-blokk:.g >.ic (ikonkör, a színe --cc),.m (b = cím, span = részlet), jobb szélen a művelet
+// ablaka (house-day-card) használja, hogy a soraik egyformák legyenek. Függés nélkül; a változók a kártya :host-ján élnek (HOST_TOKENS_CSS).
+//   .w a kártya oszlopa · .blk blokk · .lt címke · .n egy sor-blokk: .g > .ic (ikonkör, a színe --cc), .m (b = cím, span = részlet), jobb szélen a művelet
 
 export const BLOCK_ROWS_CSS = `
       .w { display: flex; flex-direction: column; gap: 10px; color: var(--primary-text-color, #eef1f5); font-variant-numeric: tabular-nums; }

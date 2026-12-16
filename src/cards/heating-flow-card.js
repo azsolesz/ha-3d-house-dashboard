@@ -6,34 +6,35 @@ import { HOST_TOKENS_CSS } from "../common/glass.js";
 import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 import { E as Ent } from "../common/model/entities.js";
 
-// =====================================================================================================================
-// house-heating-flow-card – a fűtés / hűtés folyamatábrája a Fűtés oldalra (a schematic-flow-card helyett). A logika ugyanaz, mint a fűtés
-// sablonjaié és a „Fűtés – …” automatizmusoké. Kinézet: a Nappali főoldal dizájnrendszere (haz-nappali.js :host tokenek) – csempék (18 px, finom
-// keret, felső fénycsík), chipek színes ikonkoronggal („tárgy · lényeg”), szegmens-választó pezsgő üveglencsével, vékony (300) nagy számok. A
-// csempék HTML-ben vannak (a HA ikonjai így pontosan középen ülnek), fölöttük egy SVG-rétegben a csövek; az egész egy 960 px széles tervvászon, a
-// kártya szélességéhez skálázva (720 px alatt vízszintesen görgethető).
-//   felül a hős sáv: az Agy által hozott döntés, a kérő szobák, a mód és az engedélyek; balra a hőforrások (bennük a döntés: zóna szobái, kizárás,
+// house-heating-flow-card – a fűtés / hűtés folyamatábrája a Fűtés oldalra (a schematic-flow-card helyett). A logika ugyanaz, mint a
+// templates/futes.yaml + custom_templates/futes.jinja + a „Fűtés – …” automatizmusok.
+// Kinézet: a Nappali főoldal dizájnrendszere (haz-nappali.js:host tokenek) – csempék (18 px, finom keret, felső fénycsík), chipek színes
+// ikonkoronggal („tárgy · lényeg”), szegmens-választó pezsgő üveglencsével, vékony (300) nagy számok. A csempék HTML-ben vannak (a HA
+// ikonjai így pontosan középen ülnek), fölöttük egy SVG-rétegben a csövek; az egész egy 960 px széles tervvászon, a kártya szélességéhez
+// skálázva (720 px alatt vízszintesen görgethető).
+//   felül a hős sáv: az Agy döntése, a kérő szobák, a mód és az engedélyek; balra a hőforrások (bennük a döntés: zóna szobái, kizárás
 //   30 perces várakozás, rásegítés oka), jobbra a szobák szintenként.
-// Csövek: radiátorkör (fa vagy gáz → gerinc → szoba, a <szoba>_radiator_on szerint) és klímacsatornák (klíma → szoba, csak ha a klíma megy ÉS a
-// szoba benne van a zóna „szobak” listájában). Csatlakozó-portok a csempék szélén, csomópont-pötty a T-elágazásokon (ott éles a csatlakozás),
-// lekerekítés csak a valódi kanyarokban (az alapcső és a világító cső ugyanazon az íven), kereszteződésnél kis átugrás. Animáció csak működés
-// közben: bekapcsoláskor a cső a forrástól a szobáig „megtelik”, utána fénypontok, lüktető impulzus, lélegző derengés; lobogó láng, forgó
-// ventilátor, hullámzó Agy-korong; első rajzoláskor lépcsőzetes belépés; a fázis az óraidőből jön. Keskeny kártyán (600 px alatt, telefon) álló
-// elrendezés: a hős sáv tördelve, alatta a hőforrások és a szobák egy oszlopban, bal oldalt „metróvonal” két sínnel (víz = radiátorkör, levegő =
-// klíma) – a csomópontok és a sín szakaszai a valódi hőáram szerint világítanak. Beállítás: { type: custom:house-heating-flow-card, mode_select?:
-// false }
-//   mode_select: false – a hős sáv „Fűtés | Hűtés | Ki” sávja (input_select.house_mode) nem látszik (a választó a Beállítások oldalon van –
-//   house-settings-card, type: segment); alapból látszik
-// =====================================================================================================================
+// Csövek: radiátorkör (fa vagy gáz → gerinc → szoba, a <szoba>_radiator_fut szerint) és klímacsatornák (klíma → szoba, csak ha a klíma megy
+// ÉS a szoba benne van a zóna „szobak” listájában). Csatlakozó-portok a csempék szélén, csomópont-pötty a T-elágazásokon (ott éles a
+// csatlakozás), lekerekítés csak a valódi kanyarokban (az alapcső és a világító cső ugyanazon az íven), kereszteződésnél kis átugrás.
+// Animáció csak működés közben: bekapcsoláskor a cső a forrástól a szobáig „megtelik”, utána fénypontok, lüktető impulzus, lélegző
+// derengés; lobogó láng, forgó ventilátor, hullámzó Agy-korong; első rajzoláskor lépcsőzetes belépés; a fázis az óraidőből jön.
+// Keskeny kártyán (600 px alatt, telefon) álló elrendezés: a hős sáv tördelve, alatta a hőforrások és a szobák egy oszlopban, bal oldalt
+// „metróvonal” két sínnel (víz = radiátorkör, levegő = klíma) – a csomópontok és a sín szakaszai a valódi hőáram szerint világítanak.
+// Beállítás: { type: custom:house-heating-flow-card, mode_select?: false }
+//   mode_select: false – a hős sáv „Fűtés | Hűtés | Ki” sávja (input_select.house_mode) nem látszik (a
+//   választó a Beállítások oldalon van – house-settings-card, type: segment); alapból látszik
 
 const W = 960, H = 792;
-// A tervvászon legfeljebb 1,2-szeresére nagyítódik. A kártya legfeljebb a 1,2-es vászon szélességű, középre igazítva (:host), így 1080 px magas képernyőn is
-// egyben látszik; ha a kártya teljes szélességére nőne, PC-n (1872 px-es kártya) ×1,92 lenne a nagyítás, a cím ~65 px, a kártya 1550 px magas, az alja csak
-// görgetéssel látszana. A tableten (976 px-es kártya, ×0,99) és telefonon nincs hatása.
+// a tervvászon legfeljebb 1,2-szeresére nagyítódik. Eddig a kártya teljes szélességére nőtt: PC-n (1872 px-es kártya) ×1,92, a cím ~65 px,
+// a kártya 1550 px magas, az alja csak görgetéssel látszott. A kártya legfeljebb a 1,2-es vászon szélességű, középre igazítva (:host), így 1080 px magas
+// képernyőn is egyben látszik; a tableten (976 px-es kártya, ×0,99) és telefonon nem változik.
 const MAX_SCALE = 1.2;
 // a főoldal palettája (haz-nappali.js): fűtés, hűtés, figyelmeztetés, kritikus, rendben, gyöngyház; a fa a HA „orange” színe
-const COL = { wood: "#e3b25b", /* aranyabb, hogy a jelmagyarázatban elváljon a gáztól (volt #e8a15a)*/ gas: "#f08a5d", dump: "#ef6b5e", heat: "#f08a5d", cool: "#6fa8dc", ok: "#8cc59a", warn: "#f2b84b", crit: "#ef6b5e", off: "#9aa3ad", cover: "#b8c4d0",
-  night: "#96a8c6" /* éjszakai mód – kékes szürke, mint a main-dashboard jelölőgyűrűjén és chipjén (common/helpers.js NIGHT_RGB)*/ };
+const COL = { wood: "#e3b25b", /* aranyabb, hogy a jelmagyarázatban elváljon a gáztól */
+  gas: "#f08a5d", dump: "#ef6b5e", heat: "#f08a5d", cool: "#6fa8dc",
+  ok: "#8cc59a", warn: "#f2b84b", crit: "#ef6b5e", off: "#9aa3ad", cover: "#b8c4d0",
+  night: "#96a8c6" /* éjszakai mód – kékes szürke, mint a main-dashboard jelölőgyűrűjén és chipjén (common/helpers.js NIGHT_RGB) */ };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",");
 
 // tervvászon: hőforrások balra (x 0–300), szobák jobbra (x 600–960), köztük a radiátorkör gerince (x 350) és a klímacsatornák
@@ -72,12 +73,12 @@ const HVAC_STATE_ICONS = { SAFETY_DUMP: "mdi:alert-decagram", HEAT_WOOD: "mdi:fi
   COOLING: "mdi:fan", IDLE_HEAT: "mdi:power-sleep", IDLE_COOL: "mdi:power-sleep", OFF: "mdi:power" };
 const HVAC_STATE_COLORS = { SAFETY_DUMP: "dump", HEAT_WOOD: "wood", HEAT_HYBRID: "gas", HEAT_GAS: "gas", HEAT_AIR: "heat", COOLING: "cool" };
 
-const ENT = [Ent.houseMode, Ent.hvacCentral, "sensor.house_enum", "binary_sensor.house_state", "binary_sensor.house_state_10",
-  Ent.outdoorTemp, "binary_sensor.house_state_7", "binary_sensor.house_state_11", "binary_sensor.house_state_9",
-  "binary_sensor.house_state_3", Ent.mixedStoveTemp, Ent.heatingBoilerProbeValid, Ent.heatingMixedActive,
-  Ent.heatingWoodBurnout, "binary_sensor.house_state_2", Ent.gasBoiler, "timer.kazan_timer_2", "timer.kazan_timer", "binary_sensor.house_state_4",
-  "binary_sensor.house_state_5", "binary_sensor.house_state_6", "binary_sensor.house_state_8", "binary_sensor.house_state_12",
-  "sensor.house_sensor_10", Ent.heatingFault, "sensor.house_sensor_21", Ent.heatingNightLimit, Ent.heatingWoodRaise,
+const ENT = [Ent.houseMode, Ent.hvacCentral, "sensor.house_enum", "binary_sensor.house_state_2", "binary_sensor.house_state_11",
+  Ent.outdoorTemp, "binary_sensor.house_state_8", "binary_sensor.house_state_12", "binary_sensor.house_state_10",
+  "binary_sensor.house_state_4", Ent.mixedStoveTemp, Ent.heatingBoilerProbeValid, Ent.heatingMixedActive,
+  Ent.heatingWoodBurnout, "binary_sensor.house_state_3", Ent.gasBoiler, "timer.kazan_timer_2", "timer.kazan_timer", "binary_sensor.house_state_5",
+  "binary_sensor.house_state_6", "binary_sensor.house_state_7", "binary_sensor.house_state_9", "binary_sensor.house_state_13",
+  "sensor.house_sensor_10", Ent.heatingFault, "sensor.house_sensor_18", Ent.heatingNightLimit, Ent.heatingWoodRaise,
   ...AC.flatMap((a) => [a.e, a.zf, a.zh]), ...ROOMS.flatMap((r) => [r.demand, r.rad].filter(Boolean))];
 
 const NA = (s) => s == null || s === "" || s === "unavailable" || s === "unknown"; // nincs / elérhetetlen / ismeretlen állapot
@@ -170,7 +171,8 @@ const CSS = `
   @keyframes chrp { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
   .ht { min-width: 0; } .ht h2 { margin: 0; font-size: 34px; font-weight: 300; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  letter-spacing: -.02em; }
   .ht .hs { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  font-size: 13px; color: var(--d-t2); }
-  /* fűtéshibánál az alcím legfeljebb két sorban, és koppintásra a binary_sensor.unit_5 ablaka nyílik (benne a teljes hibalista); a két sor a cím alatt a hős sáv 152 px-ében elfér */
+  /* fűtéshibánál az alcím legfeljebb két sorban, és koppintásra a binary_sensor.unit_5 ablaka
+     nyílik (benne a teljes hibalista); a két sor a cím alatt a hős sáv 152 px-ében elfér */
   .ht .hs.crit { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; cursor: pointer;  color: rgb(var(--d-crit)); }
   .hero:has(.hs.crit) .ht h2 { line-height: 1; } .ht h2 + .hs.crit { margin-top: 4px; }
   /* szegmens-választó: mint a főoldal dokkjának választója – a kijelölt elem üveglencse pezsgő belső kerettel */
@@ -225,7 +227,6 @@ const CSS = `
   @keyframes spn { to { transform: rotate(360deg); } }
   /* az első rajzoláskor nincs belépés (.cv.in kivéve – az adat azonnal látszik); az újonnan felgyúló cső kirajzolódik (.nw) */
   @keyframes fin { from { opacity: 0; } }
-  @keyframes chg { 0% { box-shadow: var(--glass-hl), 0 0 0 2px rgba(var(--cc), .9), 0 0 24px rgba(var(--cc), .5); } }
   /* jelmagyarázat */
   .lgd { left: 0; top: 742px; width: 560px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
   .lgd span { display: inline-flex; align-items: center; gap: 7px; } .lgd svg { width: 28px; height: 10px; overflow: visible; }
@@ -247,10 +248,13 @@ const CSS = `
   .rl.a { width: 2.4px; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.26) 0 2.4px, transparent 2.4px 7px); }
   .rl.w.on { left: 10.5px; width: 3px; background: var(--wc); box-shadow: 0 0 9px var(--wc); }
   .rl.a.on { width: 3px; left: 26.5px; background: repeating-linear-gradient(to bottom, var(--ac) 0 3px, transparent 3px 7px); filter: drop-shadow(0 0 3px var(--ac)); }
-  .rl.on::after { content: ""; position: absolute; inset: 0 -1px; background: radial-gradient(circle, rgba(255,255,255,.95) 0 1.5px, transparent 2px) 0 0 / 100% 18px repeat-y;
+  /* a pöttyök rétege egy periódussal feljebb kezdődik és eltolással csúszik le (a háttér helyzetének animálása minden képkockán újrafestene) */
+  .rl.on { overflow-y: clip; }
+  .rl.on::after { content: ""; position: absolute; inset: -18px -1px 0;
+    background: radial-gradient(circle, rgba(255,255,255,.95) 0 1.5px, transparent 2px) 0 0 / 100% 18px repeat-y;
     animation: rdn 1.1s linear infinite var(--ph1, 0s); }
-  .rl.a.on::after { background-size: 100% 26px; animation: rda 1.5s linear infinite var(--ph2, 0s); }
-  @keyframes rdn { to { background-position: 0 18px; } } @keyframes rda { to { background-position: 0 26px; } }
+  .rl.a.on::after { top: -26px; background-size: 100% 26px; animation: rda 1.5s linear infinite var(--ph2, 0s); }
+  @keyframes rdn { to { transform: translateY(18px); } } @keyframes rda { to { transform: translateY(26px); } }
   .nd { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; box-sizing: border-box;
     background: rgba(18,22,30,.96); border: 1.5px solid rgba(255,255,255,.3); } .nd.w { left: 12px; } .nd.a { left: 28.2px; }
   .nd.s { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
@@ -265,16 +269,16 @@ const CSS = `
   .cv.m .lgd { top: auto; width: auto; margin: 10px 0 2px 40px; }
   .lgd i { display: inline-block; width: 3px; height: 16px; border-radius: 2px; }
   @media (prefers-reduced-motion: reduce) { .rl.on::after { animation: none; } }
-  /* koppintás-hullám (common/animations.js bindTapFx) a csempéken, chipeken, a korongon és a választón – a hullám rétegének pozicionált szülő kell (a széles vásznon a csempék abszolútak, keskenyen a sorban lévők nem) */
+  /* koppintás-hullám (common/animations.js bindTapFx) a csempéken, chipeken, a korongon és a választón – a hullám rétegének
+     pozicionált szülő kell (a széles vásznon a csempék abszolútak, keskenyen a sorban lévők nem) */
   ${FX_CSS}
   .mr > .t, .chip, .seg { position: relative; }
   @media (prefers-reduced-motion: reduce) { .gl, .gcg, .gcm, .lg, .lf, .pt, .cm, .cmg, .arr, .dk .sp, .nw > *, .t.on .flame ha-icon, .t.on .fan ha-icon, .ic.lit.fan ha-icon, .hero .orb ha-icon,
-    .hero.on .orb::after, .hero.on .orb::before, .t.chg { animation: none; } .pt, .cm, .cmg, .arr { display: none; }
+    .hero.on .orb::after, .hero.on .orb::before { animation: none; } .pt, .cm, .cmg, .arr { display: none; }
     .lf.nw, .lg.nw { stroke-dasharray: none; } }
   /* kinézet A csempék keret és fénycsík nélküli halvány mezők; működés közben a saját színükkel árnyaltak, belső gyűrűvel. A hős sáv korongja körül álló gyűrű (mint a szobaablak fűtés-blokkjában) a végtelen hullám helyett; a választó lencséje árnyalt + gyűrű, külső fény nélkül; chipek keret nélkül. A csövek, a fénypontok, a láng és a ventilátor mozgása marad: az a működés kijelzése (csak működés közben fut). Az állapotváltás villanása (árnyék-animáció) helyett a közös attention() mozdulat (JS, _render). */
   ${HOST_TOKENS_CSS}
   .t.on { border-color: transparent; background: rgba(var(--cc), .12); box-shadow: inset 0 0 0 1px rgba(var(--cc), .38); }
-  .t.chg { animation: none; }
   .tx b { font-size: 16px; font-weight: 600; }
   .tx .d, .tv .cl, .lgd { color: var(--d-t3); }
   ${iconOnCss(':is(.t.on .dk, .ic.lit, .hero.on .orb, .chip:not(.off) .ci)', ["fire", "gas-burner", "pine-tree-fire", "radiator", "air-conditioner", "snowflake", "fan", "water-boiler", "thermometer", "alert-decagram", "power-sleep", "weather-night", "window-open-variant"])}
@@ -350,7 +354,7 @@ export class HouseHeatingFlowCard extends HouseCard {
     this._renderRooms(c, g);
     this._renderLegend(c, g);
 
-    // Csak akkor íródik újra, ha a terv változott (különben bármely entitás frissülésekor és percenként is – az animációk újraindulnának)
+    // csak akkor íródik újra, ha a terv változott (különben bármely entitás frissülésekor és percenként is – az animációk újraindulnának)
     const html = out.join("") + (narrow ? "" : pipes);
     if (html !== this._html) {
       this._html = html;
@@ -359,7 +363,7 @@ export class HouseHeatingFlowCard extends HouseCard {
       this._planEl.setAttribute("style", [ph("ph1", 1100), ph("ph2", 1400), ph("phc", 2600), ph("phg", 3200), ph("phs", 7000), ph("phf", 1600), ph("phr", 3000)].join(";") + (narrow ? "" : `;transform:scale(${this._s})`));
       this._planEl.classList.toggle("m", narrow);
       this._planEl.innerHTML = html;
-      // Az állapotváltás jelzése a közös hangsúly-mozdulat (első rajzolásnál nincs chg)
+      // az állapotváltás jelzése a közös hangsúly-mozdulat (első rajzolásnál nincs chg)
       this._planEl.querySelectorAll(".t.chg").forEach((t) => attention(t));
     }
     this._prevOn = nowOn;
@@ -371,13 +375,13 @@ export class HouseHeatingFlowCard extends HouseCard {
   _flowState() {
     const h = this._hass, S = (e) => h.states[e], st = (e) => S(e)?.state, on = (e) => st(e) === "on", at = (e, a) => S(e)?.attributes?.[a];
     const mode = st(Ent.houseMode) || "–", brain = st(Ent.hvacCentral) || "unknown";
-    const heatMode = on("binary_sensor.house_state"), coolMode = on("binary_sensor.house_state_10");
+    const heatMode = on("binary_sensor.house_state_2"), coolMode = on("binary_sensor.house_state_11");
     const outTemp = st(Ent.outdoorTemp), stoveTemp = st(Ent.mixedStoveTemp);
-    const dump = brain === "SAFETY_DUMP", wood = dump || brain === "HEAT_WOOD", afterRun = on("binary_sensor.house_state_2");
+    const dump = brain === "SAFETY_DUMP", wood = dump || brain === "HEAT_WOOD", afterRun = on("binary_sensor.house_state_3");
     const mixedActive = on(Ent.heatingMixedActive) || afterRun;
     // engedélyek – ugyanaz, mint a fűtés Jinja-sablonjának „szoba” makrójában
-    const tariff = on("binary_sensor.house_state_9"), frost = on("binary_sensor.house_state_3"), outdoorOk = on("binary_sensor.house_state_7");
-    const gasOk = heatMode && !mixedActive && outdoorOk, acHeatOk = heatMode && !mixedActive && tariff && !frost, acCoolOk = coolMode && on("binary_sensor.house_state_11");
+    const tariff = on("binary_sensor.house_state_10"), frost = on("binary_sensor.house_state_4"), outdoorOk = on("binary_sensor.house_state_8");
+    const gasOk = heatMode && !mixedActive && outdoorOk, acHeatOk = heatMode && !mixedActive && tariff && !frost, acCoolOk = coolMode && on("binary_sensor.house_state_12");
     const gasOn = on(Ent.gasBoiler), woodCol = dump ? COL.dump : COL.wood, radOn = wood || gasOn, radCol = wood ? woodCol : COL.gas;
 
     // klímák: megy-e, melyik szobát szolgálja ki (a zóna „szobak” listája), kizárt szobák
@@ -402,7 +406,8 @@ export class HouseHeatingFlowCard extends HouseCard {
     this._hasNewLitPipes = false;
     // működő cső: derengés + folyadék (pathLength=1: a „megtelés” rajzolásához) | fények (impulzus, fénypontok, érkezési hullám)
     const LP = (pts, col, air) => {
-      const d = pipe(pts), a = air ? " air" : "", end = pts[pts.length - 1], nw = !!prevLit && !prevLit.has(d); // az első rajzoláskor nem rajzolódik ki (az adat azonnal látszik)
+      // az első rajzoláskor nem rajzolódik ki (az adat azonnal látszik)
+      const d = pipe(pts), a = air ? " air" : "", end = pts[pts.length - 1], nw = !!prevLit && !prevLit.has(d);
       nowLit.add(d);
       for (let i = 1; i < pts.length; i++) litSeg.push([pts[i - 1], pts[i], col]);
       const n = nw ? " nw" : "", sc = `style="--c:${col}"`;
@@ -471,7 +476,7 @@ export class HouseHeatingFlowCard extends HouseCard {
   _renderHero(c, g) {
     const { S, st, on, at, mode, brain, heatMode, coolMode, outTemp, stoveTemp, dump, wood, afterRun, mixedActive, tariff, frost, gasOk, acHeatOk, acCoolOk, woodCol } = c;
     const { prev, nowOn, out } = g;
-    // éjszakai mód – sensor.heating_night_limit: a most érvényes határ (°C) vagy „ki”; a szobáé: <igény>.ejszakai
+    // éjszakai mód (templates/futes.yaml 1/b) – sensor.heating_night_limit: a most érvényes határ (°C) vagy „ki”; a szobáé: <igény>.ejszakai
     const nightLim = parseFloat(st(Ent.heatingNightLimit)), nightAct = isFinite(nightLim), nightAttr = S(Ent.heatingNightLimit)?.attributes || {};
     const nightPaused = nightAct && (nightAttr.kivetelek || []).includes("mind"), nightOn = nightAct && ROOMS.some((r) => r.demand && at(r.demand, "ejszakai") === true);
 
@@ -479,7 +484,7 @@ export class HouseHeatingFlowCard extends HouseCard {
     const fault = on(Ent.heatingFault), brainColor = HVAC_STATE_COLORS[brain], hc = fault ? COL.crit : COL[brainColor] || COL.off;
     const askers = ROOMS.filter((r) => r.demand && ["futes_igeny", "rasegites_kell", "hutes_igeny"].includes(st(r.demand)))
       .map((r) => { const v = -(at(r.demand, "hiany") ?? 0); return `${r.n} ${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v))}°`; });
-    // A „Minden szoba a célhőfokán” csak elérhető igény-szenzoroknál igaz (HA-indulás / sablon-újratöltés alatt mind unavailable)
+    // a „Minden szoba a célhőfokán” csak elérhető igény-szenzoroknál igaz (HA-indulás / sablon-újratöltés alatt mind unavailable)
     const demandRooms = ROOMS.filter((r) => r.demand), naR = demandRooms.filter((r) => NA(st(r.demand)));
     const sub = fault ? `Hiba: ${at(Ent.heatingFault, "hibak") || ""}` : askers.length ? `${askers.length} szoba kér · ${askers.join(" · ")}`
       : mode === "Kikapcsolva" ? "A fűtés és a hűtés ki van kapcsolva" : naR.length === demandRooms.length ? "A szobák adatai most nem érhetők el"
@@ -492,8 +497,8 @@ export class HouseHeatingFlowCard extends HouseCard {
       : coolMode ? (acCoolOk ? ["hűthet", 1] : ["tiltva · kint 24° alatt", 0]) : ["ki", 0];
     const gasChip = heatMode ? (gasOk ? ["fűthet", 1] : [`tiltva · ${mixedActive ? "fa ég" : "kint meleg"}`, 0]) : ["nem kell", 0];
     const woodChip = dump ? [`VÉSZ ${num(stoveTemp, 0)}°`, 1] : wood ? [`ég · ${num(stoveTemp, 0)}°`, 1] : afterRun ? ["utóidő", 1] : [`${num(stoveTemp, 0)}°`, 0];
-    const chips = [["Klíma", acChip, coolMode ? COL.cool : COL.heat, coolMode ? "mdi:snowflake" : "mdi:air-conditioner", "binary_sensor.house_state_9"],
-      ["Gáz", gasChip, COL.gas, "mdi:gas-burner", "binary_sensor.house_state_7"],
+    const chips = [["Klíma", acChip, coolMode ? COL.cool : COL.heat, coolMode ? "mdi:snowflake" : "mdi:air-conditioner", "binary_sensor.house_state_10"],
+      ["Gáz", gasChip, COL.gas, "mdi:gas-burner", "binary_sensor.house_state_8"],
       ["Fa", woodChip, woodCol, "mdi:pine-tree-fire", Ent.mixedStoveTemp],
       ["Kint", [`${num(outTemp, 1)} °C`, 1], COL.cover, "mdi:thermometer", Ent.outdoorTemp]];
     // éjszakai mód – amíg él a határ: „Éjjel · 21,0 °C” (a reggeli felfutás alatt „Reggel · 21,5 °C”); fa-üzemben és ha ma szünetel: halvány
@@ -503,12 +508,12 @@ export class HouseHeatingFlowCard extends HouseCard {
     const PRB = { ablak_nyitva: ["Ablak", "mdi:window-open-variant"], nincs_adat: ["Nincs adat", "mdi:thermometer-off"], tiltva: ["Tiltva", "mdi:cancel"] };
     const problems = ROOMS.filter((r) => r.demand && PRB[st(r.demand)]);
     if (problems.length) { const [l, i] = PRB[st(problems[0].demand)];
-      chips.push([problems.length > 1 ? "Figyelem" : l, [problems.length > 1 ? `${problems.length} szoba` : problems[0].n, 1], COL.warn, i, "sensor.house_sensor_21", "warn"]); }
+      chips.push([problems.length > 1 ? "Figyelem" : l, [problems.length > 1 ? `${problems.length} szoba` : problems[0].n, 1], COL.warn, i, "sensor.house_sensor_18", "warn"]); }
     const heroOn = !!brainColor || fault, heroChg = prev && "hero" in prev && prev.hero !== heroOn;
     nowOn.hero = heroOn;
     out.push(`<div class="t hero${heroOn ? " on" : ""}${heroChg ? " chg" : ""}" style="--cc:${rgb(hc)};--d:0ms">` +
       `<div class="orb ${heroAnim}" data-e="sensor.hvac_central">${icon(iconHero)}</div>` +
-      // elérhetetlen döntésnél „Nem elérhető” a nyers „unavailable” / „unknown” helyett; a hiba alcíme koppintható (teljes lista)
+      // elérhetetlen döntésnél „Nem elérhető” a nyers „unavailable” / „unknown” helyett;: a hiba alcíme koppintható (teljes lista)
       `<div class="ht"><h2>${E(NA(st("sensor.house_enum")) ? "Nem elérhető" : st("sensor.house_enum"))}</h2>` +
       `<div class="hs${fault ? " crit" : ""}"${fault ? ` data-e="binary_sensor.unit_5" title="${E(sub)}"` : ""}>${E(sub)}</div></div>` +
       // mode_select: false → a sáv elmarad (a választó a Beállítások oldalon van)
@@ -531,9 +536,9 @@ export class HouseHeatingFlowCard extends HouseCard {
     const { st, on, at, brain, heatMode, coolMode, stoveTemp, dump, wood, afterRun, gasOn, woodCol, acs } = c;
     const { narrow, tile, put } = g;
     // ---- hőforrások ----
-    const assist = on("binary_sensor.house_state_5"), gasDemand = on("binary_sensor.house_state_4");
-    const assistWhy = ROOMS.some((r) => r.demand && at(r.demand, "rasegites") === true) ? "nagy hiány" : (at("binary_sensor.house_state_5", "lassu_szobak") || []).length
-      ? "60 perc alatt sem ért célba" : on("binary_sensor.house_state_6") ? "a klíma nem éri el" : "";
+    const assist = on("binary_sensor.house_state_6"), gasDemand = on("binary_sensor.house_state_5");
+    const assistWhy = ROOMS.some((r) => r.demand && at(r.demand, "rasegites") === true) ? "nagy hiány" : (at("binary_sensor.house_state_6", "lassu_szobak") || []).length
+      ? "60 perc alatt sem ért célba" : on("binary_sensor.house_state_7") ? "a klíma nem éri el" : "";
     const tMin = minsLeft(at("timer.kazan_timer_2", "finishes_at")), tBl = minsLeft(at("timer.kazan_timer", "finishes_at"));
     const gasAskers = ROOMS.filter((r) => r.demand && at(r.demand, "gaz_futes") === true).map((r) => r.n);
     (narrow ? ["wood", "gas", "unit_4", "foldszint", "emelet"] : ["unit_4", "foldszint", "wood", "gas", "emelet"]).forEach((k, i) => {
@@ -559,7 +564,7 @@ export class HouseHeatingFlowCard extends HouseCard {
         let l3 = excludedNames.length ? [`${excludedNames.join(", ")}: nem éri el → gáz`, "warn"] : a.zoneOn && !a.run ? ["igény van – az Agy most nem indítja", "warn"]
           : names.length ? [`→ ${names.join(", ")}`, "c"] : [a.sub];
         if (k === "foldszint") {
-          const boostOn = on(coolMode ? "binary_sensor.house_state_12" : "binary_sensor.house_state_8");
+          const boostOn = on(coolMode ? "binary_sensor.house_state_13" : "binary_sensor.house_state_9");
           const ota = Date.parse(at("sensor.house_sensor_10", coolMode ? "nappali_hutes_ota" : "nappali_futes_ota"));
           // Csak akkor ígér indulást, ha a hiány el is indítaná, és a 30 perc még nem telt le
           const minutesLeft = 30 - Math.floor((Date.now() - ota) / 60000);
@@ -568,7 +573,10 @@ export class HouseHeatingFlowCard extends HouseCard {
         }
         put(tile(k, "src", a.run, a.s === "unavailable" ? COL.crit : a.col, a.e, 0, y, SW, SH, d,
           disk(icon(a.run ? "mdi:fan" : "mdi:air-conditioner"), { cls: "fan", spin: a.run }) +
-          txt(a.n, a.run ? `${a.s === "cool" ? "hűt" : "fűt"} · ${num(tt, tt % 1 ? 1 : 0)} °C` : a.s === "unavailable" || a.s === "unknown" ? "nem elérhető" : a.s && a.s !== "off" ? a.s : "ki", l3)), null, a.run && a.col, true); // unknown is
+          // Az ismeretlen állapot is elérhetetlenséget jelent.
+          txt(a.n, a.run ? `${a.s === "cool" ? "hűt" : "fűt"} · ${num(tt, tt % 1 ? 1 : 0)} °C`
+            : a.s === "unavailable" || a.s === "unknown" ? "nem elérhető"
+            : a.s && a.s !== "off" ? a.s : "ki", l3)), null, a.run && a.col, true);
       }
     });
   }
@@ -587,7 +595,7 @@ export class HouseHeatingFlowCard extends HouseCard {
       if (!r.demand) {
         put(tile(r.id, "room", radOnR, radCol, r.rad, RX, r.y, RW, RH, d,
           `<span class="ic big-ic${radOnR ? " lit" : ""}" style="--ic:${rgb(radCol)}">${icon("mdi:radiator")}</span>` +
-          // Szélesen a megjegyzés a második sorba kerül – a 68 px-es csempébe nem fér ki három sor (a „nincs termosztát” kilógna)
+          // szélesen a megjegyzés a második sorba kerül – a 68 px-es csempébe nem fér ki három sor (a „nincs termosztát” kilógott)
           (narrow ? txt(r.n, radOnR ? "a radiátorok melegek" : "radiátor hideg", [r.note])
             : txt(r.n, `${radOnR ? "radiátorok melegek" : "radiátor hideg"}${r.note ? ` · ${r.note}` : ""}`))), radOnR && radCol, null);
         return;
@@ -599,7 +607,7 @@ export class HouseHeatingFlowCard extends HouseCard {
       const excludedNow = acs.some((a) => a.excluded.includes(r.id)), kc = excludedNow ? COL.warn : nightIdle ? COL.night : COL[k] || COL.off;
       const pillT = excludedNow ? "klíma nem éri el → gáz" : (k === "heat" || k === "crit") && typeof hi === "number" ? `${lab} · ${num(hi)}°`
         : k === "cool" && typeof hi === "number" ? `${lab} · ${num(-hi)}°` : nightIdle ? "éjszakai mód" : lab;
-      // A hőfok színe az Agy döntését követi – „célban” mellett nem narancs (az Agy tűrése nagyobb a 0,2°-nál)
+      // a hőfok színe az Agy döntését követi – „célban” mellett nem narancs (az Agy tűrése nagyobb a 0,2°-nál)
       const tc = k === "heat" || k === "crit" ? COL.heat : k === "cool" ? COL.cool : "";
       put(tile(r.id, "room", k !== "ok" && k !== "off", kc, r.demand, RX, r.y, RW, RH, d,
         `<div class="tv"><span class="bg"${tc ? ` style="color:${tc}"` : ""}>${num(ak)}°</span><span class="cl">${night ? "éjjel" : "cél"} ${num(ce)}°</span></div>` +

@@ -1,23 +1,20 @@
 // =====================================================================================================================
 // house-room-panel – a szobák fali paneljének (Sonoff NSPanel Pro, 480 × 480 px) dashboardja, a Nappali dashboard dizájnjával:
 // napszak és időjárás szerinti őszi égbolt, üvegcsempék, vékony nagy számok, pezsgő márkaszín, a Nappali közös animációi
-// (../dashboard/nu-anim.js: koppintás-hullám, belépés, lencse, be- / kikapcsolás, gördülő szám).
-//
-// ÖNÁLLÓ FÁJL: a build külön csomagot készít belőle (house-room-panel.js); a Nappali bundle-jéhez nem nyúl, abból csak a
-// nu-anim.js-t veszi át (az nem regisztrál elemet). A névnapok és az időjárás-ikonok másolatok (nevnap.js, idojaras.js). A Nappali
-// bundle-ben lévő régebbi nu-room-panel ettől független.
-//
-// Oldalak (alsó választó, vagy oldalra húzás): Szoba (hőmérséklet + cél, lámpák, esti fény, redőny) · Porszívó · Időjárás. Minden
-// entitás a kártya beállításából jön (lásd DEF) – a szobák dashboardjai csak ebben térnek el. A PX30-as panel gyenge: nincs
-// backdrop-filter (az üveg a háttér előre elmosott másolata), nyugalomban semmi nem mozog, a HA-frissítés kapuzva van (csak az
-// olvasott entitások változására rajzol).
+// (../dashboard/nu-anim.js: koppintás-hullám, belépés, lencse, be- / kikapcsolás, gördülő szám). ÖNÁLLÓ FÁJL: a build a
+// www/render/house-room-panel.js-t készíti belőle; a Nappali bundle-jéhez (haz-render-card.js) nem nyúl, abból csak a nu-anim.js-t
+// veszi át (az nem regisztrál elemet). A névnapok és az időjárás-ikonok másolatok (nevnap.js, idojaras.js). A régi nu-room-panel
+// (a Nappali bundle-ben) ettől független, változatlan. Oldalak (alsó választó, vagy oldalra húzás): Szoba (hőmérséklet + cél,
+// lámpák, esti fény, redőny) · Porszívó · Időjárás. Minden entitás a kártya beállításából jön (lásd DEF) – a szobák dashboardjai
+// csak ebben térnek el. A PX30-as panel gyenge: nincs backdrop-filter, nyugalomban semmi nem mozog, a HA-frissítés kapuzva (csak
+// az olvasott entitások változására rajzol). Leírás:
 // =====================================================================================================================
-import { vacuumFaultText } from "../common/vacuum-text.js"; // a porszívó hibakódja magyarul (kicsi, közös modul)
+import { vacuumFaultText } from "../common/vacuum-text.js"; // a Poros hibakódja magyarul (kicsi, közös modul)
 import * as fx from "../common/animations.js";
 import { coverMotion } from "../common/cover-motion.js"; // a redőny folyamatos mozgása, párkányra érés
 import { adoptSharedStyles, DESIGN_TOKENS_CSS, iconOnCss } from "../common/design.js";
-// alvó kijelzőnél se bontson kapcsolatot, és rejtve is kapcsolódjon újra
-import { keepConnectionWhenHidden, blockFreezeSuspend } from "../common/ha-compat.js";
+// alvó kijelzőnél se bontson kapcsolatot, és rejtve is kapcsolódjon újra (lásd ott)
+import { keepConnectionWhenHidden, blockFreezeSuspend, defineElement } from "../common/ha-compat.js";
 import { trace, traceOn, deepTrace, traceFlush } from "./trace.js";
 import { loadFonts } from "../common/fonts.js";
 import { trackStates, hassChanged, isUnavailable as UN } from "../common/core/state.js";
@@ -38,11 +35,11 @@ import { reportError, setErrorReportHass, installGlobalErrorReport } from "../co
 // FONTOS – Strimmer: a panelek a Strimmer kiegészítőn át kapcsolódnak, az pedig csak azokat az entitásokat engedi át, amelyek
 // azonosítója a dashboard BEÁLLÍTÁSÁBAN szerepel. Ezért a szobák dashboardjaiban minden használt entitás ki van írva (az itteni
 // alapértékek is: weather, outdoor_temp, sun, central, hvac_mode, demand, cover_moving, a porszívó szenzorai) – különben a panelen
-// hiányzik (üres Időjárás oldal, nincs fűtésállapot, nem mozog a redőny nyila), miközben PC-n minden megvan. A csomag verziója (a
-// build írja be a --ver értékét; fejlesztői buildben "dev"), a nyomkövetés kiírja.
+// hiányzik (üres Időjárás oldal, nincs fűtésállapot, nem mozog a redőny nyila), miközben PC-n minden megvan.
+// a csomag verziója (a build írja be a --ver értékét; fejlesztői buildben "dev") – a nyomkövetés írja ki
 const VERSION = "__VER__";
-// Az élő nézetek. A HA a kapcsolat helyreállásakor (és a beállítás újratöltésekor) a kártyát ÚJRAÉPÍTI (új példány): a kártya
-// (house-room-panel) ezért csak vékony burok, a tényleges felület (house-room-panel-view) megmarad, és az új kártyapéldány átveszi. Az
+// az élő nézetek. A HA a kapcsolat helyreállásakor (és a beállítás újratöltésekor) a kártyát ÚJRAÉPÍTI (új példány): a kártya
+// (house-room-panel) ezért csak vékony burok, a tényleges felület (house-room-panel-view) megmarad, és az új kártyapéldány átveszi – az
 // újraépítésből így semmi nem látszik (nincs újrarajzolás, belépő animáció, képbetöltés). Lásd a fájl végén: HouseRoomPanel
 const VIEWS = [];
 const DEF = {
@@ -50,7 +47,7 @@ const DEF = {
   demand: null, // a szoba fűtés- / hűtésigénye; null = sensor.szoba_igeny_<room>
   cover_moving: null, // a redőny mozgásiránya (forward / reverse); null = sensor.<redőny neve>_moving
   climate: null, temp: null, humidity: null, radiator: null, // termosztát, mért hőfok (nélküle a termosztáté), pára, „a radiátor fűt” jelző
-  ac: null, // a szobát kiszolgáló klíma beltéri egysége (vagy egységei): „A klíma fűt / hűt” csak akkor jelenik meg, ha ténylegesen abban az üzemmódban megy
+  ac: null, // a szobát kiszolgáló klíma beltéri egysége (vagy egységei): „A klíma fűt / hűt” csak, ha ténylegesen abban az üzemmódban megy
   // [{ entity, name, icon?, icon_on?, mood? }] – koppintásra kapcsol; mood: a kapcsoló esti fénye (light.*_esti_feny) – mint a Nappali
   // szobaablakában: hosszan nyomva kapcsol, az ikon körüli gyűrű jelzi (szürke = van, de nem ég; borostyán = ég)
   lights: [],
@@ -68,8 +65,8 @@ const DEF = {
   debug: false, // egy nyomgyűjtő címe (egy HTTP-cím, a /t végponttal): a panel böngészőjének adatai és az életciklus nyomai oda mennek (lásd trace.js)
   idle_back: 60, // ennyi mp érintés nélkül vissza a Szoba oldalra (0 = soha)
   fit_height: true, // a nézet a böngészőablak aljáig ér; false = a szülő elem magassága
-  sky_local: false, // a nap magassága a panel saját órájából számolódik, nem a sun.sun-ból – így az ég ébredéskor azonnal jó
-  audio_keepalive: false, // nem hallható jel, hogy a WebView a rejtett lapot ne fagyassza be (kísérleti, lásd _audioKeepAlive)
+  sky_local: false, // a nap magassága a panel saját órájából, nem a sun.sun-ból – az ég az ébredéskor azonnal jó
+  audio_keepalive: false, // nem hallható jel, hogy a WebView a rejtett lapot ne fagyassza be (kísérlet – _audioKeepAlive)
 };
 
 const ic = (i) => `<ha-icon icon="${i}"></ha-icon>`;
@@ -78,9 +75,9 @@ const VAC = { cleaning: ["Takarít", "v-run"], returning: ["Hazatér", "v-ret"],
 
 // "heat" | "cool" | null – a szoba most ténylegesen fűt / hűt-e, a központi fűtéslogika szerint (roomHvac)
 const CLIMATE_HEATING_STATES = ["HEAT_AIR", "HEAT_HYBRID"];
-// a klíma csak akkor számít, ha a szobát kiszolgáló beltéri egység (ac: egy vagy több entitás a konfigban) ténylegesen abban az üzemmódban megy
-// (fűtés: heat, hűtés: cool / dry) – mint a main dashboard roomHvac-jában (acRuns). Kézzel kikapcsolt klímánál az igény megmarad, de a panel nem
-// írja, hogy „A klíma fűt”. ac nélkül csak az igény számít.
+// a klíma csak akkor számít, ha a szobát kiszolgáló beltéri egység (ac: egy vagy több entitás a konfigban) ténylegesen abban az
+// üzemmódban megy (fűtés: heat, hűtés: cool / dry) – mint a main dashboard roomHvac-jában (acRuns). Kézzel kikapcsolt klímánál az igény megmarad,
+// de a panel nem írja, hogy „A klíma fűt”. ac nélkül a régi viselkedés (csak az igény számít)
 const roomHvac = (c, h) => {
   const s = h.states[c.central]?.state || "", demandAttrs = h.states[c.demand]?.attributes, rad = !!c.radiator && h.states[c.radiator]?.state === "on";
   const acRuns = (k) => !c.ac || [].concat(c.ac).some((e) => { const st = h.states[e]?.state; return k === "heat" ? st === "heat" : st === "cool" || st === "dry"; });
@@ -131,7 +128,9 @@ const CSS = `
   .wx b { font-weight: 200; letter-spacing: -1px; line-height: 1; }
   .wx small { font-weight: 600; letter-spacing: .04em; color: rgba(255,255,255,.9); white-space: nowrap; }
   .wx small i { font-style: normal; font-weight: 500; color: var(--txt-2); margin-left: 6px; }
-  /* hosszú dátum- / névnapsornál a dátumsor enged, nem az időjárás (a.dt nem zsugorodik, különben a jobbra igazított felirat balról levágódna: „észben felhős”). A _fitDate() előbb csak az első névnapot hagyja; ha az sem fér el, „…” (.cut csak akkor, mert az overflow a sor lágy szövegárnyékát is levágná) */
+  /* hosszú dátum- / névnapsornál a dátumsor enged, nem az időjárás (a .dt nem zsugorodik, különben a jobbra
+     igazított felirat balról levágódna: „észben felhős”). A _fitDate() előbb csak az első névnapot hagyja; ha az sem fér el, „…” (.cut –
+     csak akkor, mert az overflow a sor lágy szövegárnyékát is levágná) */
   .clk { min-width: 0; }
   .dt.cut { overflow: hidden; text-overflow: ellipsis; }
   .wx { flex: none;  height: 80px; }
@@ -150,7 +149,7 @@ const CSS = `
     border: 1px solid var(--line-2); font-size: 14px; font-weight: 500; white-space: nowrap; --mdc-icon-size: 22px; transition: transform .12s ease-out, background .2s, opacity .2s; }
   .btn.pri { font-weight: 600; }
   /* ---- Szoba: balra a redőny (a legtöbbet használt: a legnagyobb felület, három nagy gomb), jobbra a hőmérséklet és a lámpák ---- */
-  .pg.szoba { flex-direction: row; }
+  .pg.room { flex-direction: row; }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   /* redőny: három nagy gomb (Fel / Állj / Le); mellettük a keskeny „ablak” mutatja az állást, és húzással be is állítható */
   .cv2 { flex: none; width: 204px; display: flex; flex-direction: column; gap: 9px; padding: 11px 12px 12px; --fx: var(--c-cover); }
@@ -160,7 +159,8 @@ const CSS = `
   .cv2 .bts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .cv2 .rb { flex: 1; width: auto; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; --mdc-icon-size: 30px;
     font-size: 13px; font-weight: 600; letter-spacing: .02em; }
-  /* mozgó redőny – a Nappali szobaablakának jelzése (haz-render-card:.rp-btn.mvu /.mvd /.mv, azonos ütemmel): a menetirány gombja kiemelt és a nyila az irányába úszik, az Állj gomb nem változik */
+  /* mozgó redőny – a Nappali szobaablakának jelzése (haz-render-card: .rp-btn.mvu / .mvd / .mv, azonos ütemmel): a menetirány gombja
+     kiemelt és a nyila az irányába úszik, az Állj gomb nem változik */
 
   .cv2 .rb.mvu ha-icon { animation: arrowNudgeUp 1.1s ease-in-out infinite; }
   .cv2 .rb.mvd ha-icon { animation: arrowNudgeDown 1.1s ease-in-out infinite; }
@@ -176,7 +176,8 @@ const CSS = `
   .win .shd::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #7f8894; border-top: 1px solid rgba(255,255,255,.35); }
   .win .shd::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: 4px; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; background: rgba(255,255,255,.8); }
   .win.drag .shd { transition: none; }
-  /* a kért cél szaggatott vonala – húzáskor az ujjal megy, a redőny-rajz (.shd) a valódi helyén marad és onnan indul felé; amíg a redőny tart valahová, a vonal ott áll */
+  /* a kért cél szaggatott vonala – húzáskor az ujjal megy, a redőny-rajz (.shd) a valódi helyén
+     marad és onnan indul felé; amíg a redőny tart valahová, a vonal ott áll */
   .win .tgl { position: absolute; z-index: 2; left: 3px; right: 3px; top: calc((100 - var(--tg, 0) * .94) * 1%); height: 0; border-top: 2px dashed rgba(255,255,255,.9);
     opacity: 0; transition: opacity .25s, top .25s; pointer-events: none; }
   .win.goal .tgl { opacity: 1; }
@@ -204,7 +205,8 @@ const CSS = `
   .cl.cool { --fx: var(--c-cool); }
 
   /* éjszakai mód – kékes szürke, mint a main-dashboardon */
-  /* lámpák: EGY csempe, benne soronként egy kapcsoló (teljes szélességben koppintható), a sorok között vékony elválasztó több lámpa ne külön csempe legyen); minden sorban ugyanott az ikon és a felirat */
+  /* lámpák: EGY csempe, benne soronként egy kapcsoló (teljes szélességben koppintható), a sorok között vékony elválasztó (több lámpa ne külön csempe
+     legyen); minden sorban ugyanott az ikon és a felirat */
   .lts { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .lt { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 14px; overflow: hidden; --fx: var(--c-light); transition: background .25s; }
   .lt + .lt { border-top: 1px solid var(--line-2);  border-top-color: var(--d-line); }
@@ -242,7 +244,7 @@ const CSS = `
   .seg .ind.off { opacity: 0; }
   .seg .ind .sh { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; transform: translateX(-120%) skewX(-20deg); opacity: 0;
      background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); }
-  /* lejjebb és nagyobb – az alsó margó 16 → 8 px, a sáv 50 → 58 px (a gombok 40 → 50 px); az oldalak helye nem változott */
+  /* lejjebb és nagyobb: az alsó margó 8 px, a sáv 58 px (a gombok 50 px) */
   .dock { height: 58px; }
   .dock button { height: 50px; font-size: 15.5px; gap: 7px; --mdc-icon-size: 23px; }
   /* ---- Porszívó ---- */
@@ -303,7 +305,7 @@ const CSS = `
   .cv2 .rb.mvu, .cv2 .rb.mvd { background: rgba(var(--d-cover), .16); box-shadow: inset 0 0 0 1px rgba(var(--d-cover), .55); }
   /* hőmérséklet: fűtésnél / hűtésnél halvány színes kitöltés és belső gyűrű (nem keret); a cél −/+ egy kapszulában, alatta „CÉL” */
   .cl.cool { --hl: rgba(var(--d-cool), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-cool), .45), 0 6px 18px rgba(0,0,0,.22); }
-  .cl .tg b { font-size: 24px; font-weight: 400; letter-spacing: 0; } /* a „Cél” felirat lekerült, a szám nagyobb (19 → 24 px) és vékonyabb */
+  .cl .tg b { font-size: 24px; font-weight: 400; letter-spacing: 0; } /* A célérték külön felirat nélkül is olvasható. */
   /* a függő célérték nem arany (a main-en sincs ilyen jelzés); a változás irányát a gördülés + a rövid meleg / hideg szín mutatja */
   /* lámpák: égőnél halvány borostyán kitöltés, az ikonkör belső gyűrűvel és telt ikonnal (a ragyogás helyett) */
   .lt small { color: var(--d-t2); }
@@ -316,11 +318,11 @@ const CSS = `
   .vc.v-err, .al { box-shadow: inset 0 0 0 1px rgba(var(--d-crit), .5), 0 6px 18px rgba(0,0,0,.22); }
   .sts b u, .hd .hero u, .hd .nm small { color: var(--d-t2); }
 
-  /* fejléc időjárása: a régi elrendezés marad, pár pixellel nagyobban */
+  /* fejléc időjárása: a régi elrendezés marad (ikon + hőfok, alatta állapot és min / max), pár pixellel nagyobban */
   .wx .wi { width: 50px; height: 50px; }
   .wx b { font-size: 42px; }
   .wx small { margin-top: 4px; font-size: 13px; }
-  /* (v6): ébredéskor a friss állapot animáció nélkül áll be (lásd _wake) */
+  /* ébredéskor a friss állapot animáció nélkül áll be (lásd _wake) */
   .root.snap *, .root.snap *::before, .root.snap *::after { transition: none !important; animation: none !important; }
 `;
 
@@ -336,7 +338,7 @@ export class HouseRoomPanelView extends HTMLElement {
     // a konfig minden entitása eleve függőség (_render) – ha a rajzolás egy része hibára fut, a többi entitás változása is újrarajzol
     this._ids = [c.weather, c.outdoor_temp, c.sun, c.central, c.hvac_mode, c.demand, c.climate, c.temp, c.humidity, c.radiator, c.cover, c.cover_moving, ...[].concat(c.ac || []),
       ...c.lights.flatMap((l) => [l.entity, l.mood]), ...(c.vacuum ? [c.vacuum.entity, c.vacuum.battery, ...(c.vacuum.stats || []).map((x) => x[0])] : [])].filter(Boolean);
-    this._pages = ["szoba", c.weather && "idojaras", c.vacuum && "porszivo"].filter(Boolean); // az Időjárás a Porszívó előtt van
+    this._pages = ["room", c.weather && "weather", c.vacuum && "vacuum"].filter(Boolean);
     this._page = this._pages[0];
     this._was = {}; this._optimistic = {}; this._at = 0; this._targetValue = null; this._weatherIconKey = this._forecastSig = this._skyName = null; this._coverPos = null;
     this._wxText = null; // az új felépítés után a dátumsor az első időjárás-felirathoz is igazodjon
@@ -352,7 +354,7 @@ export class HouseRoomPanelView extends HTMLElement {
     this._hass = this._merge(h);
     keepConnectionWhenHidden(this, h); // csak ha még nincs kikapcsolva (utána a hass.suspendWhenHidden false, nem fut újra)
     this._watchConnection(h);
-    if (deepTrace()) this._sockWatch(h); // nyomkövetés: csak gyűjtővel vagy ?trace-szel (minden ws-üzenetre futna)
+    if (deepTrace()) this._sockWatch(h); // nyomkövetés (csak gyűjtővel / ?trace-szel – különben minden ws-üzenetre futna)
     if (document.hidden) this._hiddenHass = (this._hiddenHass || 0) + 1;
     else if (this._tickAt && Date.now() - this._tickAt > 2500) this._wake("hass"); // a lap állt (befagyott), és ez az első jel róla
     if (!this.shadowRoot || !this._c) return;
@@ -369,7 +371,7 @@ export class HouseRoomPanelView extends HTMLElement {
   }
 
   connectedCallback() {
-    installGlobalErrorReport(); // a csomag el nem kapott hibái a HA-ba mennek (common/error-report.js)
+    installGlobalErrorReport(); // a saját csomagjaink el nem kapott hibái a HA-ba (common/error-report.js)
     if (!VIEWS.includes(this)) VIEWS.push(this);
     // a nézetet az új kártyapéldány vette át (a HA újraépítette a kártyát) – minden fut tovább, csak a méret igazodik
     if (this._live) { clearTimeout(this._downTimer); this._downTimer = 0; this._fitHeight(); this._fit(); return; }
@@ -418,7 +420,7 @@ export class HouseRoomPanelView extends HTMLElement {
     clearTimeout(this._idleTimer); clearTimeout(this._snapTimer); clearTimeout(this._winTimer); clearTimeout(this._pingTimer); clearTimeout(this._restTimer);
     if (this._snapping) { this._snapping = false; fx.ANIMATION_SETTINGS.off = this._animOff; }
     clearTimeout(this._weatherFetchTimer); clearTimeout(this._coverTimer); clearTimeout(this._skyRetry);
-    if (!this._mf?.files) this._mf = null; // visszacsatoláskor újra próbálja (a {} igaznak számított, ezért sosem töltötte újra)
+    if (!this._mf?.files) this._mf = null; // visszacsatoláskor újra próbálja (a {} igaznak számított, sosem töltötte újra)
     for (const p of this._weatherSubs || []) p.then((u) => u?.()).catch(() => {});
     this._weatherSubs = null;
     this._unwatchConnection();
@@ -430,7 +432,7 @@ export class HouseRoomPanelView extends HTMLElement {
     // az esti fény módjának gombja a sor végén (a lista a controls.js _pickMood-ja); rejtve, amíg a fénynek nincs módlistája
     const lights = c.lights.map((l, i) => `<button class="lt${l.mood ? " md" : ""}" data-lt="${i}"><span class="ico">${ic(l.icon || "mdi:lightbulb-outline")}</span><span class="tx"><b>${esc(l.name)}</b><small>–</small></span>` +
       `${l.mood ? `<span class="mdb" data-mdsel="${i}" role="button" aria-label="Esti fény módja" hidden>${ic("mdi:creation-outline")}</span>` : ""}</button>`).join("");
-    const roomPage = `<section class="pg szoba" data-pg="szoba">
+    const roomPage = `<section class="pg room" data-pg="room">
       ${c.cover ? `<div class="g cv2"><div class="ln"><b>Redőny</b><span>–</span></div>
         <div class="bd"><div class="bts"><button class="rb" data-cv="open_cover">${ic("mdi:arrow-up")}<span>Fel</span></button><button class="rb" data-cv="stop_cover">${ic("mdi:stop")}<span>Állj</span></button><button class="rb" data-cv="close_cover">${ic("mdi:arrow-down")}<span>Le</span></button></div>
         <div class="win" role="slider" aria-label="Redőny állása"><div class="out"></div><div class="shd"></div><div class="tgl"></div><div class="box"></div></div></div></div>` : ""}
@@ -442,18 +444,18 @@ export class HouseRoomPanelView extends HTMLElement {
       </div>
     </section>`;
     const v = c.vacuum;
-    const vacuumPage = v ? `<section class="pg" data-pg="porszivo" hidden>
+    const vacuumPage = v ? `<section class="pg" data-pg="vacuum" hidden>
       <div class="g vc"><div class="hd"><span class="ico">${ic("mdi:robot-vacuum")}</span><div class="nm"><b>${esc(v.name)}</b><small>–</small></div><div class="hero"><span>–</span><u>%</u></div></div>
         <div class="ctl"><button class="btn pri" data-va="go">${ic("mdi:play")}<span>Takarítás</span></button><button class="btn" data-va="pause">${ic("mdi:pause")}<span>Szünet</span></button><button class="btn" data-va="home">${ic("mdi:home-import-outline")}<span>Haza</span></button></div></div>
       ${v.speeds?.length ? `<div class="g fan"><div class="cap">Szívóerő</div><div class="seg" style="--n:${v.speeds.length};--i:0" data-i="-1"><span class="ind off"><span class="sh"></span></span>${v.speeds.map(([k, t]) => `<button data-fan="${esc(k)}"><span>${esc(t)}</span></button>`).join("")}</div></div>` : ""}
       <div class="g al" hidden>${ic("mdi:alert-circle-outline")}<span></span></div>
       ${v.stats?.length ? `<div class="g sts">${v.stats.map(([e, t, u]) => `<div data-stat="${esc(e)}"><span class="cap">${esc(t)}</span><b><span>–</span><u>${esc(u || "")}</u></b></div>`).join("")}</div>` : ""}
     </section>` : "";
-    const weatherPage = c.weather ? `<section class="pg" data-pg="idojaras" hidden>
+    const weatherPage = c.weather ? `<section class="pg" data-pg="weather" hidden>
       <div class="g sts wst"><div><span class="cap">Csapadék</span><b class="pr">–</b></div><div><span class="cap">Szél</span><b class="wd2">–</b></div><div><span class="cap">Pára</span><b class="hu">–</b></div><div><span class="cap sl">Napnyugta</span><b class="sn">–</b></div></div>
       <div class="g wh"></div><div class="g wd"></div>
     </section>` : "";
-    const DOCK = { szoba: ["mdi:sofa-single-outline", "Szoba"], porszivo: ["mdi:robot-vacuum", "Porszívó"], idojaras: ["mdi:weather-partly-cloudy", "Időjárás"] };
+    const DOCK = { room: ["mdi:sofa-single-outline", "Szoba"], vacuum: ["mdi:robot-vacuum", "Porszívó"], weather: ["mdi:weather-partly-cloudy", "Időjárás"] };
     sr.innerHTML = `<style>${CSS}</style>
       <div class="root"><div class="sky"></div>
         <header class="top"><div class="clk"><div class="tm"><span class="hh"></span><i>:</i><span class="mi"></span></div><div class="dt"></div></div>
@@ -467,18 +469,18 @@ export class HouseRoomPanelView extends HTMLElement {
     this._show(this._page, true);
     if (this._hass) this._render();
     if (c.sky && this.isConnected && !this._mf) this._loadSky();
-    requestAnimationFrame(() => { this._fit(); this._glass(); }); // induláskor nincs beúszás (az adat azonnal látszik); lapváltáskor van (_enter)
+    requestAnimationFrame(() => { this._fit(); this._glass(); }); // induláskor nincs beúszás (az adat azonnal látszik); lapváltáskor marad (_enter)
   }
 
   // ---- állapot → felület; az előző állapothoz mért változás indítja az animációkat ----
-  // A rajzolás részei egymástól függetlenek – egy rész hibája nem állítja meg a többit (különben pl. a klíma-rész hibája után a redőny, a
-  // porszívó és a további függőségek kimaradnának); hibánként egyszer kerül a konzolra és a nyomkövetésbe
+  // a rajzolás részei egymástól függetlenek – egy rész hibája nem állítja meg a többit (a 11-23-as befagyás: a klíma-rész hibája
+  // után a redőny, a porszívó és a további függőségek kimaradtak); hibánként egyszer a konzolra és a nyomkövetésbe
   _safe(name, fn) {
     try { fn(); } catch (e) {
       const k = `${name}: ${e?.message || e}`;
       if ((this._errSeen ||= new Set()).has(k)) return;
       this._errSeen.add(k); console.error("house-room-panel", k, e); trace("hiba", k);
-      setErrorReportHass(this._raw || this._hass); reportError("room-panel", name, e); // a hibák a HA-ba is eljutnak (common/error-report.js)
+      setErrorReportHass(this._raw || this._hass); reportError("room-panel", name, e); // a HA-ba is (common/error-report.js)
     }
   }
 
@@ -499,8 +501,8 @@ export class HouseRoomPanelView extends HTMLElement {
       el.classList.toggle("on", on); el.classList.toggle("un", un); el.disabled = un;
       icon.setAttribute("icon", on ? l.icon_on || l.icon || "mdi:lightbulb-on" : l.icon || "mdi:lightbulb-outline");
       ico.classList.toggle("amb", mon); ico.classList.toggle("amb-off", hasM && !mon);
-      // ha a mód ismert, az „Esti fény” helyén a mód neve (lámpa ki → „Buli”, lámpa be → „Be · Buli”; a borostyán szín jelzi, hogy az esti fényé –
-      // mint a ház szobaablakában); a módgomb égő esti fénynél borostyán
+      // ha a mód ismert, az „Esti fény” helyén a mód neve (lámpa ki → „Buli”, lámpa be → „Be · Buli”; a borostyán szín jelzi, hogy az esti
+      // fényé – mint a ház szobaablakában); a módgomb égő esti fénynél borostyán
       const fxn = mon && moodEffect(m), fxt = fxn ? esc(moodEffectLabel(fxn)) : "", mb = el.querySelector(".mdb");
       if (mb) { mb.hidden = !moodHasEffects(m); mb.classList.toggle("on", mon); }
       setHtml(el.querySelector("small"), un ? "Nem elérhető" : mon ? (on ? `Be · <i>${fxt || "Esti fény"}</i>` : `<i>${fxt || "Esti fény"}</i>`) : on ? "Be" : "Ki");
@@ -541,7 +543,7 @@ export class HouseRoomPanelView extends HTMLElement {
       else if (demandState === "hutes_igeny") { cls = "askc"; txt = "Hűtést kér"; icon = "mdi:snowflake"; }
       else if (demandState === "futes_igeny" || demandState === "rasegites_kell") { cls = "ask"; txt = demandState === "rasegites_kell" ? "Rásegítést kér" : "Fűtést kér"; }
       else if (demandState === "fa_futi") { cls = "heat"; txt = "A vegyes kazán fűt"; icon = "mdi:fire"; }
-      // éjszakai mód: a szoba célját az éjszakai határ fogja vissza (az igény-szenzor „ejszakai” / „cel” attribútuma)
+      // éjszakai mód (templates/futes.yaml 1/b) – a szoba célját most az éjszakai határ fogja vissza (az igény-szenzor „ejszakai” / „cel” attribútuma)
       else if (demandAttrs.ejszakai === true) { cls = "night"; txt = `Éjszakai mód · ${num(demandAttrs.cel, 1)}° alatt fűt`; icon = "mdi:weather-night"; }
       else if (st(c.hvac_mode)?.state === "Hűtés") { txt = "Hűtés · most nem megy"; icon = "mdi:snowflake"; }
       else if (st(c.hvac_mode)?.state === "Kikapcsolva") { txt = "A ház fűtése kikapcsolva"; icon = "mdi:radiator-off"; }
@@ -557,7 +559,7 @@ export class HouseRoomPanelView extends HTMLElement {
     const cv = sr.querySelector(".cv2");
     if (cv) this._safe("redőny", () => {
       const s = st(c.cover), un = UN(s), p0 = s?.attributes.current_position;
-      // Az állás a közös mozgásmodellből (common/cover-motion.js) jön – a parancskor nem ugrik a célra, menet közben a _coverFrame lépteti
+      // az állás a közös mozgásmodellből (common/cover-motion.js) – a parancskor nem ugrik a célra, menet közben a _coverFrame lépteti
       const cm = coverMotion(); cm.ingest(this._hass, [c.cover]);
       const mp = cm.pos(c.cover), pos = typeof p0 === "number" ? Math.round(typeof mp === "number" ? mp : p0) : s?.state === "closed" ? 0 : s?.state === "open" ? 100 : null;
       this._cmMoving = !un && cm.moving(c.cover); // a képkocka-figyelő a megálláskor újrarajzol (_coverLive)
@@ -566,8 +568,8 @@ export class HouseRoomPanelView extends HTMLElement {
       if (this._coverPending != null && (pos === this._coverPending || Date.now() - this._coverSentAt > (mov ? 60000 : 4000))) this._coverPending = null;
       cv.classList.toggle("un", un); cv.classList.toggle("mov", mov);
       if (!this._dragging?.()) {
-        // a rajz mindig a valódi hely; a kért cél szaggatott vonallal látszik (_showCoverGoal). Elérhetetlen redőnynél az utolsó rajz marad
-        // (halványan), nem ugrik zártra
+        // a rajz mindig a valódi hely; a kért cél szaggatott vonallal (_showCoverGoal). elérhetetlen redőnynél az utolsó
+        // rajz marad (halványan), nem ugrik zártra
         if (!un) this._drawCover(pos ?? 0);
         this._showCoverGoal(un ? null : this._coverGoal(pos));
         const gl = this._coverGoal(pos), gt = gl != null ? ` → ${gl} %` : ""; // menet közben a cél is
@@ -590,19 +592,19 @@ export class HouseRoomPanelView extends HTMLElement {
     if (vc) this._safe("porszívó", () => {
       const s = st(v.entity), un = UN(s), fault = +s?.attributes?.["vacuum.fault"] || 0, err = !un && (s.state === "error" || fault > 0);
       let [t, cls] = VAC[s?.state] || ["Nem elérhető", "un"];
-      // hiba – úgy, mint a Nappali dashboardon (house-device-card).: az ok a hibakód (vacuum.fault) magyarul, a közös táblából
-      // (common/vacuum-text.js); a robot saját angol leírása (vacuum.status_desc) csak tartalék
+      // hiba – úgy, mint a Nappali dashboardon (house-device-card). az ok a hibakód (vacuum.fault) magyarul, a közös
+      // táblából (common/vacuum-text.js); a robot saját angol leírása (vacuum.status_desc) csak tartalék
       const why = err ? vacuumFaultText(s.attributes, true) : "";
       if (err) { cls = "v-err"; t = `Hiba${why ? ` · ${why}` : ""}`; }
       vc.querySelector(".ico ha-icon").setAttribute("icon", err ? "mdi:robot-vacuum-alert" : "mdi:robot-vacuum");
       const al = sr.querySelector(".pg .al"), sts = sr.querySelector(".sts");
       al.hidden = !err; if (sts) sts.hidden = err;
       if (err) setHtml(al.querySelector("span"), `<b>${esc(v.name)} elakadt vagy hibát jelez.</b> ${esc(why || (fault ? `Hibakód: ${fault}` : "Nézd meg a porszívót."))}`);
-      const db = sr.querySelector('.dock [data-pg="porszivo"]');
+      const db = sr.querySelector('.dock [data-pg="vacuum"]');
       if (db) db.classList.toggle("al", err);
       if (!first && was.verr === false && err) { fx.attention(db); fx.attention(al, 300); this._glass(); }
-      // a hiba megszűnésekor a statisztika-csempe újra látszik – az üvegét is számolni kell (a _glass() a rejtett elemet kihagyja; ha a
-      // hiba már a Porszívó oldal megnyitásakor fennállt, a csempe eltolása sosem készült el, és az ég teteje látszott benne)
+      // a hiba megszűnésekor a statisztika-csempe újra látszik – az üvegét is számolni kell (a _glass() a rejtett elemet
+      // kihagyja; ha a hiba már a Porszívó oldal megnyitásakor fennállt, a csempe eltolása sosem készült el: az ég teteje látszott benne)
       if (!first && was.verr === true && !err) this._glass();
       was.verr = err;
       const bs = st(v.battery), bat = !UN(bs) && isFinite(+bs.state) ? +bs.state : s?.attributes?.battery_level;
@@ -632,7 +634,7 @@ export class HouseRoomPanelView extends HTMLElement {
 
 applyMixins(HouseRoomPanelView, RoomPanelLayoutMixin, RoomPanelControlsMixin, RoomPanelVacuumMixin, RoomPanelClimateMixin, RoomPanelCoverMixin, RoomPanelWeatherMixin, RoomPanelConnectionMixin);
 
-if (!customElements.get("house-room-panel-view")) customElements.define("house-room-panel-view", HouseRoomPanelView);
+defineElement("house-room-panel-view", HouseRoomPanelView);
 
 // ---- a kártya: vékony burok a nézet körül ---------------------------------------------------------------
 // A HA a kártyaelemet bármikor eldobhatja és újat építhet (a kapcsolat helyreállásakor mindig). A burok a beállításához tartozó, már élő nézetet
@@ -667,6 +669,4 @@ export class HouseRoomPanel extends HTMLElement {
     if (this._hass) v.hass = this._hass;
   }
 }
-if (!customElements.get("house-room-panel")) customElements.define("house-room-panel", HouseRoomPanel);
-window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === "house-room-panel")) window.customCards.push({ type: "house-room-panel", name: "Szobapanel (NSPanel Pro, új)", description: "Egy szoba fali panelje 480 × 480-as kijelzőre a Nappali dizájnjával: hőmérséklet, lámpák, redőny, porszívó, időjárás" });
+defineElement("house-room-panel", HouseRoomPanel, { name: "Szobapanel (NSPanel Pro, új)", description: "Egy szoba fali panelje 480 × 480-as kijelzőre a Nappali dizájnjával: hőmérséklet, lámpák, redőny, porszívó, időjárás" });

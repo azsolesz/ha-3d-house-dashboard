@@ -7,21 +7,20 @@ import { callServiceResponse, wsDown } from "../common/ha-compat.js";
 // a PIN-nel védett oldalak kódját ellenőrző szkript (scripts_titkos.yaml); válasza: { ok: true | false, len: a kód hossza } – üres kódra csak a hossz számít
 const PIN_SCRIPT = "dashboard_settings_pin_check";
 
-// Telefonon (keskeny keret) az oldalak HA rácskártyái kevesebb oszloppal jelennek meg, mert 5 oszlopban a nevek és értékek egy betűre csonkultak.
-// Eszközök: NSPanelek 5, klímák 4, rendszerfigyelő 3 oszlop helyett 2; 3 oszlopban is csonkult a „Vendégszoba 1”. A dashboard konfigurációja nem
-// változik.
+// telefonon (keskeny keret) az oldalak HA rácskártyái kevesebb oszloppal – 5 oszlopban a nevek és értékek egy betűre csonkultak
+// (Eszközök: NSPanelek 5, klímák 4, rendszerfigyelő 3 oszlop → 2; 3 oszlopban is csonkult a „Vendégszoba 1”); a dashboard konfigurációja nem változik
 export const narrowGrids = (o) => {
   if (Array.isArray(o)) return o.map(narrowGrids);
   if (!o || typeof o !== "object") return o;
   const r = {};
   for (const k in o) r[k] = k === "tap_action" || k === "hold_action" ? o[k] : narrowGrids(o[k]); // a felugró ablakok tartalma marad
   if (r.type === "grid" && r.columns >= 3) r.columns = 2;
-  if (r.type === "grid" && r.cards?.some((c) => c.type === "custom:washing-machine-card")) r.columns = 1; // két oszlopban betűnként törne a szöveg
+  if (r.type === "grid" && r.cards?.some((c) => c.type === "custom:washing-machine-card")) r.columns = 1; // két oszlopban betűnként törik a szöveg
   return r;
 };
 
-// Önálló rész: a saját állapota a nyitott oldal, a feloldott PIN-es oldal, a közvetlen címmel nyitott oldal, a Több panel mozgása és a zárási
-// időzítők. A kerettel a host felületen át beszél (house-dashboard.js _pages). Nyilvános: current, toggleMore, armMoreTimeout, show,
+// Önálló rész: a saját állapota a nyitott oldal, a feloldott PIN-es oldal, a közvetlen címmel nyitott oldal, a Több panel mozgása
+// és a zárási időzítők; a kerettel a host felületen beszél (house-dashboard.js _pages). Nyilvános: current, toggleMore, armMoreTimeout, show,
 // showUnlocked, applyDeepLink, title, armTimeout, reset, dispose.
 /**
  * @typedef {object} PagesHost
@@ -66,22 +65,23 @@ export class Pages {
     const anim = on !== was && m.animate && !calm();
     if (on) {
       const g = this._host.hass()?.states[this._host.config().guest]?.state === "on";
-      // a gomb csempe: az ikon körben (.mi), mellette a felirat (.ml, ha nem fér ki, „…”-tal végződik)
+      // a gomb csempe – az ikon körben (.mi), mellette a felirat (.ml, ha nem fér ki: …)
       const lab = (icon, text) => `<span class="mi">${this._host.icon(icon)}</span><span class="ml">${text}</span>`;
       const pgBtn = (x, cls = "") => { const [t, i] = this.title(x); return `<button data-pg="${escapeHtml(x.id)}" class="${cls}">${lab(i, escapeHtml(t))}${x.pin ? `<ha-icon class="lk" icon="mdi:lock-outline"></ha-icon>` : ""}</button>`; };
       const pgs = this._host.config().pages || [], bottom = pgs.filter((x) => x.bottom);
       const top = [
         ...pgs.filter((x) => !x.bottom).map((x) => pgBtn(x)),
-        `<button data-tog="${this._host.config().guest}" class="${g ? "on" : ""}">${lab("mdi:account-group", "Vendég mód")}</button>`, // nincs „ · be” felirat: a bekapcsolt állapotot a gomb színe (.on) mutatja
+        // a „ · be” felirat nélkül – a bekapcsolt állapotot a gomb színe (.on) mutatja
+        `<button data-tog="${this._host.config().guest}" class="${g ? "on" : ""}">${lab("mdi:account-group", "Vendég mód")}</button>`,
         `<button data-act="wifi">${lab("mdi:wifi", "Vendég wifi")}</button>`,
-        // a szám az égő lámpák száma
+        // a dokkból ide került (a helyén a Riasztó); a szám az égő lámpáké
         ...(this._host.config().alarm ? [(() => { const lo = this._host.countLightsOn(); return `<button data-off class="${lo ? "" : "idle"}">${lab("mdi:lightbulb-group-off-outline", "Lámpák ki")}<span class="ct">${lo || ""}</span></button>`; })()] : []),
       ];
       // páratlan számú felső gombnál az utolsó kitölti a sort (styles.js: .more button … :nth-of-type(odd))
       m.innerHTML = [...top, ...(bottom.length ? [`<hr>`, ...bottom.map((x) => pgBtn(x, "wide"))] : [])].join("");
     }
-    // a nyitott Több panel is bezárul érintés nélkül (mint a szobaablak és az oldal); különben a Földszintre való visszaváltás
-    // után is takarná a ház jobb alsó részét
+    // a nyitott Több panel is bezárul érintés nélkül (mint a szobaablak és az oldal); különben a Földszintre
+    // való visszaváltás után is takarná a ház jobb alsó részét
     if (on && !was) this.armMoreTimeout(true);
     else if (!on) clearTimeout(this._moreTimer);
     // a dokk „Több” gombja kijelölt, amíg a panel nyitva van (styles.js .db[data-more].on)
@@ -91,7 +91,7 @@ export class Pages {
     this._moreAnim?.cancel();
     const fx = [{ opacity: 0, transform: "translateY(16px) scale(.55)" }, { opacity: 1, transform: "none" }];
     m.style.transformOrigin = this._host.isNarrow() ? "85% 100%" : "92% 100%";
-    // a mozgás idejére a panel üvege elmosás nélküli (.mv, a közös minta): a nyíló panel ne mossa el minden képkockán a hátteret
+    // a mozgás idejére elmosás nélküli üveg (.mv, a közös minta – a nyíló panel ne mossa el minden képkockán a hátteret)
     const mv = (a) => { if (!a) return; m.classList.add("mv"); const end = () => { if (this._moreAnim === a) m.classList.remove("mv"); }; a.addEventListener("finish", end); a.addEventListener("cancel", end); };
     if (on) {
       m.classList.add("on");
@@ -106,8 +106,8 @@ export class Pages {
     }
   }
 
-  // a Több panel zárási ideje a return_default másodperc (alapból 60; ha a visszaváltás ki van kapcsolva, akkor is 60), így a nézet
-  // visszaváltásával együtt zárul; a keret minden érintése, görgetése és billentyűleütése újraindítja (house-dashboard.js _idlePoke)
+  // a Több panel zárási ideje: return_default mp (alap 60; ha a visszaváltás ki van kapcsolva, akkor is 60) – így a nézet
+  // visszaváltásával együtt zárul; a keret minden érintése, görgetése, billentyűje újraindítja (house-dashboard.js _idlePoke)
   armMoreTimeout(open = !!this._host.frame()?.querySelector(".more.on")) {
     clearTimeout(this._moreTimer);
     const s = +(this._host.config()?.return_default ?? 60);
@@ -165,7 +165,7 @@ export class Pages {
     pg.classList.remove("sc");
     const grid = document.createElement("div");
     grid.className = "hac";
-    // wide_columns: PC-n (széles keret) ennyi oszlop jelenik meg (pl. a Fűtés 6 termosztátja 3 × 2-ben, nem két 930 px-es lapos sorban)
+    // wide_columns – PC-n (széles keret) ennyi oszlop (pl. a Fűtés 6 termosztátja 3 × 2-ben, nem két 930 px-es lapos sorban)
     const cols = this._host.frame().classList.contains("wide") && p.wide_columns ? p.wide_columns : p.columns;
     if (cols) grid.style.setProperty("--cols", cols);
     b.replaceChildren(grid);
@@ -173,18 +173,19 @@ export class Pages {
     this.armTimeout();
   }
 
-  // Közvetlen cím egy oldalhoz: …/fooldal?oldal=<id> (pl. redonyok, futes – telefonról vagy a tablet előtöltő automatizmusából). Az eszközablak címe ?eszkoz=<entitás> (device-link.js). Paraméter nélküli címre visszatérve
-  // az így megnyitott oldal bezárul (a kézzel megnyitottat nem zárja be).
+  // közvetlen cím egy oldalhoz: …/fooldal?oldal=<id> (redonyok, futes – telefonról, vagy a tablet előtöltő
+  // automatizmusából; nincs Eszközök oldal, az eszközablak címe ?eszkoz=<entitás>, device-link.js). Paraméter nélküli címre visszatérve az így
+  // megnyitott oldal bezárul (a kézzel megnyitottat nem zárja be).
   applyDeepLink() {
     if (!this._host.frame()) return;
-    this._host.applyLogLink(); // ?naplo=<kamera>&esemeny=<id> – a telefonos kamera-értesítés koppintása (camera-link.js)
+    this._host.applyLogLink(); // ?naplo=<kamera>&esemeny=<id> – a telefonos kamera-push koppintása (camera-link.js)
     this._host.applyDeviceLink(); // ?eszkoz=<entitás> – az eszközablak (device-link.js; pl. a mosógép „Kész a mosás” értesítése)
     const id = new URLSearchParams(location.search).get("oldal");
     if (id && (this._host.config().pages || []).some((p) => p.id === id)) { if (this._current !== id) this.show(id); this._deepLink = id; }
     else if (this._deepLink) {
       if (this._current === this._deepLink) this.show(null);
-      // PIN-es oldalra mutató közvetlen cím: az oldal még nem nyílt meg, a PIN-kérője látszik. A paraméter nélküli címre visszalépve ez is bezárul, mint a
-      // többi közvetlen címmel nyitott réteg.
+      // PIN-es oldalra mutató közvetlen cím: az oldal még nem nyílt meg, a PIN-kérője látszik – a paraméter nélküli címre visszalépve ez is
+      // bezárul, mint a többi közvetlen címmel nyitott réteg
       else for (const pin of /** @type {any} */ (this._host.frame().querySelectorAll(".pin"))) if (pin._pageId === this._deepLink && !pin._out) pin._close?.();
       this._deepLink = null;
     }

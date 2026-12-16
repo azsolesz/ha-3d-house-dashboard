@@ -1,21 +1,20 @@
-// =====================================================================================================================
-// A szobapanel nyomkövetése. A VALÓDI panelről (NSPanel Pro, HA Companion app) nincs képernyőkép és konzol. A lap az életciklusát (elrejtés,
-// ébredés, befagyás, kapcsolat, a kártya újraépítése, a friss adat lekérésének ideje) mindig gyűjti a memóriában (legfeljebb 400 esemény:
+// ===================================================================================================================== A szobapanel
+// nyomkövetése – a VALÓDI panelről (NSPanel Pro, HA Companion app) nincs képernyőkép és konzol. A lap az életciklusát (elrejtés, ébredés,
+// befagyás, kapcsolat, a kártya újraépítése, a friss adat lekérésének ideje) mindig gyűjti a memóriában (legfeljebb 400 esemény:
 // window.houseRoomPanelTrace – a fej nélküli próbák innen olvassák), elküldeni viszont csak akkor küldi, ha a dashboard beállításában a
-// `debug` egy gyűjtő címe (egy HTTP-cím, a /t végponttal): oda POST-olja a sorokat (text/plain). Miért nem a HA-ba: a panelek felhasználói
-// nem rendszergazdák (a system_log.write tiltott nekik), és a HA felé menő csatornák (felhasználói adat, Napló) a panelről nem érkeztek meg –
-// a saját gyűjtő független a HA-tól, a Strimmertől és a websockettől. A gyűjtő válasza egyszeri parancsot adhat: { "reload": true } → a lap
-// újratölt (hibakereséshez, hogy ne kelljen a panelt újraindítani). A gyűjtőt csak ideiglenesen érdemes futtatni; hibakeresés után a debug
-// kulcsot ki kell venni a beállításból.
-// =====================================================================================================================
+// `debug` egy gyűjtő címe: oda POST-olja a sorokat (text/plain). Miért nem a HA-ba: a panelek felhasználói nem rendszergazdák (a
+// system_log.write tiltott nekik), és a HA felé menő csatornák (felhasználói adat, Napló) a panelről nem érkeztek meg – a saját gyűjtő
+// független a HA-tól, a Strimmertől és a websockettől. A gyűjtő válasza egyszeri parancsot adhat: { "reload": true } → a lap újratölt
+// (hibakereséshez, hogy ne kelljen a panelt újraindítani). Gyűjtő: (ideiglenesen futtatandó; a munka végén leállítani, a debug kulcsot
+// kivenni). =====================================================================================================================
 const T = (window.houseRoomPanelTrace = window.houseRoomPanelTrace || { url: "", room: "", buf: [], seq: 0, timer: 0, hooked: false });
 const p2 = (n) => String(n).padStart(2, "0");
 
 export const traceOn = (room, url) => { T.room = room || "?"; T.url = typeof url === "string" && /^https?:\/\//.test(url) ? url : ""; };
 export const tracing = () => !!T.url;
-// a drágább nyomok (minden ws-üzenet számlálása, a hass-változások és a felület „ujjlenyomata” az ébredési ablakban, a REST-diff) csak
-// gyűjtővel (debug) vagy a lap ?trace paraméterével futnak – a fej nélküli ébredés-próba ezzel kéri; az olcsó életciklus-sorok (rejtve,
-// ébredés, REST-idő) mindig a memóriába kerülnek
+// a drágább nyomok (minden ws-üzenet számlálása, a hass-változások és a felület „ujjlenyomata” az ébredési ablakban, a REST-diff)
+// csak gyűjtővel (debug) vagy a lap ?trace paraméterével futnak – a fej nélküli ébredés-próba ezzel kéri (room-panel-wakeup.mjs); az olcsó
+// életciklus-sorok (rejtve, ébredés, REST-idő) mindig a memóriába kerülnek
 T.deep = /[?&]trace\b/.test(location.search);
 export const deepTrace = () => !!T.url || T.deep;
 // a lap kezeletlen hibái is a nyomok közé kerülnek (a valódi panelen nincs konzol)
@@ -26,13 +25,13 @@ if (!T.hooked) {
 }
 export function trace(k, d) {
   T.buf.push([Date.now(), k, d == null ? "" : String(d)]);
-  if (T.buf.length > 400) T.buf.shift(); // legfeljebb 400 esemény
+  if (T.buf.length > 400) T.buf.shift(); // 160 → 400 (több esemény ébredésenként)
 }
 // ms múlva egy sorban elküldi az összegyűlt eseményeket (az időpontok az elsőhöz mérve, ms-ban); ms = 0: azonnal (elrejtéskor, keepalive-val)
 export function traceFlush(ms = 0) {
   if (!T.url) return;
   clearTimeout(T.timer);
-  // egy küldésben legfeljebb 100 esemény / ~50 KB (a maradékot a következő küldés viszi, sikeres küldés után azonnal); a gyűjtő
+  // kérésenként legfeljebb 100 esemény / ~50 KB (a maradékot a következő küldés viszi, sikeres küldés után azonnal); a gyűjtő
   // elérhetetlenségekor az események visszakerülnek, nem-JSON válasznál (a küldés megtörtént) nem
   const send = () => {
     if (!T.buf.length) return;

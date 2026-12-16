@@ -1,10 +1,10 @@
 // =====================================================================================================================
-// icons.js – a dashboard saját ikonkészlete. A Solar készlet (480 Design, CC BY 4.0) kiválasztott ikonjai + néhány saját rajz,
-// soron belüli SVG-ként: nem kell hozzá <ha-icon>, betűtípus vagy külön bővítmény, és HA nélkül (próbaoldal) is ugyanúgy
-// rajzolódik.
+// icons.js – a dashboard saját ikonkészlete (a 2026-os dizájnhoz).
+// A Solar készlet (480 Design, CC BY 4.0) kiválasztott ikonjai + néhány saját rajz, soron belüli SVG-ként: nem kell hozzá
+// <ha-icon>, betűtípus vagy külön bővítmény, és HA nélkül (próbaoldal) is ugyanúgy rajzolódik.
 //
-// Minden ikonnak két állapota van: kikapcsolva vonalas, bekapcsolva kéttónusú telt – ugyanaz a forma, ezért az állapotváltás nem
-// „ugrik”. A szín a szöveg színe (currentColor), a méret a betűméret (1em): a hívó a font-size-zal és a color-ral állítja.
+// Minden ikonnak két állapota van: kikapcsolva vonalas, bekapcsolva kéttónusú telt – ugyanaz a forma, ezért az állapotváltás
+// nem „ugrik”. A szín a szöveg színe (currentColor), a méret a betűméret (1em): a hívó a font-size-zal és a color-ral állítja.
 //
 //   iconSvg("sofa-2")        → vonalas (ki)
 //   iconSvg("sofa-2", true)  → kéttónusú telt (be)
@@ -26,10 +26,14 @@ const floor = (digit) => [
 ];
 const solid = (inner) => [`<g fill="currentColor">${inner}</g>`, `<g fill="currentColor">${inner}</g>`]; // telt jel mindkét állapotban
 const both = (inner) => [`<g ${LINE}>${inner}</g>`, `<g ${LINE.replace('stroke-width="1.5"', 'stroke-width="2"')}>${inner}</g>`]; // vonalrajz: a telt változat vastagabb vonal
-const BABY = '<circle cx="12" cy="12.6" r="8"/><path d="M4.3 10.6a2 2 0 0 0 0 4M19.7 10.6a2 2 0 0 1 0 4M12 4.6c-1.2-1.6.2-3 1.5-2.4 1 .5.8 2-.3 2.1M7.6 12.4c.5.8 2 .8 2.5 0M13.9 12.4c.5.8 2 .8 2.5 0M10.4 16.2c.8.8 2.4.8 3.2 0"/>';
+const babyFace = (eyes) => {
+  const face = `<circle cx="12" cy="12.6" r="8"/><path d="M4.3 10.6a2 2 0 0 0 0 4M19.7 10.6a2 2 0 0 1 0 4M12 4.6c-1.2-1.6.2-3 1.5-2.4 1 .5.8 2-.3 2.1M10.4 16.2c.8.8 2.4.8 3.2 0"/>${eyes}`;
+  return [`<g ${LINE}>${face}</g>`, `<circle cx="12" cy="12.6" r="8" fill="currentColor" opacity=".3"/><g ${LINE}>${face}</g>`];
+};
 const CUSTOM = {
-  // alvó baba: a Solarban nincs babafej
-  "baby-sleeping": [`<g ${LINE}>${BABY}</g>`, `<circle cx="12" cy="12.6" r="8" fill="currentColor" opacity=".3"/><g ${LINE}>${BABY}</g>`],
+  // A gyerekszoba két állapotánál csak a szem rajza tér el.
+  "baby-awake": babyFace('<g fill="currentColor" stroke="none"><circle cx="8.85" cy="12.35" r="1.15"/><circle cx="15.15" cy="12.35" r="1.15"/></g>'),
+  "baby-sleeping": babyFace('<path d="M7.6 12.4c.5.8 2 .8 2.5 0M13.9 12.4c.5.8 2 .8 2.5 0"/>'),
   "floor-0": floor('<ellipse cx="12" cy="14.6" rx="1.9" ry="2.7"/>'),
   "floor-1": floor('<path d="m10.8 13.2 1.6-1.3v5.4"/>'),
   "floor-m1": floor('<path d="M8.6 14.8h2.2M12.9 13.2l1.6-1.3v5.4"/>'),
@@ -39,14 +43,14 @@ const CUSTOM = {
   gate: both('<path d="M3.5 20V8.2M20.5 20V8.2M3.5 9.5c2.6-2 5.4-3 8.5-3s5.9 1 8.5 3M3.5 20h17M12 6.5V20M7.7 7.4V20M16.3 7.4V20M3.5 14h17"/>'),
   "gate-open": both('<path d="M3.5 20V8.2M20.5 20V8.2M3.5 9.5c1.6-1.2 3.2-2 5-2.5M20.5 9.5c-1.6-1.2-3.2-2-5-2.5M8.5 7V20M15.5 7V20M3.5 20h5M15.5 20h5M3.5 14h5M15.5 14h5"/>'),
   circle: both('<circle cx="12" cy="12" r="8.5"/>'),
-  // lejátszás-vezérlők telten (a Solar kéttónusú változata ferdén / félbe vágott, gombon törötten hatott) lejátszás / szünet
-  // egy jelben (a „Lejátszás / szünet” gombon)
+  // lejátszás-vezérlők telten (a Solar kéttónusú változata ferdén / félbe vágott, gombon törötten hatott – a terv telt jelei)
+  // lejátszás / szünet egy jelben (a „Lejátszás / szünet” gombon)
   "play-pause-solid": solid('<path d="M4 6.6a1 1 0 0 1 1.52-.85l7.1 4.5a1.38 1.38 0 0 1 0 2.34l-7.1 4.5A1 1 0 0 1 4 16.25Z"/><rect x="15" y="5.5" width="2.6" height="13" rx="1.3"/><rect x="19.4" y="5.5" width="2.6" height="13" rx="1.3"/>'),
   "play-solid": solid('<path d="M8 5.6a1 1 0 0 1 1.52-.85l9.6 6.07a1.38 1.38 0 0 1 0 2.36l-9.6 6.07A1 1 0 0 1 8 18.4Z"/>'),
   "pause-solid": solid('<rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/>'),
   "stop-solid": solid('<rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/>'),
-  // radiátor: négy tag, két összekötő cső, lábak fényfüzér (ívelt vezeték, három lógó izzó) – a Solarban nincs; a gyerekszoba
-  // szobapanelje és a szobaablak használja
+  // radiátor: négy tag, két összekötő cső, lábak
+  // fényfüzér (ívelt vezeték, három lógó izzó) – a Solarban nincs; a gyerekszoba szobapanelje és a szobaablak használja
   "string-lights": both('<path d="M2.5 5.5c4.5 4.6 14.5 4.6 19 0M6.5 8.6v1.6M12 9.9v1.6M17.5 8.6v1.6"/><circle cx="6.5" cy="12.4" r="2.1"/><circle cx="12" cy="13.7" r="2.1"/><circle cx="17.5" cy="12.4" r="2.1"/>'),
   // WC (oldalnézet: tartály, ülőke, csésze, talp) – a Solarban nincs
   toilet: both('<path d="M4.5 11V4.5A1.5 1.5 0 0 1 6 3h2a1.5 1.5 0 0 1 1.5 1.5V11M3.5 11h17M4.5 11c0 3 1.7 5 4 6l-.5 4h7l-.5-4c3-.9 5-3 5.5-6"/>'),
@@ -82,11 +86,11 @@ export const MDI_TO_ICON = {
   minus: "minus", plus: "add", fullscreen: "maximize", "chevron-right": "alt-arrow-right", "chevron-left": "alt-arrow-left", "chevron-up": "alt-arrow-up", "chevron-down": "alt-arrow-down",
   water: "waterdrop", "checkbox-multiple-marked-outline": "checklist-minimalistic", "thermometer-lines": "temperature", "weather-windy": "wind",
   "umbrella-outline": "umbrella", "umbrella-closed-outline": "umbrella", alert: "danger-triangle", "map-marker-outline": "map-point", "weather-night": "moon",
-  // a teljes készlet (a forrásban előforduló összes mdi-név; ami kimaradt – pl. zigbee –, az szándékosan MDI marad)
+  // a teljes készlet (a forrásban előforduló összes mdi-név; ami kimaradt – pl. zigbee –, az szándékosan a régi marad)
   "access-point": "wi-fi-router", "access-point-plus": "wi-fi-router", account: "user-rounded", "air-conditioner": "conditioner-2", "air-filter": "wind",
   "air-humidifier": "waterdrops", "air-purifier": "wind", "alarm-light-outline": "siren-rounded", "alert-circle-outline": "danger-circle", "alert-decagram": "danger",
   "alert-octagon": "danger", "alert-outline": "danger-triangle", "arrow-all": "move", "arrow-oscillating": "sort-horizontal", "arrow-u-left-top": "undo-left",
-  "baby-face-outline": "baby-sleeping",
+  "baby-face": "baby-awake", "baby-face-outline": "baby-sleeping",
   autorenew: "refresh", "backspace-outline": "backspace", battery: "battery-full", "battery-50": "battery-half", "battery-alert": "battery-low",
   "battery-alert-variant-outline": "battery-low", "battery-charging": "battery-charge", "bell-off-outline": "bell-off", "bell-ring": "bell-bing", "bell-ring-outline": "bell-bing",
   bicycle: "bicycling", broom: "broom", brush: "flat-brush", "bullhorn-outline": "megaphone", "calendar-alert": "calendar-mark", "calendar-arrow-left": "calendar",
@@ -111,7 +115,8 @@ export const MDI_TO_ICON = {
   "volume-high": "volume-loud", "volume-medium": "volume-small", "volume-minus": "volume-small", "volume-mute": "muted", "volume-off": "volume-cross", "volume-plus": "volume-loud",
   "water-alert": "waterdrops", "weather-lightning": "cloud-bolt", "weather-partly-cloudy": "cloud-sun-2", "weather-snowy": "cloud-snowfall", "window-open-variant": "window-frame",
   "window-shutter": "blinds-closed", "window-shutter-alert": "blinds-closed", "window-shutter-open": "blinds-open",
-  // a Több oldalak, ablakok és a konfig maradék mdi-ikonjai; a szárító külön rajzot kap, nem a mosógépét
+  // az élő átnézés után – a Több oldalak, ablakok és a konfig maradék mdi-ikonjai; a szárító külön
+  // rajzot kap, nem a mosógépét
   "account-voice": "user-speak", "alarm": "alarm", "album": "vinyl-record", "arrow-up-bold": "arrow-up", "atom": "atom", "battery-10": "battery-low",
   "battery-100": "battery-full", "battery-20": "battery-low", "battery-30": "battery-half", "battery-40": "battery-half", "battery-60": "battery-half",
   "battery-70": "battery-full", "battery-80": "battery-full", "battery-90": "battery-full", "battery-charging-10": "battery-charge",
@@ -122,7 +127,10 @@ export const MDI_TO_ICON = {
   "blinds-horizontal": "blinds-closed", "bluetooth-audio": "bluetooth-wave", "brightness-4": "moon", "brightness-6": "sun", "brush-variant": "flat-brush",
   "bug-outline": "bug", "bullhorn": "megaphone", "calendar-month": "calendar", "cellphone-sound": "smartphone-vibration", "circle-double": "record-circle",
   "circle-outline": "circle", "cpu-64-bit": "cpu", "creation-outline": "magic-stick-3", "devices": "devices", "doorbell-video": "videocamera-record",
-  "dots-grid": "widget", "ear-hearing": "headphones-round-sound", "equalizer": "tuning-2", "fan-auto": "fan", "fan-clock": "fan", "flash": "bolt", "lightning-bolt": "bolt", "heat-pump-outline": "conditioner", "receipt-text-outline": "notes-minimalistic", /* Energia oldal*/ "undo-variant": "undo-left", /* Számlák ablak (visszavonás)*/
+  "dots-grid": "widget", "ear-hearing": "headphones-round-sound", "equalizer": "tuning-2",
+    "fan-auto": "fan", "fan-clock": "fan", "flash": "bolt", "lightning-bolt": "bolt",
+    "heat-pump-outline": "conditioner", "receipt-text-outline": "notes-minimalistic", /* Energia oldal */
+    "undo-variant": "undo-left", /* Számlák ablak (visszavonás) */
   "hand-back-left": "hand-stars", "hand-back-right": "hand-stars", "hand-clap": "hand-heart", "hand-wave": "hand-shake", "harddisk": "ssd-square",
   "head-cog-outline": "cpu-bolt", "headphones": "headphones-round", "heart-pulse": "heart-pulse", "home-export-outline": "logout-2",
   "led-on": "lightbulb-bolt", "led-strip": "lightbulb-minimalistic", "led-strip-variant": "lightbulb-minimalistic", "lightbulb-auto-outline": "lightbulb-bolt",
@@ -160,9 +168,9 @@ const slashed = (name) => {
   return [`${cut}<g mask="url(#${id})">${line}</g>${bar(1.5)}`, `${cut}<g mask="url(#${id})">${line}</g>${bar(1.5)}`];
 };
 
-// „lit” változat a kéttónusú pajzsokból – a test teljesen telt, a belső jel (hold, kulcslyuk …) kivágva. A dokk élesített riasztógombja
-// használja: a Solar 50%-os teste a sötét üveglencsén fakó, sötétes lenne. Feltétel: az „on” rajz első útvonala a test (opacity=".5"), a
-// többi a jel.
+// „lit” változat a kéttónusú pajzsokból – a test teljesen telt, a belső jel (hold, kulcslyuk …) kivágva. A dokk élesített
+// riasztógombja használja: a Solar 50%-os teste a sötét üveglencsén fakó, sötétes lenne. Feltétel: az „on”
+// rajz első útvonala a test (opacity=".5"), a többi a jel.
 const lit = (name) => {
   const [line, on] = SOLAR[name] || CUSTOM[name], parts = on.match(/<path[^>]*\/>/g), id = `lt-${name}`;
   const glyph = parts.slice(1).join("").replace(/fill="currentColor"/g, 'fill="#000"');

@@ -7,15 +7,20 @@ export const PAGES_CSS = `
       @keyframes pgin { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
       /* a tartalom a fejléc alá görög; görgetés közben (.sc) a fejléc matt üvegsáv lesz, nyugalomban átlátszó (iOS-szerű) */
       .pg-h { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 22px 24px 14px;
-        border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, box-shadow .3s, -webkit-backdrop-filter .3s, backdrop-filter .3s; }
-      .page.sc .pg-h { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-        box-shadow: 0 8px 24px rgba(0,0,0,.28);  background: var(--d-pop-bg); border-bottom-color: transparent; }
+        border-bottom: 1px solid transparent; }
+      /* az üvegsáv külön rétegen úszik be: csak az átlátszósága animál, az elmosás nem (az minden képkockán újrafestene) */
+      .pg-h::after { content: ""; position: absolute; inset: 0 0 -1px; z-index: -1; pointer-events: none;
+        -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 8px 24px rgba(0,0,0,.28); background: var(--d-pop-bg);
+        opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+      .page.sc .pg-h::after { opacity: 1; visibility: visible; transition: opacity .3s; }
       .page.sc .pgx {  background: var(--d-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
       .pg-h h1 { margin: 0;  font-size: 28px; font-weight: 600; letter-spacing: -.01em;  text-shadow: 0 1px 2px rgba(0,0,0,.35), 0 2px 14px rgba(0,0,0,.3); }
       .pgx { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 28px; /* a kártyák üvege */
         -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); transition: transform .12s;  border: 0; background: var(--glass-bg); box-shadow: var(--d-hl), var(--d-glass-sh); }
       .pgx:active { transform: scale(.94); }
       .pg-b { position: absolute; inset: 0; overflow: auto; padding: 96px 24px 32px; scrollbar-width: none; } /* felül: a fejléc magassága (22 + 56 + 14) + 4 */
+      /* a Rendszer oldal csempéi a saját szakaszukhoz görgetnek: a cél a fejléc alá érkezzen, ne mögé */
+      .pg-b { scroll-padding-top: 96px; }
       .hac { display: grid; grid-template-columns: repeat(var(--cols, auto-fill), minmax(280px, 1fr)); gap: 14px; align-items: start; }
       .hac > * { min-width: 0; }
       /* oldal megnyitásakor a csempék lépcsőzetesen úsznak be (egyszeri, a beszúráskor) */

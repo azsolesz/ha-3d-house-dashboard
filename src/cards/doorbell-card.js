@@ -1,13 +1,15 @@
+// =====================================================================================================================
 // house-doorbell-card – a Kapucsengő: a telefon `kapucsengo` nézete és a tablet csengetés-ablaka (a „Kapucsengő” automatizmus
-// browser_mod felugrója) ugyanezt a kártyát mutatja. A kamera-ablak dizájnja: fejléc (ikon, név, állapot; középen HD/4K), élőkép (house-camera
-// kép + hang WebRTC-n, a hang alapból BE, bal fent teljes képernyő, jobb lent Hang / Beszéd – a beszéd-csatorna megnyitáskor előre felépül)
+// browser_mod felugrója) ugyanezt a kártyát mutatja. A kamera-ablak dizájnja: fejléc (ikon, név, állapot; középen HD/4K), élőkép (house-camera:
+// kép + hang WebRTC-n, a hang alapból BE, bal fent teljes képernyő, jobb lent Hang / Beszéd – a beszéd-csatorna megnyitáskor előre felépül),
 // alatta a kapu: széles gomb, 1 mp-ig nyomva tartva nyit (mint a dokk kapugombja), a kapu állapota és állása rajta.
-// Beállítás: { type: custom:house-doorbell-card, stream: kaputelefon, stream_4k: kaputelefon_4k, camera: camera.cam_3, instance: frigate
-//   name: Kaputelefon, sound: true, gate: { script: script.gate_open_script, state: input_select.gate_state, position: sensor.gate_position_camera
-//   model: sensor.gate_position }
+// Beállítás: { type: custom:house-doorbell-card, stream: kaputelefon, stream_4k: kaputelefon_4k, camera: camera.cam_3, instance: frigate,
+//   name: Kaputelefon, sound: true, gate: { script: script.gate_open_script, state: input_select.gate_state, position: sensor.gate_position_camera,
+//   model: sensor.gate_position },
 //   ring: binary_sensor.doorbell_ring, after_gate_off: input_boolean.house_flag_7 (a tablet ablakánál: nyitás után a jelző ki →
 //   az automatizmus bezárja az ablakot), close: input_boolean.house_flag_7 (X a fejlécben: a jelzőt kikapcsolja – a browser_mod ablak
 //   dismissable: false, csak így zárható), go2rtc_url (csak teszt) }
+// =====================================================================================================================
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml, setCamViewOpen } from "../common/data.js";
 import { loadFonts } from "../common/fonts.js";
@@ -16,7 +18,7 @@ import { defineElement, navigate, callService } from "../common/ha-compat.js";
 import { HOST_TOKENS_CSS, bindHold } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
 import { closeButtonCss } from "../common/popup-chrome.js";
-import { gatePos, GateLive, noteHassClock } from "../common/gate.js";
+import { gateKnown, gatePos, GateLive, noteHassClock } from "../common/gate.js";
 import { E } from "../common/model/entities.js";
 const TAP_FX_SELECTOR = ".ccb, .fsb, .hq span"; // koppintás-visszajelzés (nuTapFx); a bezáróé a közös keretből (common/popup-chrome.js)
 
@@ -87,7 +89,8 @@ const DOORBELL_CSS = `
   .gate .gp { position: absolute; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none; }
   .gate .gp::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--gp, 100%); background: rgba(var(--gc, 240,198,116), .22);
     border-right: 2px solid rgba(var(--gc, 240,198,116), .7); transition: width 1.2s linear, background .4s, border-color .4s; }
-  .gate.live .gp::before { transition: width .2s linear, background .4s, border-color .4s; } /* élő kapumodellnél 5×/mp új érték; tartalék (kamera) módban az 1,2 mp-es siklás */
+  .gate.live .gp::before { transition: width .2s linear, background .4s, border-color .4s; } /* élő kapumodellnél 5×/mp új érték;
+    tartalék (kamera) módban az 1,2 mp-es siklás */
   .gate.open .gi { color: var(--c-warn);  background: rgba(var(--d-light), .22); }
   .gate.open .gt b { color: var(--c-warn); }
   .gate.moving .gp { opacity: 1; animation: dbgp 1.6s ease-in-out infinite; }
@@ -101,10 +104,13 @@ const DOORBELL_CSS = `
   .toast.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .ri.ring::after, .ccb.tlk.on::before, .gate.moving .gp { animation: none; } }
   /* teljes képernyő */
-  .fs { position: fixed; inset: 0; z-index: 10000; background: #000; /* teljesen fekete –.94-nél a dashboard (óra, ház) átütött a kép körül */ display: grid; place-items: center; }
+  .fs { position: fixed; inset: 0; z-index: 10000;
+    background: #000; /* teljesen fekete – .94-nél a dashboard (óra, ház) átütött a kép körül */ display: grid; place-items: center; }
   .fs .v { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3; overflow: hidden; }
   .fs .v house-camera { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .fs .top { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); /* iPhone – az óra / akku sávja (safe area) alá ne lógjon */ z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+  .fs .top { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
+    top: calc(14px + env(safe-area-inset-top, 0px)); /* iPhone – az óra / akku sávja (safe area) alá ne lógjon */ z-index: 1; display: flex;
+    align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
   .fs .top > * { pointer-events: auto; }
   .fs .x { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; --mdc-icon-size: 24px;
     color: #eee; backdrop-filter: blur(10px); -webkit-tap-highlight-color: transparent; transition: background .12s, transform .2s; }
@@ -162,7 +168,11 @@ export class HouseDoorbellCard extends HouseCard {
     loadFonts();
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     if (this._c && !this.shadowRoot.childElementCount) this._build(); // a setConfig előtt (HTML-ből) még nincs mit rajzolni
-    else { const ce = this.shadowRoot.querySelector(".card"); if (ce && this._ro) this._ro.observe(ce); if (this._cam && !this._cam.isConnected) this._mount(); } // ha az élőkép elveszett (teljes képernyőből lecsatolva), újra
+    // ha az élőkép elveszett (teljes képernyőből lecsatolva), újra
+    else {
+      const ce = this.shadowRoot.querySelector(".card");
+      if (ce && this._ro) this._ro.observe(ce);
+      if (this._cam && !this._cam.isConnected) this._mount(); }
     setCamViewOpen(this, true); // amíg ez látszik, a 3D kártya személyészlelés-értesítése nem ugrik fel
   }
 
@@ -196,7 +206,7 @@ export class HouseDoorbellCard extends HouseCard {
     });
     r.querySelector("[data-fs]").addEventListener("click", () => this._fullscreen());
     // X: a tablet ablakánál a jelző kikapcsolása – az automatizmus erre zárja az ablakot (az ablak maga nem zárható mással)
-    // Ha a close egy útvonal („/…”), az X oda navigál (a kapucsengő nézetből vissza a főoldalra)
+    // ha a close egy útvonal („/…”), az X oda navigál (a kapucsengő nézetből vissza a főoldalra)
     r.querySelector("[data-close]")?.addEventListener("click", () => {
       if (String(c.close).startsWith("/")) { navigate(c.close); return; }
       // a hívások a közös hívón át (common/ha-compat: callService) – a HA hibáját a kártya buborékja jelzi
@@ -231,7 +241,8 @@ export class HouseDoorbellCard extends HouseCard {
     if (pic) {
       const ph = Object.assign(document.createElement("img"), { className: "prev", alt: "", src: `${pic}${pic.includes("?") ? "&" : "?"}t=${Date.now()}` });
       slot.appendChild(ph);
-      // Csak az első valódi képkockánál tűnik el (nem az első adatnál, mert abban nem biztos, hogy van kép; és nem 15 mp után, mert akkor üres keret maradna)
+      // csak az első valódi képkockánál tűnik el (nem az első adatnál, mert abban nem biztos, hogy van kép; és nem 15 mp után, mert akkor üres
+      // keret maradna)
       const gone = () => { if (!ph.isConnected || this._cam !== el) return; if (camHasFrame(el)) { ph.classList.add("gone"); setTimeout(() => ph.remove(), 450); } else setTimeout(gone, 300); };
       setTimeout(gone, 300);
     }
@@ -242,11 +253,12 @@ export class HouseDoorbellCard extends HouseCard {
     this._sync?.();
   }
 
-  // kapu: 1 mp-ig nyomva tartva nyit (rövid koppintásra csak tájékoztat) – mint a dokk kapugombja Mozgó kapunál (Nyílik / Záródik) egy rövid
-  // koppintás is megállítja; megállt / nyugvó kapunál 1 mp-es nyomás
+  // kapu: 1 mp-ig nyomva tartva nyit (rövid koppintásra csak tájékoztat) – mint a dokk kapugombja
+  // mozgó kapunál (Nyílik / Záródik) egy rövid koppintás is megállítja; megállt / nyugvó kapunál 1 mp-es nyomás
   _bindGate(g) {
     const moving = () => ["Nyílik", "Záródik"].includes(this._hass?.states[this._c.gate.state]?.state);
     const go = (stop) => {
+      if (!gateKnown(this._hass, this._c.gate)) return this._toast("A kapu állapota ismeretlen. Ellenőrizd a kameraképet.");
       navigator.vibrate?.(30);
       const [d, s] = this._c.gate.script.split(".");
       callService(this._hass, d, s, {}, undefined, () => { g.classList.remove("sent"); this._toast("Kapu: a parancs nem sikerült"); });
@@ -254,7 +266,7 @@ export class HouseDoorbellCard extends HouseCard {
       this._toast(stop ? "Kapu: megállítás elküldve" : "Kapu: parancs elküldve");
       if (!stop && this._c.after_gate_off) { const dom = this._c.after_gate_off.split(".")[0]; setTimeout(() => callService(this._hass, dom, "turn_off", { entity_id: this._c.after_gate_off }), 1500); }
     };
-    bindHold(g, 1000, () => go(moving()), () => { if (moving()) go(true); else this._toast("A kapu nyitásához tartsd nyomva 1 mp-ig"); }, true);
+    bindHold(g, 1000, () => go(moving()), () => { if (!gateKnown(this._hass, this._c.gate) || moving()) go(true); else this._toast("A kapu nyitásához tartsd nyomva 1 mp-ig"); }, true);
   }
 
   _toast(t) {
@@ -274,15 +286,17 @@ export class HouseDoorbellCard extends HouseCard {
     ri.querySelector("ha-icon").setAttribute("icon", ring ? "mdi:bell-ring" : "mdi:doorbell");
     // kamera elérhetősége
     const cs = c.camera ? st(c.camera) : "ok";
-    if ((!cs || cs === "unavailable" || cs === "unknown") && !this._cam?.liveMode) this._setStatus("a kamera nem elérhető", true); // ha a stream megy, ne írja felül az élő feliratot
+    // ha a stream megy, ne írja felül az élő feliratot
+    if ((!cs || cs === "unavailable" || cs === "unknown") && !this._cam?.liveMode) this._setStatus("a kamera nem elérhető", true);
     // kapu
     const g = r.querySelector(".gate");
     if (g && c.gate) {
-      // az állás a kapumodellből élőben (common/gate.js – a kamera-osztályozó mozgás közben 3–7 mp-et késne)
-      const gs = st(c.gate.state), gp = gatePos(h, c.gate), pos = gp.pos;
+      // az állás a kapumodellből élőben (common/gate.js – a kamera-osztályozó mozgás közben 3–7 mp-et késett)
+      const known = gateKnown(h, c.gate), gs = known ? st(c.gate.state) : undefined, gp = gatePos(h, c.gate), pos = gp.pos;
       const mv = gs === "Nyílik" || gs === "Záródik", stp = !!gs?.startsWith("Megállt");
       let sub = "tartsd nyomva 1 másodpercig", title = "Kapu nyitása";
-      if (mv || stp) { title = stp ? "Megállt" : gs; sub = this._gateSub(pos, stp); }
+      if (!known) { title = "Nincs jel"; sub = "Ellenőrizd a kameraképet"; }
+      else if (mv || stp) { title = stp ? "Megállt" : gs; sub = this._gateSub(pos, stp); }
       else if (gs === "Nyitva") { const m = Math.floor((Date.now() - new Date(h.states[c.gate.state]?.last_changed || Date.now())) / 60000); title = "Kapu nyitva"; sub = `${m < 1 ? "most nyílt" : m < 60 ? `${m} perce` : `${Math.floor(m / 60)} órája`} · tartsd nyomva a záráshoz`; }
       g.querySelector(".gt b").textContent = title;
       g.querySelector(".gt small").textContent = sub;
@@ -292,7 +306,7 @@ export class HouseDoorbellCard extends HouseCard {
       g.classList.toggle("stopped", stp);
       g.classList.toggle("live", !!gp.live);
       if (mv || stp) g.style.setProperty("--gp", isFinite(pos) ? `${pos.toFixed(1)}%` : "100%");
-      (this._gateLive ||= new GateLive(() => this._gateNow(), (el, p, st) => this._gateText(el, p, st))).run(gp.moving || !!gp.settle);
+      (this._gateLive ||= new GateLive(() => this._gateNow(), (el, p, st) => this._gateText(el, p, st))).run(known && (gp.moving || !!gp.settle));
     }
   }
 
@@ -323,7 +337,7 @@ export class HouseDoorbellCard extends HouseCard {
     const key = (ev) => ev.key === "Escape" && fs.close();
     const fs = { v, close: () => {
       document.removeEventListener("keydown", key);
-      if (this._cam) this.shadowRoot.querySelector(".slot").prepend(this._cam); // lecsatolt kártyán is vissza a slotba, különben a host.remove() eldobná
+      if (this._cam) this.shadowRoot.querySelector(".slot").prepend(this._cam); // lecsatolt kártyán is vissza a slotba, különben a host.remove() eldobta
       host.remove();
       this._fs = null;
       this._sync?.();

@@ -1,9 +1,10 @@
-// A keret koppintásai: a fekete doboz nyoma, gombok, dokk, chipek; hosszú nyomásra a kapu és a bezárható chipek; a nézetek house-toast
-// eseménye, a buborék visszavonása, az oldal automatikus bezárásának újraindítása. Önálló rész: a saját állapota a koppintás-nyom időzítője; a
-// kerettel a host felületen át beszél (house-dashboard.js _interaction). A parancsküldés (call) és a HA-műveletek (action) a keret
-// szolgáltatásai (house-dashboard.js _call / _action). Nyilvános: bind, dispose.
+// house-dashboard-impl – a keret koppintásai: a fekete doboz nyoma, gombok, dokk, chipek; hosszú nyomásra a kapu és a bezárható chipek;
+// a nézetek house-toast eseménye, a buborék visszavonása, az oldal automatikus bezárásának újraindítása.
+// Önálló rész: a saját állapota a koppintás-nyom időzítője; a kerettel a host felületen beszél (house-dashboard.js _interaction).
+// A parancsküldés (call) és a HA-műveletek (action) a keret szolgáltatásai (house-dashboard.js _call / _action). Nyilvános: bind, bindChipHold, dispose.
 import { flightRecorderMark } from "../common/flight-recorder.js";
 import { NIGHT_EXCEPTIONS } from "../common/helpers.js";
+import { gateKnown } from "../common/gate.js";
 import { bindHold } from "../common/glass.js";
 
 /**
@@ -18,6 +19,7 @@ import { bindHold } from "../common/glass.js";
  * @property {() => any} map  a hő- / páratérkép (heat-map.js)
  * @property {() => any} dock  a dokk gyorsgombjai (dock-actions.js)
  * @property {() => any} alarm  a riasztó (alarm.js)
+ * @property {() => any} chipSheet  a „még N” chip ablaka (chip-sheet.js)
  * @property {() => any} config
  * @property {() => any} hass
  * @property {(domain: string, service: string, data: object, what?: string) => any} call
@@ -35,7 +37,7 @@ export class Interaction {
 
   bind() {
     const H = this._host, fr = H.frame();
-    // fekete doboz: minden koppintás nyoma, és 1 mp múlva annak nyoma, hogy túlélte (mi nyílt meg)
+    // fekete doboz – minden koppintás nyoma, és 1 mp múlva, hogy túlélte (mi nyílt meg)
     fr.addEventListener("pointerdown", (ev) => {
       const path = ev.composedPath();
       const n = path.find((x) => typeof x.className === "string" && /^(mk|cdot|pop|rp-|nseg|dock|seg|hb|chip|more|pg)/.test(x.className)) || path[0];
@@ -61,7 +63,8 @@ export class Interaction {
       if (t.dataset.pg) { H.pages().toggleMore(false); H.pages().show(t.dataset.pg); return; }
       if (t.hasAttribute("data-pgx")) { H.pages().show(null); return; }
       if (t.dataset.tog) { H.call("homeassistant", "toggle", { entity_id: t.dataset.tog }); return; } // hibakezeléssel
-      if (t.dataset.hold) return; // a hosszú nyomást lent kezeljük
+      if (t.hasAttribute("data-chips")) { H.pages().toggleMore(false); H.chipSheet().open(t); return; } // a „még N” ablaka (chip-sheet.js)
+      if (t.dataset.hold) return; // a hosszú nyomást a bindChipHold kezeli
       if (t.dataset.act) { // a beállítás actions.<név> művelete (bell, day, reminders, bills, shopping, wifi, music)
         const cfg = H.config().actions[t.dataset.act];
         H.pages().toggleMore(false);
@@ -71,16 +74,31 @@ export class Interaction {
     // Kapu: 1 mp-ig nyomva tartva nyit (rövid koppintásra csak tájékoztat) – a közös hosszú nyomás (common/glass.js bindHold). Mozgó
     // kapunál (Nyílik / Záródik) egy rövid koppintás is megállítja; megállt vagy nyugvó kapunál újra 1 mp-es nyomás kell. (Dupla koppintás
     // nem fordít vissza: a kapunyitó szkript mode: single, utána pedig már „Megállt”.)
-    const gateGo = () => {
+    const gateGo = (stop) => {
+      if (!gateKnown(H.hass(), H.config().gate)) return H.showToast("A kapu állapota ismeretlen. Ellenőrizd a kameraképet.");
       navigator.vibrate?.(30);
       const [d, s] = H.config().gate.script.split(".");
-      H.call(d, s, {}, "Kapu"); // hibakezeléssel: hiba esetén a buborék (aszinkron) felülírja az alábbit
+      H.showToast(stop ? "Kapu: megállítás elküldve" : "Kapu: parancs elküldve");
+      H.call(d, s, {}, "Kapu"); // hibakezeléssel – hiba esetén a buborék (aszinkron) felülírja az alábbit
     };
     const gateMoving = () => ["Nyílik", "Záródik"].includes(H.hass()?.states[H.config().gate.state]?.state);
-    bindHold(fr.querySelector(".gate"), 1000, () => { const mv = gateMoving(); gateGo(); H.showToast(mv ? "Kapu: megállítás elküldve" : "Kapu: parancs elküldve"); },
-      () => { if (gateMoving()) { gateGo(); H.showToast("Kapu: megállítás elküldve"); } else H.showToast("A kapu nyitásához tartsd nyomva 1 mp-ig"); });
-    // hosszan nyomva bezárható chipek (vendég mód): 1 mp nyomva tartás → kikapcsol, visszavonható; rövid koppintásra csak tájékoztat
-    const cs = fr.querySelector(".chips");
+    bindHold(fr.querySelector(".gate"), 1000, () => gateGo(gateMoving()),
+      () => { if (gateMoving()) gateGo(true); else H.showToast(gateKnown(H.hass(), H.config().gate) ? "A kapu nyitásához tartsd nyomva 1 mp-ig" : "A kapu állapota ismeretlen."); });
+    this.bindChipHold(fr.querySelector(".chips"));
+    fr.addEventListener("house-toast", (e) => { e.stopPropagation(); H.showToast(e.detail.text, e.detail.undo); });
+    fr.querySelector(".snack button").addEventListener("click", () => { const u = H.takeUndo(); H.showToast(""); u?.(); });
+    // oldal: 2 perc érintés nélkül vissza a házhoz
+    const pg = fr.querySelector(".page");
+    for (const t of ["pointerdown", "wheel", "scroll"]) pg.addEventListener(t, () => H.pages().armTimeout(), { passive: true, capture: true });
+    const pgb = pg.querySelector(".pg-b");
+    pgb.addEventListener("scroll", () => pg.classList.toggle("sc", pgb.scrollTop > 4), { passive: true });
+    // nincs nézetváltás vízszintes pöccintéssel – csak a dokk szintválasztója; a „Kívül” nézetben a húzás forgat
+  }
+
+  // hosszan nyomva bezárható chipek (vendég mód, éjszakai mód): 1 mp nyomva tartás → kikapcsol, visszavonható; rövid koppintásra csak
+  // tájékoztat. cs: a chipek doboza (a fejlécé, és a „még N” ablakáé – chip-sheet.js)
+  bindChipHold(cs) {
+    const H = this._host;
     let hT = null, hEl = null;
     const hEnd = () => { clearTimeout(hT); hT = null; hEl?.classList.remove("hold"); hEl = null; };
     cs.addEventListener("pointerdown", (ev) => {
@@ -97,7 +115,7 @@ export class Interaction {
         const ic = c.querySelector(".ic");
         if (ic) ic.innerHTML = H.icon("mdi:check");
         setTimeout(() => {
-          // Az éjszakai mód chipje nem entitást kapcsol ki: ma éjjelre szünetelteti (a kivétel-lista „mind”), illetve a szünetelőt visszaállítja.
+          // az éjszakai mód chipje nem entitást kapcsol ki: ma éjjelre szünetelteti (a kivétel-lista „mind”), ill. a szünetelőt visszaállítja
           if (e.startsWith("night:")) {
             const prev = H.hass()?.states[NIGHT_EXCEPTIONS]?.state, set = (v) => H.call("input_text", "set_value", { entity_id: NIGHT_EXCEPTIONS, value: v }, "Éjszakai mód");
             const off = e === "night:off";
@@ -117,13 +135,5 @@ export class Interaction {
     cs.addEventListener("pointerleave", hEnd);
     cs.addEventListener("pointercancel", hEnd);
     cs.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-hold]")) e.preventDefault(); });
-    fr.addEventListener("house-toast", (e) => { e.stopPropagation(); H.showToast(e.detail.text, e.detail.undo); });
-    fr.querySelector(".snack button").addEventListener("click", () => { const u = H.takeUndo(); H.showToast(""); u?.(); });
-    // oldal: 2 perc érintés nélkül vissza a házhoz
-    const pg = fr.querySelector(".page");
-    for (const t of ["pointerdown", "wheel", "scroll"]) pg.addEventListener(t, () => H.pages().armTimeout(), { passive: true, capture: true });
-    const pgb = pg.querySelector(".pg-b");
-    pgb.addEventListener("scroll", () => pg.classList.toggle("sc", pgb.scrollTop > 4), { passive: true });
-    // Nincs nézetváltás vízszintes pöccintéssel, csak a dokk szintválasztója; a „Kívül” nézetben a húzás forgat.
   }
 }

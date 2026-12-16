@@ -1,6 +1,7 @@
 // house-dashboard-impl – az emlékeztetők és az időzítők a főoldalon: a fejléc chipjeinek adata. Az ablak: cards/reminders-card.js
-// (actions.reminders – a chipről és a nap ablakából nyílik). Önálló rész: a saját állapota az élő lista (common/reminder-feed.js); a kerettel
-// a host felületen beszél (house-dashboard.js _reminders). Nyilvános: init, drop, setHass, chips.
+// (actions.reminders – a chipről és a nap ablakából nyílik).
+// Önálló rész: a saját állapota az élő lista (common/reminder-feed.js); a kerettel a host felületen beszél (house-dashboard.js _reminders).
+// Nyilvános: init, drop, setHass, chips.
 import { ReminderFeed } from "../common/reminder-feed.js";
 import { reminderChips } from "../common/domain/reminders.js";
 

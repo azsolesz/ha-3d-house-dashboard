@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { compareRanges } from "../body-ranges-check.mjs";
 import { fileURLToPath } from "node:url";
 import { load } from "./environment.mjs";
 
@@ -92,7 +92,8 @@ describe("body-ranges-check.mjs (a mérleg-integráció kódjával való összev
   const script = path.join(here, "..", "body-ranges-check.mjs");
   const available = fs.existsSync(INT) && fs.existsSync(script);
   it("0 eltérés az integrációval", { skip: available ? false : "nincs integráció / ellenőrző szkript", timeout: 120000 }, () => {
-    const output = execFileSync(process.execPath, [script, INT], { maxBuffer: 16 << 20, stdio: ["ignore", "pipe", "pipe"] }).toString();
-    assert.match(output, /\d+ összevetés, 0 eltérés/); // hibánál a szkript 1-es kilépési kóddal áll meg -> execFileSync kivételt dob
+    const { n, bad } = compareRanges(INT);
+    assert.ok(n > 0);
+    assert.equal(bad, 0);
   });
 });

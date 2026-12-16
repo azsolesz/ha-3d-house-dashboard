@@ -8,14 +8,12 @@
 // body-ranges-check.mjs [az integráció mappája] (alapértelmezés: /config/custom_components/bodymiscale). Eltérésnél a kilépési kód 1.
 // Az integráció frissítése után érdemes lefuttatni.
 // =====================================================================================================================
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const INT = process.argv[2] || "/config/custom_components/bodymiscale";
+
 const R = await import(path.join(here, "../src/common/body-ranges.js"));
 
 // A Python oldal: a scale.py, util.py és body_score.py betöltése csonkokkal; a rács referenciaértékei JSON-ként jönnek
@@ -76,27 +74,33 @@ for p in [x / 10 for x in range(50, 300)]:
     out["deduct"].append(["protein", "", p, bs._calculate_protein_deduct_score(p) == 0])
 print(json.dumps(out))
 `;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bodyranges-"));
-let ref;
-try {
-  fs.writeFileSync(path.join(tmp, "ref.py"), py);
-  ref = JSON.parse(execFileSync("python3", ["-I", path.join(tmp, "ref.py"), INT], { maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "inherit"] }).toString());
-} finally { fs.rmSync(tmp, { recursive: true, force: true }); }
-
-let bad = 0, n = 0;
-const eq = (a, b) => Math.abs(a - b) < 1e-9;
-const check = (ok, what) => { n++; if (!ok) { bad++; if (bad <= 30) console.log("ELTÉRÉS", what); } };
-for (const [k, v] of Object.entries(ref.fat)) { const [s, a] = k.split("|"); const j = R.fatScale(+a, s); check(v.every((x, i) => eq(x, j[i])), `zsírtáblázat ${k}: py ${v} js ${j}`); }
-for (const [k, v] of Object.entries(ref.muscle)) { const [s, h] = k.split("|"); const j = R.muscleScale(+h, s); check(v.every((x, i) => eq(x, j[i])), `izomtáblázat ${k}: py ${v} js ${j}`); }
-for (const [k, v] of Object.entries(ref.bone)) { const [s, w] = k.split("|"); const j = R.expectedBone(+w, s); check(eq(v, j), `csont ${k}: py ${v} js ${j}`); }
-for (const [k, v] of Object.entries(ref.bmr)) { const [s, w, a] = k.split("|"); const j = Math.ceil(R.normalBmr(+w, +a, s)); /* a lebegőpontos szorzat pontosan úgy, ahogy a Python is kapja */ check(v === j, `alapanyagcsere ${k}: py ${v} js ${j}`); }
-const BMI = { underweight: "Sovány", normal_or_healthy_weight: "Normál", slight_overweight: "Enyhe túlsúly", overweight: "Túlsúly", moderate_obesity: "Elhízás", severe_obesity: "Súlyos elhízás", massive_obesity: "Kóros elhízás" };
-for (const [b, v] of Object.entries(ref.bmi)) check(BMI[v] === R.bmiLabel(+b).label, `BMI ${b}: py ${v} js ${R.bmiLabel(+b).label}`);
-// a modul „normál” minősítése pontosan ott kezdődjön, ahol az integráció levonása 0
-for (const [kind, sex, v, noDeduct] of ref.deduct) {
-  const c = R.classify({ gender: sex || "female", age: 30, height: 170 }, { [kind === "visceral" ? "visceral_fat" : kind]: v, weight: 70 }, { calculation_mode: "xiaomi" });
-  const key = kind === "visceral" ? "visceral_fat" : kind, st = c[key]?.status?.cls;
-  check((st === "nm") === noDeduct, `${kind} ${sex} ${v}: integráció levonás nélkül=${noDeduct}, modul=${st}`);
+export function compareRanges(INT) {
+  const output = execFileSync("python3", ["-IB", "-c", py, INT], {
+    encoding: "utf8", maxBuffer: 64 << 20, timeout: 110000,
+  });
+  if (!output.trim()) throw new Error("A mérleg referenciafolyamata nem adott eredményt");
+  const ref = JSON.parse(output);
+  let bad = 0, n = 0;
+  const eq = (a, b) => Math.abs(a - b) < 1e-9;
+  const check = (ok, what) => { n++; if (!ok) { bad++; if (bad <= 30) console.log("ELTÉRÉS", what); } };
+  for (const [k, v] of Object.entries(ref.fat)) { const [s, a] = k.split("|"); const j = R.fatScale(+a, s); check(v.every((x, i) => eq(x, j[i])), `zsírtáblázat ${k}: py ${v} js ${j}`); }
+  for (const [k, v] of Object.entries(ref.muscle)) { const [s, h] = k.split("|"); const j = R.muscleScale(+h, s); check(v.every((x, i) => eq(x, j[i])), `izomtáblázat ${k}: py ${v} js ${j}`); }
+  for (const [k, v] of Object.entries(ref.bone)) { const [s, w] = k.split("|"); const j = R.expectedBone(+w, s); check(eq(v, j), `csont ${k}: py ${v} js ${j}`); }
+  for (const [k, v] of Object.entries(ref.bmr)) { const [s, w, a] = k.split("|"); const j = Math.ceil(R.normalBmr(+w, +a, s)); /* a lebegőpontos szorzat pontosan úgy, ahogy a Python is kapja */ check(v === j, `alapanyagcsere ${k}: py ${v} js ${j}`); }
+  const BMI = { underweight: "Sovány", normal_or_healthy_weight: "Normál", slight_overweight: "Enyhe túlsúly", overweight: "Túlsúly", moderate_obesity: "Elhízás", severe_obesity: "Súlyos elhízás", massive_obesity: "Kóros elhízás" };
+  for (const [b, v] of Object.entries(ref.bmi)) check(BMI[v] === R.bmiLabel(+b).label, `BMI ${b}: py ${v} js ${R.bmiLabel(+b).label}`);
+  // a modul „normál” minősítése pontosan ott kezdődjön, ahol az integráció levonása 0
+  for (const [kind, sex, v, noDeduct] of ref.deduct) {
+    const c = R.classify({ gender: sex || "female", age: 30, height: 170 }, { [kind === "visceral" ? "visceral_fat" : kind]: v, weight: 70 }, { calculation_mode: "xiaomi" });
+    const key = kind === "visceral" ? "visceral_fat" : kind, st = c[key]?.status?.cls;
+    check((st === "nm") === noDeduct, `${kind} ${sex} ${v}: integráció levonás nélkül=${noDeduct}, modul=${st}`);
+  }
+  if (!n) throw new Error("Üres összehasonlítás");
+  return { n, bad };
 }
-console.log(`${n} összevetés, ${bad} eltérés`);
-process.exit(bad ? 1 : 0);
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { n, bad } = compareRanges(process.argv[2] || "/config/custom_components/bodymiscale");
+  console.log(`${n} összevetés, ${bad} eltérés`);
+  process.exitCode = bad ? 1 : 0;
+}

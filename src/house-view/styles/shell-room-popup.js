@@ -8,7 +8,8 @@ export const shellRoomPopupCss = () => `
           scrollbar-width: none;
         }
         .pop.rp.wide { width: min(var(--pop-w-wide), calc(100% - 12px)); }
-        /* a nagyobb (52 px) gombokhoz a szöveg, az ikonok, a csempék és az ablak is ~1,2× (a kameranapló kivétel). A:host-on származtatott változók (--sec-size, --cl-*) a régi értéket öröklik, ezért itt újra kellenek */
+        /* a nagyobb (52 px) gombokhoz a szöveg, az ikonok, a csempék és az ablak is ~1,2× (a kameranapló kivétel).
+           A :host-on származtatott változók (--sec-size, --cl-*) a régi értéket öröklik, ezért itt újra kellenek */
         .pop.rp:not(.lgp) {
           --fs-l: 26px;
           --sec-size: var(--fs-xs); --hdr-name: var(--fs-m); --hdr-sum: var(--fs-xs); --close-size: 48px;

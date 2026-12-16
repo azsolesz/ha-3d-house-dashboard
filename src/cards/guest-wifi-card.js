@@ -8,12 +8,12 @@ import { MARQUEE_CSS, fitMarquee } from "../common/marquee.js";
 import { E } from "../common/model/entities.js";
 
 // =====================================================================================================================
-// house-guest-wifi-card – a vendég wifin (TP-Link Deco X50) most csatlakozott eszközök listája a „Vendég wifi” ablakban (a main
-// dashboard Több menüje → Vendég wifi), a QR-kód alatt. Ha a Vendég mód chipen nem fér ki minden név, itt látszik, kik azok. Adat:
-// sensor.guest_wifi_devices (egy command_line szenzor, 30 mp) – állapota a darabszám, a clients attribútum [{name, mac, ip, band}].
-// Sor: név (ha nem fér ki, fut – common/marquee.js) + a sáv (2,4 / 5 / 6 GHz). Az új sor oldalról beúszik (common/animations.js
-// slideIn). Csak akkor rajzol újra, ha a szenzor állapot-objektuma változott. Beállítás: { type: custom:house-guest-wifi-card,
-// entity?: sensor.guest_wifi_devices }
+// house-guest-wifi-card – a vendég wifin most csatlakozott eszközök listája a „Vendég wifi” ablakban (a main dashboard Több menüje
+// → Vendég wifi), a QR-kód alatt. Ha a Vendég mód chipen nem fér ki minden név, itt látszik, kik azok. Adat:
+// sensor.guest_wifi_devices (command_line szenzor, a router API-jából, 30 mp-enként) – állapota a darabszám, a clients attribútum
+// [{name, mac, ip, band}]. Sor: név (ha nem fér ki, fut – common/marquee.js) + a sáv (2,4 / 5 / 6 GHz). Az új sor oldalról beúszik
+// (common/animations.js slideIn). Csak akkor rajzol újra, ha a szenzor állapot-objektuma változott. Beállítás: { type:
+// custom:house-guest-wifi-card, entity?: sensor.guest_wifi_devices }
 // =====================================================================================================================
 const BANDS = { band2_4: "2,4 GHz", band5: "5 GHz", band6: "6 GHz", wired: "vezetékes" };
 

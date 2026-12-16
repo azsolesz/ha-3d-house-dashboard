@@ -1,19 +1,22 @@
 // =====================================================================================================================
-// popup-chrome.js – a felugró ablakok közös kerete: minden ablak egyforma – fejléc, bezáró gomb, méretek. Minden saját ablak ezt használja: a házkép ablakai
-// (szoba, TV, eszköz, porszívó, kamera, napló), a keret saját ablaka (előrejelzés, naptár, bevásárlás, értesítések, zene, vendég wifi, fűtés, beállítások),
-// a riasztó és a PIN-kérő, a kártyák saját bezárói (személy, eszköz, kapucsengő, bevásárlás, kameraértesítés, időjárás-figyelmeztetés, szobakamera) és a
-// teljes képernyős kamera.
+// popup-chrome.js – a felugró ablakok közös kerete.
+// Minden saját ablak ezt használja: a házkép ablakai (szoba, TV, eszköz, porszívó, kamera, napló), a keret saját ablaka (előrejelzés, naptár,
+// bevásárlás, értesítések, zene, vendég wifi, fűtés, beállítások), a riasztó és a PIN-kérő, a kártyák saját bezárói (személy, eszköz, kapucsengő,
+// bevásárlás, kameraértesítés, időjárás-figyelmeztetés, szobakamera) és a teljes képernyős kamera.
 //
-// A méretek a szobaablakéi: belső margó 20, ikonkör 50 (ikon 26), cím 21/600, állapotsor 13, bezáró 48. A változók (--pc-*) a DESIGN_TOKENS_CSS-ben vannak
-// (common/design.js), így minden komponens :host-ján élnek.
+// A méretek a szobaablakéi (nagyobb gombok): belső margó 20, ikonkör 50 (ikon 26), cím 21/600, állapotsor 13, bezáró 48.
+// A változók (--pc-*) a DESIGN_TOKENS_CSS-ben vannak (common/design.js), így minden komponens :host-ján élnek.
 //
 //   popupHeaderCss(hatókör)       a fejléc: .hd (sor) > [.bk vissza] .ri (ikonkör) .ht (b = cím, small = állapotsor) [gombok] .x (bezáró)
 //   popupHeaderHtml({ … })        ugyanez HTML-ként (a keret ablaka; a házkép a sajátját írja ugyanezekkel az osztályokkal)
-//   closeButtonCss(választó, o)   a bezáró gomb: halvány kör, megnyomásra összehúzódik és negyedet fordul; o.size: más méret (kis bezárók: értesítés, figyelmeztetés), o.rotate: false = csak összehúzódik (a teljes képernyőből kilépő ikon nem X); o.base: a gomb saját transform-ja (pl. elhelyező eltolás), ehhez fűzi a mozgást
+//   closeButtonCss(választó, o)   a bezáró gomb: halvány kör, megnyomásra összehúzódik és negyedet fordul (a riasztó ablakának X-e alapján);
+//                                 o.size: más méret (kis bezárók: értesítés, figyelmeztetés), o.rotate: false = csak összehúzódik
+//                                 (a teljes képernyőből kilépő ikon nem X); o.base: a gomb saját transform-ja (pl. elhelyező eltolás), ehhez fűzi a mozgást
 // A mozgás CSS-átmenet a megnyomás idejére (csak transform, nyugalomban semmi nem mozog), csökkentett mozgásnál nincs.
 // =====================================================================================================================
 
 // a fejléc (a házkép .pop-jában, a keret ablakában ugyanúgy)
+/** @param {string} scope */
 export const popupHeaderCss = (scope) => `
   ${scope} .hd { display: flex; align-items: center; gap: var(--pc-hd-gap, 14px); min-height: var(--pc-x, 48px); }
   ${scope} .ri { flex: none; width: var(--pc-ico, 50px); height: var(--pc-ico, 50px); border-radius: 50%; display: grid; place-items: center;
@@ -25,7 +28,8 @@ export const popupHeaderCss = (scope) => `
     text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   ${scope} .ht small:empty { display: none; }`;
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** @param {unknown} s */
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }))[c]);
 
 // a fejléc HTML-je; icon: mdi-név (üres: nincs ikonkör), sub: az állapotsor szövege (üres: nem látszik), extra: a cím és az X közé (gombok)
 export const popupHeaderHtml = ({ icon = "", title = "", sub = "", extra = "", close = true } = {}) =>
@@ -34,6 +38,7 @@ export const popupHeaderHtml = ({ icon = "", title = "", sub = "", extra = "", c
   (close ? `<button class="x" data-close title="Bezár"><ha-icon icon="mdi:close"></ha-icon></button>` : "");
 
 // a bezáró gomb
+/** @param {string} sel @param {{ size?: string, rotate?: boolean, base?: string }} [opts] */
 export const closeButtonCss = (sel, { size = "var(--pc-x, 48px)", rotate = true, base = "" } = {}) => {
   const press = `${base} scale(.88)${rotate ? " rotate(90deg)" : ""}`.trim();
   return `

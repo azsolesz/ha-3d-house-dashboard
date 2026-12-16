@@ -58,7 +58,7 @@ export const SHELL_CAMERA_MARKERS_CSS = `
         .cprev .img > * { width: 100%; height: 100%; --ha-card-border-radius: 0; }
         .cprev .cap { display: flex; justify-content: space-between; gap: 8px; color: var(--txt-2); white-space: nowrap;  font-size: 13px; padding: 7px 6px 2px; }
         .cprev .cap b { color: var(--primary-text-color, #fff);  font-weight: 600; }
-        /* ax: a pötty helye az előnézeten belül (a képernyő szélén az előnézet beljebb tolódik, a nyíl a pöttyre mutat) */
+        /* --ax: a pötty helye az előnézeten belül (a képernyő szélén az előnézet beljebb tolódik, a nyíl a pöttyre mutat) */
         .cprev::after { content: ""; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
           border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);  background: rgba(17,20,27,.8); border-color: var(--d-line); }
         /* személyészlelés értesítése a kamerája fölött (ha a kamera ezen a szinten van) */
@@ -69,6 +69,7 @@ export const SHELL_CAMERA_MARKERS_CSS = `
         .camt.anch .ctst:not(.cur):not(.out) { transform: scale(.92); }
         @keyframes ctpop { from { transform: scale(.12); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { .camt.anch .ctst { animation: none; } }
-        /* a kamera felé mutató kis nyíl (:after) törölve – az értesítés a kamera ikonjából nő ki enélkül is */
-        .pop.campop { width: min(336px, calc((100% - 12px) * .8)); /* 20 %-kal kisebb (420 → 336) */ transition: width .35s cubic-bezier(.4,0,.2,1), left .35s cubic-bezier(.4,0,.2,1), top .35s cubic-bezier(.4,0,.2,1); }
+        /* a kamera felé mutató kis nyíl (::after) nincs – az értesítés a kamera ikonjából nő ki enélkül is */
+        .pop.campop { width: min(336px, calc((100% - 12px) * .8)); /* 20 %-kal kisebb (420 → 336) */
+          transition: width .35s cubic-bezier(.4,0,.2,1), left .35s cubic-bezier(.4,0,.2,1), top .35s cubic-bezier(.4,0,.2,1); }
         .pop.campop .slot.cam { transition: aspect-ratio .35s cubic-bezier(.4,0,.2,1); }`;

@@ -1,13 +1,15 @@
 // house-3d-view – a main-dashboard 3D-s háza: egy szint (Földszint, Emelet) vagy a Kívül nézet; a keret (house-dashboard-impl, src/dashboard)
 // szintenként egy példányt hoz létre, és ő adja a helyét, a hő- / páratérképet, az alvást és a többi szint felé a kapcsolatot; a nézetet csak a keret
-// hozza létre (dashboard/floors.js: egy szint, bare, place, precip_behind). A ház képét a közös 3D-motor (src/engine) rajzolja; a jelölők, a
-// kamerapöttyök, a porszívó, a klíma légárama, a TV-képernyő és a szobakamera a 3D-ből vetítve követik a házat; koppintás a szobára: a ház-JSON
-// szobapoligonjai (rooms.json – a build készíti). A köd (.fog) maszk nélkül, a 3D-s vászon mögött van (a ház takarja); a csapadékot és a villámot a
-// keret rajzolja. A kártya funkciónként külön fájlokban van – mindegyik egy „mixin” osztály, amelyet ez a fájl fűz a HouseView-ra (common/mixins.js:
-// applyMixins). Itt csak az életciklus (setConfig, hass, csatolás / leválás), a váz (_renderShell) és az _update van. Színpad és 3D-motor: stage.js,
-// markers.js, render-state.js, engine-sync.js; felugró ablakok: popups.js (önálló rész), room-popup.js; funkciók: lights.js, covers.js, climate.js,
-// alarms.js, tv.js, vacuum.js, vacuum-popup.js; kamerák: cameras.js, camera-popup.js, camera-fullscreen.js, camera-log.js, camera-alerts.js,
-// room-cameras.js; stílusok: styles.js; szobageometria: room-geometry.js.
+// hozza létre (dashboard/floors.js: egy szint, bare, place, precip_behind).
+// A ház képét a közös 3D-motor (src/engine) rajzolja; a jelölők, a kamerapöttyök, a porszívó, a klíma légárama, a TV-képernyő és a
+// szobakamera a 3D-ből vetítve követik a házat; koppintás a szobára: a ház-JSON szobapoligonjai (rooms.json – a build készíti).
+// A köd (.fog) maszk nélkül, a 3D-s vászon mögött van (a ház takarja); a csapadékot és a villámot a keret rajzolja.
+// A kártya funkciónként külön fájlokban van – mindegyik egy „mixin” osztály, amelyet ez a fájl fűz a HouseView-ra (common/mixins.js:
+// applyMixins). Itt csak az életciklus (setConfig, hass, csatolás / leválás), a váz
+// (_renderShell) és az _update van. Színpad és 3D-motor: stage.js, markers.js, render-state.js, engine-sync.js;
+// felugró ablakok: popups.js (önálló rész), room-popup.js; funkciók: lights.js, covers.js, climate.js, alarms.js, tv.js, vacuum.js,
+// vacuum-popup.js; kamerák: cameras.js, camera-popup.js, camera-fullscreen.js, camera-log.js, camera-alerts.js, room-cameras.js;
+// stílusok: styles.js; szobageometria: room-geometry.js.
 import { calm } from "../common/animations.js";
 import { FLOORS } from "../common/data.js";
 import { moreInfo, callService, serviceFailText } from "../common/ha-compat.js";
@@ -31,6 +33,7 @@ import { ViewPopups, SEG_LENS, BACK_BTN } from "./popups.js";
 import { RenderStateMixin } from "./render-state.js";
 import { RoomCameras } from "./room-cameras.js";
 import { RoomPopup } from "./room-popup.js";
+import { Scene } from "./scene.js"; // a 3D-s jelenet a rétegeknek: vetítés, takarás (önálló rész)
 import { StageMixin } from "./stage.js";
 import { shellCss, VIEW_3D_CSS } from "./styles.js";
 import { adoptSharedStyles } from "../common/design.js";
@@ -40,6 +43,7 @@ import { Vacuum } from "./vacuum.js";
 import { Drafts } from "./drafts.js"; // huzat a nyitott ablakoknál / ajtóknál (önálló rész)
 import { RadiatorHeat } from "./radiator-heat.js"; // hőfodor a fűtő radiátorok fölött (önálló rész)
 import { DevicePopup } from "./device-popup.js"; // az eszközablak a szobaablak Eszközök csempéiről (önálló rész)
+import { BoilerMarker } from "./boiler-marker.js";
 import { Trash } from "./trash.js"; // a kuka a bejárati lépcső előtt (önálló rész)
 import { E } from "../common/model/entities.js";
 import { resolveWeatherEntity } from "../common/model/weather-entity.js";
@@ -65,9 +69,9 @@ export class HouseView extends HTMLElement {
       outdoor_temp: E.outdoorTemp, // a huzat hideg / meleg döntéséhez (drafts.js)
       // borús idő, eső, hó, villám; "auto": magától (common/model/weather-entity.js – a név a település miatt nem lehet a kódban)
       weather_entity: "auto",
-      // a csapadék-animáció (hulló eső, havas eső, jég; a hó nem – render-state.js) csak akkor fut, ha a jelenlegi óra csapadék-valószínűsége legalább ennyi (%); a vizes /
-      // havas felület továbbra is az időjárás állapotát követi. Ha a szenzor nem elérhető, csak az időjárás állapota számít; precip_prob_entity: null kikapcsolja, "auto":
-      // az időjárás-entitás nevéből (weather-entity.js)
+      // a csapadék-animáció (hulló eső, havas eső, jég; a hó nem – render-state.js) csak akkor, ha a jelenlegi óra csapadék-valószínűsége
+      // legalább ennyi (%); a vizes / havas felület továbbra is az időjárás állapotát követi. Ha a szenzor nem elérhető, marad a régi viselkedés (csak az időjárás állapota
+      // számít); precip_prob_entity: null kikapcsolja, "auto": az időjárás-entitás nevéből (weather-entity.js)
       precip_prob_entity: "auto",
       precip_min_prob: WET_PROB, // a kártyákkal közös 40 % (common/weather-icons.js)
       effects: true, // animációk: klíma légáramlás, csapadék, köd, porszívó, TV
@@ -98,12 +102,12 @@ export class HouseView extends HTMLElement {
       cam_alert_mute: 180, // az ✕-szel bezárt kamera értesítése ennyi mp-ig nem jön fel újra, akkor sem, ha új észlelés van (0 = csak az adott észlelésig)
       cam_alert_rotate: 8, // több egyidejű észlelésnél ennyi mp-enként váltják egymást
       popup_timeout: 60, // a felugró ablak ennyi mp érintés nélkül bezárul (0 = soha)
-      // kamerakép a szoba alapterületén (a szoba formájára vágva), amíg a szoba redőnye lent van; pillanatkép, refresh mp-enként élőkép: a kamera
-      // cam_streams small streamje (saját house-camera); ha nincs, vagy 16 mp alatt sem jön kép, refresh mp-enkénti pillanatkép show_when: ha meg van adva,
-      // a redőny helyett ez az entitás dönt (a kép akkor látszik, amikor „on”). Például a gyerekszoba kamerájának képe csak akkor látszik, amikor a gyerek
-      // alszik (a HA alvás-sablonja), nem a lehúzott redőnynél, mert az esti (napnyugtakori) redőnyzárás után ébren is látszana. Alapból üres: a valódi
-      // bejegyzés a dashboard beállításában van, mert a csomag a /local alatt bejelentkezés nélkül olvasható, a gyerek neve (az entitásnevekben is) nem
-      // kerülhet bele
+      // kamerakép a szoba alapterületén (a szoba formájára vágva), amíg a szoba redőnye lent van; pillanatkép, refresh mp-enként
+      // élőkép: a kamera cam_streams small streamje (saját house-camera); ha nincs, vagy 16 mp alatt sem jön kép, refresh mp-enkénti pillanatkép
+      // show_when: ha meg van adva, a redőny helyett ez az entitás dönt (a kép akkor látszik, amikor „on”). A gyerekszoba kamerájának képe csak akkor
+      // látszik, amikor a gyerek alszik (a HA alvás-sablonja) – nem a lehúzott redőnynél, mert az esti
+      // (napnyugtakori) redőnyzárás után ébren is látszana. Alapból üres: a valódi bejegyzés a dashboard beállításában van (config/dashboard-main), mert a
+      // csomag a /local alatt bejelentkezés nélkül olvasható, a gyerek neve (az entitásnevekben is) nem kerülhet bele
       room_cam_reshow: 180, // a ✕-szel elrejtett szobakamera-kép ennyi mp után magától visszajön (0 = csak a következő alváskor / lehúzáskor)
       room_cams: [],
       cam_streams: {}, // a modellben nem szereplő kamerák Frigate go2rtc-streamjei: { "camera.x": { small: "<stream>", big: "<stream>" } } (common/domain/cameras.js camStream)
@@ -140,7 +144,9 @@ export class HouseView extends HTMLElement {
 
   _renderShell() {
     const root = this.shadowRoot;
-    root.innerHTML = `<style>${shellCss()}</style><ha-card><div class="wrap"><div class="stage"><div class="pic"></div><div class="popl"></div></div></div></ha-card>`;
+    root.innerHTML = `<style>${shellCss()}</style>`
+      + `<ha-card><div class="wrap"><div class="stage"><div class="pic"></div><div class="popl"></div></div></div></ha-card>`
+      + `<div class="shade${this._dimmed ? " on" : ""}"></div>`;
     const stg = root.querySelector(".stage");
     // a kép melletti üres részre koppintva is bezárul a nyitott ablak (a képen belül az .ov kezeli)
     stg.addEventListener("click", (ev) => {
@@ -148,7 +154,7 @@ export class HouseView extends HTMLElement {
       this._openPopupId = null;
       this._update();
     });
-    // egérrel a böngésző képhúzása megszakította a húzást (forgatást), ezért a képen nincs böngészős húzás
+    // egérrel a böngésző képhúzása megszakította a húzást (forgatást) – a képen nincs böngészős húzás
     stg.querySelector(".pic").addEventListener("dragstart", (ev) => ev.preventDefault());
     // a 3D-s nézet saját stílusa (a fenti után: azonos erősségnél ez dönt)
     const st = document.createElement("style");
@@ -161,6 +167,7 @@ export class HouseView extends HTMLElement {
     this._coversPart?.dispose(); this._coverRingOff?.(); this._coverRingOff = null; // a redőny-mozgás feliratkozásai
     for (const t of this._timers || []) clearTimeout(t);
     this._timers?.clear();
+    this._camAlertsPart?.suspend();
     this._vacPart?.hideDone();
     this._camFsPart?.close();
     this._resizeObserver?.disconnect();
@@ -168,32 +175,33 @@ export class HouseView extends HTMLElement {
     if (this._view3d) { this._engine?.detach(this._view3d); this._view3d = null; }
   }
 
-  // visszacsatoláskor (nézetváltás után) a figyelők vissza, a 3D-s nézet újra a motorra kapcsolódik, és újrarajzolás. Előbb csatol, csak utána
-  // frissít: különben az _update a leválás alatt (> 60 mp) felszabadított régi motorba írna, az új motor a következő 20 mp-es frissítésig
-  // állapot nélkül (éjjel nappali fénnyel) rajzolna. Ha a régi motor felszabadult, a színpad újraépül az új motorral (betöltésjelző; a célkeret
-  // újra jelez a keretnek – lásd _onEngineFrame)
+  // visszacsatoláskor (nézetváltás után) a figyelők vissza, a 3D-s nézet újra a motorra kapcsolódik, és újrarajzolás
+  // előbb csatol, csak utána frissít – különben az _update a leválás alatt (> 60 mp) felszabadított régi motorba írna, az új
+  // motor a következő 20 mp-es frissítésig állapot nélkül (éjjel nappali fénnyel) rajzolna. Ha a régi motor felszabadult, a színpad újraépül
+  // az új motorral (betöltésjelző; a célkeret újra jelez a keretnek – lásd _onEngineFrame)
   connectedCallback() {
     this._onCameraViewEvent ||= () => this._camAlerts.update();
     window.addEventListener("house-camera-view", this._onCameraViewEvent); // csengetés-ablak nyílt / zárult
-    if (!this._built) return;
+    if (!this._built) { this._camAlertsPart?.resume(); return; }
     this._resizeObserver?.observe(this.shadowRoot.querySelector(".pic"));
-    if (!this._view3d && this._engine?.disposed) { this._renderStage(); return; }
+    if (!this._view3d && this._engine?.disposed) { this._renderStage(); this._camAlertsPart?.resume(); return; }
     if (!this._view3d) {
       const cv = this.shadowRoot.querySelector("canvas.v3d");
       if (cv) { this._placeKey = null; this._view3d = this._getEngine().attach(this, this._floor, cv, () => this._onEngineFrame()); }
     }
     this._update();
+    this._camAlertsPart?.resume();
   }
 
-  // a motor hívja, ha a modell betöltődött: a betöltés előtt küldött állapot (lámpák, jelzők – a körök akkor még nem voltak ismertek) újra a
-  // motorba megy, és egy korábbi, hibás betöltés felirata eltűnik
+  // a motor hívja, ha a modell betöltődött: a betöltés előtt küldött állapot (lámpák, jelzők – a körök akkor még nem
+  // voltak ismertek) újra a motorba, és egy korábbi, hibás betöltés felirata eltűnik
   _on3dLoaded() {
     this.shadowRoot?.querySelector(".pic .v3msg")?.remove();
     this._update();
   }
 
-  // a motor eldobta magát (betöltési hiba utáni újrapróbálás, ill. a WebGL-környezet visszaállása): a színpad egy új motorral újraépül – a
-  // modell újratöltődik, közben a betöltésjelző látszik (leválasztva: a visszacsatoláskor, connectedCallback)
+  // a motor eldobta magát (betöltési hiba utáni újrapróbálás, ill. a WebGL-környezet visszaállása): a színpad egy új
+  // motorral újraépül – a modell újratöltődik, közben a betöltésjelző látszik (leválasztva: a visszacsatoláskor, connectedCallback)
   _on3dRestart() {
     this._view3d = null;
     if (this._built && this.isConnected) this._renderStage();
@@ -207,22 +215,23 @@ export class HouseView extends HTMLElement {
     this._callService("homeassistant", "toggle", { entity_id: entityId }, what);
   }
 
-  // a nézet minden szolgáltatáshívása ezen át megy (common/ha-compat: callService). Ha a HA hibát ad vissza, nem maradhat kezeletlen ígéret-elutasítás
-  // („Uncaught (in promise)” a konzolon) jelzés nélkül; helyette a keret buborékja jelenik meg: „<név>: a parancs nem sikerült” (house-toast, mint a
-  // hosszú nyomás üzenete). what: a név, ha nem egyetlen entitásé (pl. „Nappali lámpái”)
+  // a nézet minden szolgáltatáshívása ezen át megy (common/ha-compat: callService). Ha a HA hibát ad vissza, nem maradhat kezeletlen
+  // ígéret-elutasítás („Uncaught (in promise)” a konzolon) jelzés nélkül; helyette a keret buborékja: „<név>: a parancs nem
+  // sikerült” (house-toast, mint a hosszú nyomás üzenete). what: a név, ha nem egyetlen entitásé (pl. „Nappali lámpái”)
   _callService(domain, service, data, what) {
     return callService(this._hass, domain, service, data, undefined, () => this.dispatchEvent(new CustomEvent("house-toast", { bubbles: true, composed: true,
       detail: { text: serviceFailText(this._hass, data, what) } })));
   }
 
-  // -nyilvános felület a keretnek (dashboard/)
-  // A keret csak ezeket használja, a belső mezőket és az árnyék-DOM-ot nem. Események a szint elemén (a keret figyeli, nem buborékolnak)
-  //   house-view-update minden állapotrajz után
-  //   house-camera-busy változhatott, hogy kamerakép / csapadék látszik-e (a háttér-csapadék és a villám a keretben)
-  //   house-popup-rect a nyitott ablak helye változott (a többi szint jelölői rejtőzzenek alatta)
-  //   house-target-box megjött a forgatási csomag – más a ház doboza (újra elrendezés)
-  //   house-markers-placed méretváltozás után a jelölők az új helyükön (a keret újra szélre igazít)
-  //   house-vacuum-done a porszívó végzett (detail: { icon, title, sub } – a keret mutatja a buborékot)
+  // ---- nyilvános felület a keretnek (dashboard/) ----------------------------------------------------------------------
+  // A keret csak ezeket használja, a belső mezőket és az árnyék-DOM-ot nem. Események a szint elemén (a keret figyeli, nem buborékolnak):
+  //   house-view-update  minden állapotrajz után
+  //   house-camera-busy  változhatott, hogy kamerakép / csapadék látszik-e (a háttér-csapadék és a villám a keretben)
+  //   house-popup-rect   a nyitott ablak helye változott (a többi szint jelölői rejtőzzenek alatta)
+  //   house-target-box   megjött a forgatási csomag – más a ház doboza (újra elrendezés)
+  //   house-markers-placed  méretváltozás után a jelölők az új helyükön (a keret újra szélre igazít)
+  //   house-vacuum-done  a porszívó végzett (detail: { icon, title, sub } – a keret mutatja a buborékot)
+  //   house-open-heating a kazánjelölőre koppintottak (boiler-marker.js) – a keret a Fűtés oldalt nyitja
   // a nézet felépült (van ablakrétege) – a keret mélylinkjei (camera-link.js, device-link.js) erre várnak, mielőtt ablakot nyitnának
   get ready() { return !!this._popupLayer; }
   get openPopupId() { return this._openPopupId || null; }
@@ -247,6 +256,9 @@ export class HouseView extends HTMLElement {
   get picture() { return this.shadowRoot?.querySelector(".pic") || null; }
   markerElements() { return [...(this.shadowRoot?.querySelectorAll(".mk, .cdot") || [])]; }
   get roomSelected() { return !!this.shadowRoot?.querySelector(".dim.on"); }
+  // a nézet elsötétítése (a dashboard így halványítja a nem kijelölt szintet): sötét réteg, csak az átlátszósága animál
+  get dimmed() { return !!this._dimmed; }
+  set dimmed(on) { this._dimmed = !!on; this.shadowRoot?.querySelector(".shade")?.classList.toggle("on", this._dimmed); }
   get cameraAlertShown() { return !!this.shadowRoot?.querySelector(".camt .ctst:not(.out)"); }
   get popupRect() { return this._viewPopups.ownRect || null; }
   setOtherPopupRects(rects) { this._otherPopupRects = rects; this._viewPopups.markUnder(); }
@@ -269,7 +281,7 @@ export class HouseView extends HTMLElement {
   set tileCameras(ids) { this._camAlerts.setTileCameras(ids); }
   get hasEngine() { return !!this._engine; }
   // azonnali 3D-rajz (szintcserénél, hogy az új helyén ne az előző kép látsszon); rejtett szintnél nem rajzol
-  renderNow() { if (this._view3d && !this.hidden) this._engine?._renderView(this._view3d); }
+  renderNow() { if (this._view3d && !this.hidden) this._engine?.renderNow(this._view3d); }
   // a ténylegesen használt időjárás-entitás (a beállításból vagy magától) – a keret a háttér-csapadék dőléséhez
   // használja
   get weatherEntity() { return resolveWeatherEntity(this._realHass || this._hass, this._config?.weather_entity); }
@@ -310,9 +322,14 @@ export class HouseView extends HTMLElement {
       keepClearRects: () => this._keepClearRects?.() || [], rootNode: () => this.getRootNode?.(),
     }));
   }
+  // a 3D-s jelenet a rétegeknek és a jelölőknek (scene.js): a motor és a nézet egybekötve, szűk felületen – mindig a pillanatnyi
+  // motort / nézetet / szintet kérdezi, így motorcsere után sem kell újra létrehozni
+  get _scene() {
+    return (this._scenePart ||= new Scene({ engine: () => this._engine, view: () => this._view3d, floor: () => this._floor }));
+  }
   // Poros, a robotporszívó (vacuum.js): a robot a képen, az állapota, a takarított sáv, a „Poros végzett” buborék
   get _vac() {
-    return (this._vacPart ||= new Vacuum({ ...this._baseKit, popups: this._popupKit, engine: () => this._engine, view: () => this._view3d,
+    return (this._vacPart ||= new Vacuum({ ...this._baseKit, popups: this._popupKit, scene: () => this._scene,
       picture: () => this.picture, marks: () => Object.values(this._marks || {}), occlusion: () => this._updateOcclusion(true),
       placeNow: () => { this._placeKey = null; this._onEngineFrame(); }, emit: (type, detail) => this._emit(type, detail),
       toastRoot: () => this.shadowRoot.querySelector(".wrap") }));
@@ -350,7 +367,7 @@ export class HouseView extends HTMLElement {
   get _roomCams() {
     return (this._roomCamsPart ||= new RoomCameras({ hass: () => this._hass, config: () => this._config, floor: () => this._floor,
       later: (fn, ms) => this._later(fn, ms), realHass: () => this._realHass, rooms: () => this._rooms, marks: () => this._marks,
-      overlay: () => this._overlay, roomBox: () => this._roomLayers?.box || null, engine: () => this._engine, view: () => this._view3d,
+      overlay: () => this._overlay, roomBox: () => this._roomLayers?.box || null, scene: () => this._scene,
       placeNow: () => { this._placeKey = null; this._onEngineFrame(); }, camFs: () => this._camFs, cams: () => this._cams }));
   }
   // a szoba ablaka (room-popup.js): létrehozás, koppintások, tartalom
@@ -365,7 +382,7 @@ export class HouseView extends HTMLElement {
   }
   // fűtés / hűtés: a hő- és páratérkép színei, a szoba hőmérséklete, a légáram, a szobaablak fűtésblokkja (climate.js)
   get _climate() {
-    return (this._climatePart ||= new Climate({ ...this._baseKit, popups: this._popupKit, engine: () => this._engine, view: () => this._view3d,
+    return (this._climatePart ||= new Climate({ ...this._baseKit, popups: this._popupKit, scene: () => this._scene,
       overlay: () => this._overlay, renderPopup: () => this._viewPopups.render(), climateState: (r) => this._climateState(r),
       climateChartHtml: (r, c, set) => this._climateChartHtml(r, c, set) }));
   }
@@ -391,19 +408,25 @@ export class HouseView extends HTMLElement {
   // huzat a nyitott ablakoknál / ajtóknál (drafts.js)
   get _draft() {
     return (this._draftPart ||= new Drafts({ ...this._baseKit, rooms: () => this._rooms, roomTemperature: (r) => this._climate.roomTemperature(r),
-      precipState: () => this._precipState, engine: () => this._engine, view: () => this._view3d,
+      precipState: () => this._precipState, scene: () => this._scene,
       occlusionStale: () => { this._occlusionStale = true; this._occlusionAt = 0; } }));
   }
   // hőfodor a fűtő radiátorok fölött (radiator-heat.js)
   get _heat() {
-    return (this._heatPart ||= new RadiatorHeat({ ...this._baseKit, engine: () => this._engine, view: () => this._view3d,
+    return (this._heatPart ||= new RadiatorHeat({ ...this._baseKit, scene: () => this._scene,
       placeNow: () => { this._placeKey = null; this._onEngineFrame(); } }));
   }
   // TV-k (tv.js): a futó alkalmazás a modell képernyőjén, a TV-ablak
   get _tv() {
-    return (this._tvPart ||= new Tv({ ...this._baseKit, popups: this._popupKit, overlay: () => this._overlay, engine: () => this._engine, view: () => this._view3d }));
+    return (this._tvPart ||= new Tv({ ...this._baseKit, popups: this._popupKit, overlay: () => this._overlay, scene: () => this._scene }));
   }
-  // kuka a bejárati lépcső előtt (trash.js) – amíg látszik, a jelölők közt van (_marks._kuka)
+  get _boilerMarker() {
+    return (this._boilerMarkerPart ||= new BoilerMarker({
+      openHeating: () => this._emit("house-open-heating"),
+      register: (el) => { if (el) this._marks.boiler = el; else delete this._marks.boiler; },
+    }));
+  }
+  // kuka a bejárati lépcső előtt (trash.js) – amíg látszik, a jelölők közt van (_marks._bin)
   get _trash() {
     return (this._trashPart ||= new Trash({
       floor: () => this._floor, hass: () => this._hass, compact: () => this.hasAttribute("compact"),

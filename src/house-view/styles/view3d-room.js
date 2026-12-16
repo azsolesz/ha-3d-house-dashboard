@@ -14,7 +14,8 @@ export const VIEW3D_ROOM_CSS = `
           border-radius: calc(var(--btn) / 2); background: rgba(255,255,255,.07); }
         .pop .rp-step .rp-btn { height: 100%; border-radius: 22px; }
         .pop .rp-setw { text-align: center; line-height: 1; min-width: 0; }
-        .pop .rp-setw .rp-set { display: block; font-size: 24px; font-weight: 400; font-variant-numeric: tabular-nums; } /* „cél” felirat nélkül nagyobb, nem félkövér szám */
+        .pop .rp-setw .rp-set { display: block; font-size: 24px; font-weight: 400;
+          font-variant-numeric: tabular-nums; } /* „cél” felirat nélkül nagyobb, nem félkövér szám */
         :host([compact]) .pop .rp-step { grid-template-columns: 76px minmax(0, 1fr) 76px; }
         /* redőny: állapotszó + százalék, vastagabb sín, nagyobb fogó; végálláson csak a nyíl halvány (a gomb :disabled szabálya) */
         .pop .rp-ico.cv { background: rgba(var(--rgb), .16); }
@@ -33,7 +34,8 @@ export const VIEW3D_ROOM_CSS = `
         /* csempék: fekvők, soronként legfeljebb kettő, a sort kitöltik (a páratlan utolsó teljes sor széles) */
         .pop .rp-tiles > .rp-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
         .pop .rp-tile .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-        /* a ki nem férő név oda-vissza úszása nem végtelen – ugyanannyi fél kör, mint a fejléc futószövegéé (common/marquee.js MARQUEE_TURNS), utána az elején áll, „…”-tal (.end: a room-popup.js _updateMarquees teszi rá) */
+        /* a ki nem férő név oda-vissza úszása nem végtelen – ugyanannyi fél kör, mint a fejléc futószövegéé
+           (common/marquee.js MARQUEE_TURNS), utána az elején áll, „…”-tal (.end: a room-popup.js _updateMarquees teszi rá) */
         .pop .rp-tile .tn.end .mq { display: inline; }
         .pop .rp-tile .chev { flex: none; --mdc-icon-size: 20px; color: var(--d-t3); }
         .pop .rp-tile.on.d { --tc: var(--d-device); }

@@ -33,7 +33,8 @@ export const SHELL_CAMERA_POPUP_CSS = `
           -webkit-tap-highlight-color: transparent;
          width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); }
         .pop .camview .fsb:active { transform: scale(.92); }
-        /* 34 helyett 44 px-es érintési felület (az:after a keret belső élétől számít; a gomb a kép sarkától 10 px-re van, a felület a képen belül marad) */
+        /* 34 helyett 44 px-es érintési felület (az ::after a keret belső élétől számít; a gomb a kép sarkától 10 px-re van, a felület
+           a képen belül marad) */
         .pop .camview .fsb::after { content: ""; position: absolute; inset: -6px; border-radius: var(--r-inner); }
         .pop.campop.wide .camrow .camview { flex: 1; align-self: center; }
         .pop.campop:not(.wide) .camrow { display: flex; flex-direction: column; gap: 8px; }
@@ -66,12 +67,13 @@ export const SHELL_CAMERA_POPUP_CSS = `
         .pop.campop .hd .lgb2 ha-icon { display: flex; line-height: 0; }
         .pop.campop .hd .lgb2:active { transform: scale(.95);  background: var(--d-pressed); }
         .pop.campop:not(.wide) .hd .lgb2 span { display: none; } .pop.campop:not(.wide) .hd .lgb2 {  padding: 0 10px; }
-        .pop.campop .hd .hq { display: flex; box-sizing: border-box; align-items: center; /* a rés a.pop.seg-é (3 px – a lencse ehhez számol) */
+        .pop.campop .hd .hq { display: flex; box-sizing: border-box; align-items: center; /* a rés a .pop .seg-é (3 px – a lencse ehhez számol) */
           user-select: none;  height: 36px; padding: 3px; border: 0; border-radius: var(--d-r-pill); background: rgba(255,255,255,.07); }
         .pop.campop .hd .hq span { border-radius: var(--r-pill); cursor: pointer; letter-spacing: .5px;
           transition: background .2s, color .2s; -webkit-tap-highlight-color: transparent; }
         .pop.campop .hd .hq span.on { cursor: default;  background: var(--d-sel-bg); box-shadow: var(--d-sel-sh); color: #fff; font-weight: 700; }
-        /* a falitableten legalább 44 px-es érintési felület (a látvány nem változik): a HD / 4K felfelé-lefelé a fejléc magasságáig, kifelé (a két gomb közös oldalán nem) 6 px-szel bővül, a Napló gomb 32 helyett 44 px magas */
+        /* a falitableten legalább 44 px-es érintési felület (a látvány nem változik): a HD / 4K felfelé-lefelé a fejléc
+           magasságáig, kifelé (a két gomb közös oldalán nem) 6 px-szel bővül, a Napló gomb 32 helyett 44 px magas */
         .pop.campop .hd .hq span::after { content: ""; position: absolute; inset: -11px -1px; }
         .pop.campop .hd .hq span:first-child::after { left: -6px; }
         .pop.campop .hd .hq span:last-child::after { right: -6px; }
@@ -83,7 +85,8 @@ export const SHELL_CAMERA_POPUP_CSS = `
         .pop .camview .ptzo::before { content: ""; position: absolute; inset: 0;
           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
           transform-origin: 100% 100%; transition: opacity .2s, transform .28s cubic-bezier(.2,.9,.3,1.1);  border: 0; border-radius: 24px; background: rgba(0,0,0,.45); }
-        .pop .camview .ptzo .ptz { position: relative; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 4px; } /* 34 → 40 px (érintési cél) */
+        .pop .camview .ptzo .ptz { position: relative; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px);
+          gap: 4px; } /* 34 → 40 px (érintési cél) */
         .pop .camview .ptzo .pb { --mdc-icon-size: 20px;
           transition: background .2s, border-color .2s, opacity .2s, transform .28s cubic-bezier(.2,.9,.3,1.1); }
         .pop .camview .ptzo:not(.on) { pointer-events: none; }

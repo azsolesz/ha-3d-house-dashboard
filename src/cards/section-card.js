@@ -5,9 +5,11 @@ import { PANEL_CSS } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
 
 // =====================================================================================================================
-// house-section-card – üvegpanel címmel, benne HA-kártyák rácsban (Eszközök / Rendszer oldal). A belső kártyák a HA nyilvános
-// témaváltozóin (--ha-card-*) át kapják az átlátszó, keretes csempe-kinézetet, egyenkénti card_mod stílus nélkül. Beállítás: {
-// type: custom:house-section-card, title, icon, min?: 200, cards: [ { ...HA-kártya, full?: true } ] }
+// house-section-card – üvegpanel címmel, benne HA-kártyák rácsban (Eszközök / Rendszer oldal).
+// A korábbi mod-card + vertical-stack + mushroom-chips (cím) + grid négyest és a csempék egyenkénti card_mod stílusát váltja ki:
+// a belső kártyák a HA nyilvános témaváltozóin (--ha-card-*) át kapják az átlátszó, keretes csempe-kinézetet, card_mod nélkül.
+// Beállítás: { type: custom:house-section-card, title, icon, min?: 200, anchor?, cards: [ { ...HA-kártya, full?: true } ] }
+//   anchor – a szakasz jelölője (data-anchor); a Rendszer oldal áttekintő csempéi ide görgetnek (cards/health-panel.js)
 //   min  – egy csempe legkisebb szélessége (px); a rács ennyi oszlopot rak ki, amennyi kifér (telefonon magától egy-két oszlop)
 //   full – a kártya a rács teljes szélességét kapja
 // A feltételes (conditional) kártya rejtve nem foglal helyet.
@@ -16,6 +18,7 @@ export class HouseSectionCard extends HouseCard {
   setConfig(c) {
     if (!c || !Array.isArray(c.cards)) throw new Error("house-section-card: a cards lista kötelező");
     this._c = { title: "", icon: "", min: 200, ...c };
+    if (this._c.anchor) this.dataset.anchor = String(this._c.anchor); else delete this.dataset.anchor;
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     this._els = [];
     this._built = false;
@@ -45,7 +48,8 @@ export class HouseSectionCard extends HouseCard {
       .g > * { min-width: 0; }
       .g > .full { grid-column: 1 / -1; }
       .ph { padding: 14px; font-size: 13px;  border: 0; background: var(--d-surface); border-radius: var(--d-r-block); color: var(--d-t3); }
-      /* kinézet: halk, balra álló szakaszcím; a belső HA-kártyák keret nélküli, halvány kitöltésű csempék (ugyanazok a HA témaváltozók, 2026-os értékekkel) */
+      /* ---- kinézet: halk, balra álló szakaszcím; a belső HA-kártyák keret nélküli, halvány
+         kitöltésű csempék (ugyanazok a HA témaváltozók, 2026-os értékekkel) ---- */
       ${PANEL_CSS}
     </style><ha-card>${c.title ? `<div class="hd">${c.icon ? `<ha-icon icon="${escapeHtml(c.icon)}"></ha-icon>` : ""}${escapeHtml(c.title)}</div>` : ""}<div class="g"></div></ha-card>`;
     const box = this.shadowRoot.querySelector(".g"), mine = (this._els = []);

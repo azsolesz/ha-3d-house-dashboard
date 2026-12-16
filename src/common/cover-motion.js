@@ -1,15 +1,16 @@
 // =====================================================================================================================
-// cover-motion.js – a redőnyök folyamatos mozgása a felületen (szépen látszik a redőny mozgása, nincs ugrálás). A 3D-s ház (engine/covers.js),
-// a szobaablak redőnyblokkja, a Redőnyök oldal és a szobapanel ugyanezt használja.
+// cover-motion.js – a redőnyök folyamatos mozgása a felületen: szépen látszik, nincs ugrálás.
+// A 3D-s ház (engine/covers.js), a szobaablak redőnyblokkja, a Redőnyök oldal és a szobapanel ugyanezt használja.
 //
 // Mért viselkedés (vendégszoba 1, Zigbee-modul – a többi redőny ugyanilyen modul):
 //   - a parancs pillanatában a current_position azonnal a CÉLRA ugrik (pl. 100 → 0), és a sensor.<név>_moving „reverse” / „forward” lesz;
 //   - menet közben 5 mp-enként jön a valódi állás (73 → 45 → 16), a cover állapota „closing” / „opening”;
 //   - a végén a végső állás, „open” / „closed”, a moving „stop”; a teljes út ~18,5 mp (≈ 5,4 %/mp) mindkét irányban.
-// Az Adaptive Cover Pro futásidő-kalibrációja ezekkel egyezik (pl. vendégszoba 1: 17,68 mp); a dashboard a saját, irányonkénti profilját
-// használja (PROFILES), az ACP-ét nem olvassa. Ebből a modell: a megjelenített állás a motor indulási késése után a cél felé a redőny mért
-// sebességével halad (PROFILES), lágy indulással és megállással; a menet közbeni valódi értékek csak finoman (≈ 0,4 mp alatt) igazítanak
-// rajta, nem rántják vissza. A sebesség két köztes érték közötti útból finomodik (localStorage, a profil ±20 %-án belül).
+// Az Adaptive Cover Pro futásidő-kalibrációja egyezik ezekkel (pl. vendégszoba 1: 17,68 mp); a dashboard a saját, irányonkénti
+// profilját használja (PROFILES), az ACP-ét nem olvassa.
+// Ebből a modell: a megjelenített állás a motor indulási késése után a cél felé a redőny mért sebességével halad (PROFILES), lágy indulással
+// és megállással; a menet közbeni valódi értékek csak finoman (≈ 0,4 mp alatt) igazítanak rajta, nem rántják vissza. A sebesség két köztes
+// érték közötti útból finomodik (localStorage, a profil ±20 %-án belül).
 //
 //   const m = coverMotion();            // közös példány az oldalon (window-on), több csomag is ugyanazt látja
 //   m.ingest(hass, ["cover.x", ...]);   // hass-frissítéskor
@@ -20,6 +21,7 @@
 // =====================================================================================================================
 import { calm } from "./animations.js";
 import { reportError } from "./error-report.js";
+import { E } from "./model/entities.js";
 
 // egy hibás képkocka-feliratkozó ne állítsa le a többit, de ne is maradjon csendben: konzolra és a HA-ba, hibánként egyszer
 // (képkockánként futna – a jelentő maga is csak egyszer küldi, a konzolra itt szűrünk)
@@ -30,13 +32,13 @@ const subscriberFailed = (e) => {
   reportError("redőnymozgás", "képkocka-feliratkozó", e);
 };
 
-// A páncél valódi helye (a hálószobában mérve). A modul százaléka IDŐARÁNYOS, a páncél viszont nem egyenletesen ereszkedik: a motor állandó
-// fordulattal teker, a tekercs fent vastag (gyors), lent vékony (lassú) – a sebesség (cm / %) a % lineáris függvénye. Mérőszalaggal (az üveg
-// tetejétől a páncél aljáig, 100 %-ról egyben leengedve): 90 % → 21 cm, 75 % → 48, 50 % → 93, 30 % → 120 cm; 100 %-on az üveg szabad, 19 %-nál ér
-// a párkányra. Illesztés: v(p) = 0,989 + 0,01127·p cm/% (fent 2,1, lent 1,2) – max. 1 cm eltérés; 19 %-nál 134 cm (a párkány). Az üveg 122 cm
-// (mérve): ~28,6 %-nál takarja teljesen, onnan még 12 cm a keret előtt a párkányig; 19 % alatt a páncél a párkányon áll, csak a lamellák zárnak
-// össze. Mindenhol ugyanolyan redőny van – a görbe az üveg magasságára normálva mindegyikre érvényes (a nappali 1,2 m-es ablakára a tekercs-fizika
-// szerint ~1 %-on belül ugyanez).
+// A páncél valódi helye (a hálószobában MÉRVE). A modul százaléka IDŐARÁNYOS, a páncél viszont nem egyenletesen
+// ereszkedik: a motor állandó fordulattal teker, a tekercs fent vastag (gyors), lent vékony (lassú) – a sebesség (cm / %) a % lineáris függvénye.
+// Mérőszalaggal (az üveg tetejétől a páncél aljáig, 100 %-ról egyben leengedve): 90 % → 21 cm, 75 % → 48, 50 % → 93, 30 % → 120 cm; 100 %-on
+// az üveg szabad, 19 %-nál ér a párkányra. Illesztés: v(p) = 0,989 + 0,01127·p cm/% (fent 2,1, lent 1,2) – max. 1 cm eltérés; 19 %-nál 134 cm
+// (a párkány). Az üveg 122 cm (mérve): ~28,6 %-nál takarja teljesen, onnan még 12 cm a keret előtt a párkányig; 19 % alatt a
+// páncél a párkányon áll, csak a lamellák zárnak össze. Mindenhol ugyanolyan redőny van – a görbe az üveg
+// magasságára normálva mindegyikre (a nappali 1,2 m-es ablakára a tekercs-fizika szerint ~1 %-on belül ugyanez).
 const DROP = { a: 0.989, b: 0.01127, touch: 19 };
 const dropCm = (p) => { const q = Math.min(100, Math.max(DROP.touch, p)); return DROP.a * (100 - q) + (DROP.b * (100 * 100 - q * q)) / 2; };
 const DROP_TOTAL = dropCm(DROP.touch); // ~134 cm
@@ -62,15 +64,16 @@ const ACCEL_S = 0.35; // ennyi idő alatt gyorsul fel / lassul le (lágy indulá
 const CORR_S = 0.4; // a menet közbeni valódi érték eltérését ennyi idő alatt dolgozza le
 const SIGNAL_S = 0.15; // a parancs után ennyivel jön a beugró cél / a moving jel (mérve: 0,09–0,16 mp)
 const SPEED_KEY = "house:cover-speed2";
-// Mért profilok (a redőnymodulok MQTT-s újrakalibrálása és az Adaptive Cover Pro futásidő-kalibrációja után; mind a hat redőny 100 → 0 → 100, a
-// köztes pontokra illesztett egyenes – max. eltérés 0,5 %): v = %/mp, delay = mp a parancstól a kiinduló állás elhagyásáig.
+// Mért profilok (a redőnymodulok MQTT-s újrakalibrálása és az Adaptive Cover Pro futásidő-kalibrációja UTÁN; mind a hat redőny
+// 100 → 0 → 100, a köztes pontokra illesztett egyenes – max. eltérés 0,5 %): v = %/mp, delay = mp a parancstól a kiinduló állás elhagyásáig.
+// Csak az újrakalibrálás utáni mérés érvényes (előtte a vendégszoba 2 hibás köztes értéket adott: 5 mp-nél 46 %).
 const PROFILES = {
-  "cover.nappali_shutter": { dn: { v: 6.01, delay: 0.47 }, up: { v: 5.89, delay: 0.55 } },
-  "cover.dolgozoszoba_shutter": { dn: { v: 5.81, delay: 0.64 }, up: { v: 5.70, delay: 0.59 } },
-  "cover.vendegszoba_1_shutter": { dn: { v: 5.70, delay: 0.45 }, up: { v: 5.71, delay: 0.54 } },
-  "cover.vendegszoba_2_shutter": { dn: { v: 5.55, delay: 0.53 }, up: { v: 5.50, delay: 0.54 } },
-  "cover.haloszoba_shutter": { dn: { v: 5.10, delay: 0.55 }, up: { v: 5.01, delay: 0.73 } },
-  "cover.gyerekszoba_shutter": { dn: { v: 4.66, delay: 0.67 }, up: { v: 4.39, delay: 0.32 } },
+  [E.coverLiving]: { dn: { v: 6.01, delay: 0.47 }, up: { v: 5.89, delay: 0.55 } },
+  [E.coverStudy]: { dn: { v: 5.81, delay: 0.64 }, up: { v: 5.70, delay: 0.59 } },
+  [E.coverGuest1]: { dn: { v: 5.70, delay: 0.45 }, up: { v: 5.71, delay: 0.54 } },
+  [E.coverGuest2]: { dn: { v: 5.55, delay: 0.53 }, up: { v: 5.50, delay: 0.54 } },
+  [E.coverHall]: { dn: { v: 5.10, delay: 0.55 }, up: { v: 5.01, delay: 0.73 } },
+  [E.coverChild]: { dn: { v: 4.66, delay: 0.67 }, up: { v: 4.39, delay: 0.32 } },
 };
 
 class CoverMotion {
@@ -114,8 +117,9 @@ class CoverMotion {
       const resting = s.state !== "opening" && s.state !== "closing";
       const near = Math.abs(r - c.q) <= Math.max(12, this._sp(e, mv || Math.sign(r - c.q) || 1) * 3);
       // megállás: a cover már nyugalmi állapotú (open / closed), az új érték a megjelenített közelében van – a moving jel még „forward” / „reverse”
-      // lehet (pár száz ms-mal később vált „stop”-ra; a Stop gombnál és a végálláson is így jön) a cél maga a megállási érték, igazítás nélkül (ha a
-      // cél ÉS az igazítás is r felé húzna: kétszeres út, visszarugózás – 50 → 40 %-nál 38,3-ig); az ellenirányú sebesség nullázódik
+      // lehet (pár száz ms-mal később vált „stop”-ra; a Stop gombnál és a végálláson is így jön)
+      // a cél maga a megállási érték, igazítás nélkül (ha a cél ÉS az igazítás is r felé húzna: kétszeres út, visszarugózás –
+      // 50 → 40 %-nál 38,3-ig); az ellenirányú sebesség nullázódik
       if (mv && resting && r !== c.lastPos && (near || !c.sync) && c.dir) { c.dir = 0; c.g = r; c.corr = 0; if (c.v * (r - c.q) < 0) c.v = 0; c.hold = 0; c.sync = true; done(); continue; }
       const started = mv && mv !== c.dir && mv !== c.lastMove;
       if (started) {
@@ -162,7 +166,7 @@ class CoverMotion {
   }
 
   // léptetés a valódi eltelt idővel: ritka hívásnál (lassú képkockák, háttérbe tett lap) is pontos – az időt 50 ms-os lépésekre bontja
-  // (egy hívás nem korlátozza 0,1 mp-re, különben lassú képkockáknál a rajz lemaradna a redőnytől). Igaz, amíg bármi mozog
+  // Egy hívás nem korlátozza 0,1 mp-re (különben lassú képkockáknál a rajz lemaradna a redőnytől). Igaz, amíg bármi mozog
   tick(now = performance.now()) {
     if (this._last && now < this._last) now = this._last; // az idő nem léphet vissza (a rAF-időbélyeg korábbi lehet a performance.now()-nál)
     let rest = Math.min(120, Math.max(0, (now - (this._last || now)) / 1000));
@@ -211,8 +215,8 @@ class CoverMotion {
   }
 
   pos(e) { return this._c.get(e)?.q; }
-  // a cél: amíg mozog, ahová tart (a parancskor beugró érték, vagy a végállás); nyugalomban a mostani állás. A csúszka gombja / a célvonal ezt
-  // mutatja, a valódi helyzet (pos) külön látszik – húzás után a gomb nem ugrik vissza
+  // a cél: amíg mozog, ahová tart (a parancskor beugró érték, vagy a végállás); nyugalomban a mostani állás. A csúszka gombja / a
+  // célvonal ezt mutatja, a valódi helyzet (pos) külön látszik – húzás után a gomb nem ugrik vissza
   target(e) { const c = this._c.get(e); return !c ? undefined : this.moving(e) ? c.g : c.q; }
   dir(e) {
     const c = this._c.get(e);
@@ -238,7 +242,7 @@ class CoverMotion {
   }
 }
 
-// közös példány (egy tanult sebesség, egy hurok). Modulszintű: a kártyák és a dashboard egy közös fordítás, egy modulpéldánnyal
-// (house-shared-*.js); a szobapanel külön eszközön fut
+// közös példány (egy tanult sebesség, egy hurok). Modulszintű: a kártyák és a dashboard egy közös fordítás, egy
+// modulpéldánnyal (house-shared-*.js); a szobapanel külön eszközön fut
 let shared = null;
 export const coverMotion = () => (shared ||= new CoverMotion());

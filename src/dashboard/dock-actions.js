@@ -5,7 +5,7 @@ import { FLOORS, ROOMS, moodOf, multiwaySwitchKey } from "../common/data.js";
 import { callService } from "../common/ha-compat.js";
 import { mergeRoom } from "../common/helpers.js";
 
-// Önálló rész: a saját állapota a lámpalista gyorstára és a „Lámpák ki” utólagos ellenőrzésének időzítője; a kerettel a host felületen át
+// Önálló rész: a saját állapota a lámpalista gyorstára és a „Lámpák ki” utóellenőrzésének időzítője; a kerettel a host felületen
 // beszél (house-dashboard.js _dock). Nyilvános: moveCovers, countLightsOn, lightsOff, resetCache, dispose.
 /**
  * @typedef {{ hass: () => any, config: () => any, frame: () => any, isConnected: () => boolean,
@@ -24,12 +24,15 @@ export class DockActions {
     const h = this._host.hass(), e = this._host.config().covers, st = h?.states[e];
     if (!st) return;
     if (st.state === "opening" || st.state === "closing") {
-      if (st.state !== (dir === "open" ? "opening" : "closing")) { coverMotion().stop(st.attributes.entity_id || []); this._host.call("cover", "stop_cover", { entity_id: e }, "Összes redőny"); } // a 3D modell is mozog
+      // a modell is
+      if (st.state !== (dir === "open" ? "opening" : "closing")) {
+        coverMotion().stop(st.attributes.entity_id || []);
+        this._host.call("cover", "stop_cover", { entity_id: e }, "Összes redőny"); }
       return;
     }
     const members = st.attributes.entity_id || [];
     const prev = members.map((m) => [m, h.states[m]?.attributes.current_position]).filter(([, p]) => typeof p === "number");
-    // hibakezeléssel: ha a HA hibát ad, a buborék „Összes redőny: a parancs nem sikerült”-re vált
+    // hibakezeléssel – ha a HA hibát ad, a buborék „Összes redőny: a parancs nem sikerült”-re vált
     this._host.call("cover", dir === "open" ? "open_cover" : "close_cover", { entity_id: e }, "Összes redőny");
     this._host.showToast(dir === "open" ? "Összes redőny fel" : "Összes redőny le", prev.length ? () => {
       for (const [m, p] of prev) this._host.call("cover", "set_cover_position", { entity_id: m, position: p });
@@ -40,17 +43,16 @@ export class DockActions {
   // szobák); a kapcsolóhoz tartozó light-csoport is (egyszer számolva, lásd countLightsOn)
   _ids() {
     const h = this._host.hass();
-    // a gyorsítótár a hass.entities példányához kötött (ha a regiszter később jön meg, vagy átnevezés történik, újraszámol)
+    // a gyorsítótár a hass.entities példányához kötött (ha a regiszter később jön meg vagy átnevezés történik, újraszámol)
     const gk = [].concat(this._host.config().lights_off || []).map((g) => h.states[g]?.attributes?.entity_id?.length ?? -1).join(",");
     if (this._idsCache && this._idsEntities === h.entities && this._idsKey === gk) return this._idsCache;
     const ids = new Set();
     for (const f of Object.keys(FLOORS)) for (const l of FLOORS[f].layers) if (l.kind === "light") ids.add(l.file);
     for (const f of Object.keys(ROOMS)) for (const r of ROOMS[f]) for (const l of mergeRoom(r, (this._host.config().card.rooms || {})[r.id]).lights || []) ids.add(l.e);
-    // A „Lámpák ki” csoportjainak (lights_off) tagjai is: a jelvény pontosan azt számolja, amit a gomb lekapcsol (pl. a pár
-    // 3D-ben nem szereplő oldala, a 3D-ben nem szereplő kapcsolók esti fénye), és a Visszavonás mindet visszaállítja.
+    // a „Lámpák ki” csoportjainak (lights_off) tagjai is – a jelvény pontosan azt számolja, amit a gomb lekapcsol
+    // (pl. a pár 3D-ben nem szereplő oldala, a 3D-ben nem szereplő kapcsolók esti fénye), és a Visszavonás mindet visszaállítja
     for (const g of [].concat(this._host.config().lights_off || [])) for (const m of h.states[g]?.attributes?.entity_id || []) ids.add(m);
-    // a kapcsolók esti fényei is (Visszavonásnál ezek is visszaállnak); az eszközből (moodOf) azonosítja őket, nem a
-    // névből
+    // a kapcsolók esti fényei is (Visszavonásnál ezek is visszaállnak); az eszközből (moodOf), nem a névből
     for (const e of [...ids]) {
       const m = moodOf(h, e);
       if (m && h.states[m]) ids.add(m);
@@ -59,9 +61,9 @@ export class DockActions {
     return (this._idsCache = [...ids]);
   }
 
-  // jelvényhez: égő lámpák és esti fények száma (amit a „Lámpák ki” lekapcsolna); a váltókapcsoló-pár két tagja egy lámpa (VALTO). Az
-  // egycsatornás kapcsolónál a lámpa számít, nem az esti fénye (a light.* párt nem a kapcsoló csoportjának kell venni) – pl. az égő
-  // hálószoba lámpa 1-nek számít akkor is, ha az esti fénye nem ég.
+  // jelvényhez: égő lámpák és esti fények száma (amit a „Lámpák ki” lekapcsolna); a váltókapcsoló-pár két tagja egy lámpa (VALTO).
+  // az egycsatornás kapcsolónál a lámpa számít, nem az esti fénye (a light.* párt nem a kapcsoló csoportjának kell venni)
+  // – pl. az égő hálószoba lámpa 1-nek számít akkor is, ha az esti fénye nem ég
   countLightsOn() {
     const h = this._host.hass();
     return new Set(this._ids().filter((e) => h.states[e]?.state === "on").map(multiwaySwitchKey)).size;
@@ -85,10 +87,10 @@ export class DockActions {
       was.length ? () => { this._verify(null); this._host.call("homeassistant", "turn_on", { entity_id: was }, "Visszavonás"); } : null);
   }
 
-  // A tömeges lekapcsolás ellenőrzése. A 28 Sonoff (eWeLink) kapcsolónak egyszerre küldött parancsok egy része elveszhet (az
-  // eszköz rövid időre elérhetetlen lesz, és égve jön vissza). 60 mp-ig 2 mp-enként nézzük a tagokat: amelyik közben egyszer sem
-  // volt „off”, és most ég, legfeljebb 4-szer újra lekapcsoljuk (8 mp szünetekkel), csak azokat. Ami a végén is ég: üzenet
-  // jelenik meg. ids = null: leállítás (Visszavonás).
+  // a tömeges lekapcsolás ellenőrzése. A 28 Sonoff (eWeLink) kapcsolónak egyszerre küldött parancsok egy része
+  // elveszhet (az eszköz rövid időre elérhetetlen lesz, és égve jön vissza – riasztáspróbán előfordult). 60 mp-ig 2 mp-enként
+  // nézzük a tagokat: amelyik közben egyszer sem volt „off”, és most ég, legfeljebb 4-szer újra lekapcsoljuk (8 mp szünetekkel),
+  // csak azokat. Ami a végén is ég: üzenet. ids = null: leállítás (Visszavonás).
   _verify(ids) {
     clearInterval(this._verifyTimer);
     this._verifyTimer = null;

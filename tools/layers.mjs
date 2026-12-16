@@ -1,11 +1,16 @@
 #!/usr/bin/env node
-// =====================================================================================================================
-// layers.mjs – a forrás rétegszabályainak ellenőrzése. Az importokból (statikus és dinamikus) megnézi, hogy minden mappa csak a megengedett
-// mappákból importál-e, és nincs-e körkörös import. Az új mappák (core/, model/, domain/, ui/) megjelenésekor a RULES-ba fel kell venni őket.
-// Használat: node layers.mjs [--strict] alapból csak figyelmeztet (kilépési kód 0); --strict: szabálysértésnél 1 – kiadás előtt így érdemes
-// futtatni (rossz irányú import esetén ne készüljön kiadás). Azt is ellenőrzi, hogy a HA-hívások (callWS, callApi, feliratkozás, hass.callService)
-// csak a common/ha-compat.js-en át mennek.
-// =====================================================================================================================
+// layers.mjs – a forrás rétegszabályainak ellenőrzése.
+// Az importokból (statikus és dinamikus) megnézi, hogy minden mappa csak a megengedett mappákból importál-e, és nincs-e körkörös
+// import. A szabályok: a lenti RULES tábla. Az új mappák (core/, model/
+// domain/, ui/) a refaktor 3. lépésével jönnek; ha megjelennek, a RULES-ba fel kell venni őket.
+// Használat: node layers.mjs [--strict] alapból csak figyelmeztet (kilépési kód 0); --strict: szabálysértésnél 1 – a release.mjs így futtatja
+// azt is: HA-hívás (callWS, callApi, feliratkozás, hass.callService) csak a common/ha-compat.js-en át.
+// (architektúra 3a): a motor nyilvános fájlja (engine/engine.js) is kötött; a HA-függés további formái (elem-regisztráció, browser_mod /
+// ll-custom esemény, browser_mod-adat) csak a ha-compat-ban – a mostani eltérések a HA_DEBT listában, a számuk csak csökkenhet.
+// (3e): a házkép rétegei a motort csak a jelenet (house-view/scene.js) szűk felületén át érik el (ENGINE_OWNERS).
+// (3b): a megvalósítás a common/ha/ alatt (csak a ha-compat.js kapu importálhatja); a HA_DEBT üres, a kártyaválasztó (customCards) is
+// HA-függésnek számít; egyetlen indokolt kivétel a betöltő saját regisztrációja (HA_FORM_EXEMPT).
+//            node layers.mjs --map leltár: fájlonként a HA-függés, a globális DOM-használat és a házkép motorhívásai (csak kiír)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +29,7 @@ const RULES = {
   entries: ["*"],
 };
 // a más mappából is importálható „nyilvános” fájlok (a többi belső)
-const PUBLIC_FILES = { "house-view": ["house-view/house-view.js"] };
+const PUBLIC_FILES = { "house-view": ["house-view/house-view.js"], engine: ["engine/engine.js"] };
 // akik nem importálják, de futás közben megkapják az elemét (a motor a nézet elemét „card”-ként kapja: engine.attach) – a belső tagjait ők sem használhatják
 const RUNTIME_USERS = { "house-view": ["engine"] };
 // önálló részek: egy-egy osztály a saját fájljában, saját állapottal; a belső (aláhúzásos) tagjait csak ő maga használja. A kulcs a rész
@@ -160,8 +165,13 @@ for (const [unit, via] of Object.entries(UNITS)) {
 // HA-hívások csak a common/ha-compat.js-en át: egy HA-frissítés okozta változást egy helyen kell javítani, és a hibák egy úton jelentkeznek.
 // Hiba, ha egy fájl maga hívja a hass websocket-, REST- vagy feliratkozó függvényét, vagy a hass.callService-t. A házkép és a keret saját
 // parancsküldője (H.callService, this._host.callService) a ha-compat callService-ét hívja, az rendben van. A camera/video-rtc.js a go2rtc
-// kódjának másolata (a kamerákkal beszél, nem a HA-val), kimarad.
-const HA_GATE = "common/ha-compat.js", HA_EXEMPT = new Set([HA_GATE, "camera/video-rtc.js"]);
+// kódjának másolata (a kamerákkal beszél, nem a HA-val), kimarad. (architektúra 3b): a ha-compat.js csak kapu (név szerinti továbbadás); a
+// megvalósítás a common/ha/ alatt van – ezek a fájlok érhetnek a HA-hoz, és csak a kapu importálhatja őket (a többi réteg a kapun át, így a
+// nyilvános felület egy helyen látszik).
+const HA_GATE = "common/ha-compat.js", HA_DIR = "common/ha/";
+const isHaFile = (rel) => rel === HA_GATE || rel.startsWith(HA_DIR);
+const HA_EXEMPT = { has: (rel) => isHaFile(rel) || rel === "camera/video-rtc.js" };
+for (const [a, b] of edges) if (b.startsWith(HA_DIR) && !isHaFile(a)) errors.push(`${a} → ${b}: a common/ha/ belső fájlja (a ${HA_GATE} kapun át kell)`);
 const HOST_CALLERS = /^(H|host|this\._host)$/;
 for (const f of files) {
   const rel = path.relative(SRC, f);
@@ -172,6 +182,38 @@ for (const f of files) {
     for (const m of line.matchAll(/([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)\??\.callService\s*\(/g))
       if (!HOST_CALLERS.test(m[1])) errors.push(`${rel}:${i + 1} → ${m[1]}.callService(): közvetlen HA-hívás (a ${HA_GATE} callService-én át kell)`);
   });
+}
+
+// A HA-függés további formái: a HA vagy a browser_mod belső szerkezetére épülő kód is csak a ha-compat-ban legyen, hogy egy HA- /
+// browser_mod-frissítés egy helyen legyen javítható. HA_DEBT: az ismert eltérések fájlonként és fajtánként (a 3b lépés óta üres: mind a
+// ha-compat segédjeire cserélve). Új eltérés hiba; ha egy szám csökkent, a listát is csökkenteni kell (így a lista mindig pontos).
+// HA_FORM_EXEMPT: szándékos, indokolt kivétel – a betöltő (entries/loader.js) import nélküli, önálló kis csomag (a tesztje is nyersen futtatja),
+// ezért maga regisztrálja a <house-dashboard> elemet és a kártyaválasztó sorát (customElements.get-tel őrizve, mint a defineElement).
+const HA_FORMS = [
+  ["elem-regisztráció", /customElements\.define\s*\(/g, "a ha-compat defineElement-je kell"],
+  ["ll-custom esemény", /["']ll-custom["']/g, "a ha-compat popup- / browser_mod-segédje kell"],
+  ["browser_mod-adat", /\??\.browser_mod\b/g, "a browser_mod popup-adatát a ha-compat olvassa"],
+  ["browser_mod-azonosító", /browser_mod-browser-id/g, "az eszközazonosítót a ha-compat adja"],
+  ["kártyaválasztó", /\bcustomCards\b/g, "a ha-compat defineElement-jének card paramétere kell"],
+];
+const HA_DEBT = {
+  // "fájl|fajta": darab – (3b) óta üres; új tétel csak indokolt, átmeneti eltérésnek kerülhet ide
+};
+const HA_FORM_EXEMPT = new Set(["entries/loader.js|elem-regisztráció", "entries/loader.js|kártyaválasztó"]);
+const haForms = {};
+for (const f of files) {
+  const rel = path.relative(SRC, f);
+  if (HA_EXEMPT.has(rel)) continue;
+  const t = stripComments(fs.readFileSync(f, "utf8"));
+  for (const [kind, re] of HA_FORMS) { const n = [...t.matchAll(re)].length; if (n && !HA_FORM_EXEMPT.has(`${rel}|${kind}`)) haForms[`${rel}|${kind}`] = n; }
+}
+for (const [key, n] of Object.entries(haForms)) {
+  const [rel, kind] = key.split("|"), known = HA_DEBT[key] || 0, hint = HA_FORMS.find((x) => x[0] === kind)[2];
+  if (n > known) errors.push(`${rel} → ${kind}: ${n} hely${known ? ` (ismert: ${known})` : ""} – ${hint}`);
+}
+for (const [key, known] of Object.entries(HA_DEBT)) {
+  const n = haForms[key] || 0;
+  if (n < known) errors.push(`HA_DEBT[${key}]: ${known} helyett már csak ${n} – csökkentsd a listát (layers.mjs)`);
 }
 
 // A két mag: a házkép és a keret új funkciója önálló rész legyen (saját osztály, host felület, UNITS), ne újabb mixin a mag osztályán – a
@@ -187,6 +229,34 @@ for (const [rel, [cls, allowed]] of Object.entries(CORE_MIXINS)) {
   if (!calls.length) { errors.push(`${rel}: nem találom az applyMixins(${cls}, …) sort (CORE_MIXINS)`); continue; }
   for (const c of calls) for (const name of c[1].split(",").map((x) => x.trim()).filter(Boolean))
     if (!allowed.includes(name)) errors.push(`${rel} → applyMixins(${cls}, … ${name}): új mixin a magon – önálló résszé kell írni (host felület, UNITS)`);
+}
+
+// A házkép 3D-s jelenete: a motort és a nézetét (this._engine, this._view3d, a host engine() / view() függvénye) csak a mag életciklus-része
+// (house-view.js, stage.js: attach / detach / forgatás), az állapot átadása (engine-sync.js) és a jelenet (scene.js) fogja; a rétegek és a
+// jelölők a jelenet szűk felületén át vetítenek, kérdezik a takarást (host.scene() / this._scene).
+const ENGINE_OWNERS = new Set(["house-view/house-view.js", "house-view/stage.js", "house-view/engine-sync.js", "house-view/scene.js"]);
+const ENGINE_DIRECT_RE = /\bthis\._engine\b|\bthis\._view3d\b|\._host\.engine\(\)|\._host\.view\(\)|\bH0?\.(?:engine|view)\(\)/g;
+for (const f of files.filter((x) => top(path.relative(SRC, x)) === "house-view")) {
+  const rel = path.relative(SRC, f).split(path.sep).join("/");
+  if (ENGINE_OWNERS.has(rel)) continue;
+  const n = [...stripComments(fs.readFileSync(f, "utf8")).matchAll(ENGINE_DIRECT_RE)].length;
+  if (n) errors.push(`${rel}: ${n}× közvetlen motor / nézet – a házkép jelenetén át (scene.js: host.scene() / this._scene)`);
+}
+
+// leltár (--map): a határon átnyúló hívások fájlonként – a 3. ütem feltérképezése; csak kiír, nem hiba
+if (process.argv.includes("--map")) {
+  const DOM_RE = /document\.(querySelector(?:All)?|getElementById|body|documentElement|addEventListener|head|activeElement|createElement|hidden|visibilityState|fonts)\b/g;
+  const ENG_RE = /(?:\beng|this\._engine|this\.engine)\??\.([A-Za-z]\w*)/g;
+  console.log("== HA-függés a ha-compat-on kívül (fájl → fajta: darab)");
+  for (const [key, n] of Object.entries(haForms).sort()) console.log(`  ${key.replace("|", " → ")}: ${n}`);
+  console.log("== globális DOM (document.*) fájlonként");
+  const dom = files.map((f) => [path.relative(SRC, f), [...stripComments(fs.readFileSync(f, "utf8")).matchAll(DOM_RE)].length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  for (const [rel, n] of dom) console.log(`  ${rel}: ${n}`);
+  console.log("== a házkép motorhívásai (house-view fájl → motortagok)");
+  for (const f of files.filter((x) => top(path.relative(SRC, x)) === "house-view")) {
+    const names = [...new Set([...stripComments(fs.readFileSync(f, "utf8")).matchAll(ENG_RE)].map((m) => m[1]))].sort();
+    if (names.length) console.log(`  ${path.relative(SRC, f)}: ${names.join(", ")}`);
+  }
 }
 
 console.log(`rétegek: ${files.length} fájl, ${edges.length} belső import`);

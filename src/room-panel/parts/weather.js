@@ -1,5 +1,5 @@
-// Szobapanel: égbolt (háttérkép, nap magassága) és az időjárás oldal. A HouseRoomPanelView metódusai; az applyMixins fűzi rájuk
-// (common/mixins.js), a room-panel.js hívja.
+// Szobapanel – égbolt (háttérkép, nap magassága) és az időjárás oldal.
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import { CONDITION_LABELS, weatherIconSvg, tempColor } from "../../common/weather-icons.js";
 import { WEATHER_EFFECTS } from "../../common/weather-effects.js";
 import { trace } from "../trace.js";
@@ -7,7 +7,7 @@ import { isUnavailable as UN } from "../../common/core/state.js";
 import { escapeHtml as esc } from "../../common/core/format.js";
 import { sunElevation, num, deg, setHtml } from "../shared.js";
 import { E } from "../../common/model/entities.js";
-import { callWS, subscribeMessage, hasSubscribe } from "../../common/ha-compat.js";
+import { hasWebSocket, callWS, subscribeMessage, hasSubscribe } from "../../common/ha-compat.js";
 
 export class RoomPanelWeatherMixin {
   // ---- égbolt: a napmagasság (2°-onként) és az időjárás szerinti kép a manifestből; az éles és az elmosott együtt vált ----
@@ -15,12 +15,11 @@ export class RoomPanelWeatherMixin {
     const base = this._c.sky;
     this._mf = {};
     clearTimeout(this._skyRetry);
-    // hiba esetén az újrapróba egyre ritkábban jön (30 mp, majd 5 perc), hogy ne maradjon sötét háttér a panel
-    // újratöltéséig
+    // hibánál visszalépő újrapróba (30 mp → 5 perc) – nem marad sötét háttér a panel újratöltéséig
     const retry = () => { if (!this._live) return; this._skyRetryMs = Math.min(300000, (this._skyRetryMs || 15000) * 2); this._skyRetry = setTimeout(() => this._live && this._loadSky(), this._skyRetryMs); };
     fetch(`${base}manifest.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (!m?.files) return retry(); this._mf = m; this._skyRetryMs = 0; this._sky(); this._skyPreload(); }).catch(retry);
   }
-  // a nap magassága: sky_local esetén a panel óráiból, különben a sun.sun-ból
+  // a nap magassága: sky_local esetén a panel órájából, különben a sun.sun-ból
   _sunEl(at) {
     const cfg = this._hass?.config;
     if (this._c.sky_local && cfg && isFinite(cfg.latitude) && isFinite(cfg.longitude)) return sunElevation(at || new Date(), cfg.latitude, cfg.longitude);
@@ -31,10 +30,11 @@ export class RoomPanelWeatherMixin {
     const f = this._mf?.files, h = this._hass;
     if (!f || !h) return null;
     const q = new URLSearchParams(location.search);
-    const k = Math.round(Math.min(20, Math.max(-14, isFinite(el) ? el : 20)) / 2) * 2, w = WEATHER_EFFECTS[q.get("idojaras") || h.states[this._c.weather]?.state] || null;
+    const k = Math.round(Math.min(20, Math.max(-14, isFinite(el) ? el : 20)) / 2) * 2;
+    const w = WEATHER_EFFECTS[q.get("weather") || h.states[this._c.weather]?.state] || null;
     return f[`${k}|${w ? JSON.stringify(w) : ""}`] || f[`${k}|`] || null;
   }
-  // sky_local esetén a következő órák égboltképeit előre betöltjük, csak LÁTHATÓ lapon (rejtett lapon a képbetöltés áll), hogy
+  // sky_local: a következő órák égboltképei előre (csak LÁTHATÓ lapon: rejtett lapon a képbetöltés áll – mérve), hogy
   // ébredéskor az új háttér ugyanabban a képkockában jelenjen meg, ne a betöltés után
   _skyPreload() {
     if (!this._c.sky_local || !this._mf?.files || document.hidden) return;
@@ -53,13 +53,13 @@ export class RoomPanelWeatherMixin {
   _sky() {
     const h = this._hass;
     if (!this._mf?.files || !h) return;
-    const q = new URLSearchParams(location.search); // próbához: ?egbolt=20&idojaras=sunny (mint a Nappali house-sky eleménél)
-    const name = this._skyNameFor(q.has("egbolt") ? +q.get("egbolt") : this._sunEl());
+    const q = new URLSearchParams(location.search); // próbához: ?sky=20&weather=sunny (mint a Nappali house-sky eleménél)
+    const name = this._skyNameFor(q.has("sky") ? +q.get("sky") : this._sunEl());
     if (!name || name === this._skyName) return;
     this._skyName = name;
     trace("ég", `kér ${name}${this._since()}`);
     const a = `${this._c.sky}${name}.webp`, b = `${this._c.sky}${name}_b.webp`, root = this.shadowRoot.querySelector(".root");
-    const pre = this._skyImgs?.get(name); // előtöltve: azonnal, ugyanabban a képkockában
+    const pre = this._skyImgs?.get(name); // előtöltve → azonnal (ugyanabban a képkockában)
     if (pre && pre.every((im) => im.complete && im.naturalWidth)) { root.style.setProperty("--bg", `url("${a}")`); root.style.setProperty("--bgb", `url("${b}")`); this._skyShown = name; trace("ég", `kész (előtöltve) ${name}${this._since()}`); return; }
     let n = 0;
     const done = () => { if (++n < 2 || this._skyName !== name) return; root.style.setProperty("--bg", `url("${a}")`); root.style.setProperty("--bgb", `url("${b}")`); this._skyShown = name; trace("ég", `kész ${name}${this._since()}`); };
@@ -75,17 +75,17 @@ export class RoomPanelWeatherMixin {
       { type: "weather/subscribe_forecast", forecast_type: t, entity_id: c.weather }).catch((e) => { this._weatherError = e?.message || String(e); return null; }));
     clearTimeout(this._weatherFetchTimer); this._weatherFetchTimer = setTimeout(() => this._fetchWeather(), 4000);
   }
-  // Tartalék: ami a feliratkozásból 4 mp alatt nem érkezett meg, azt a weather.get_forecasts szolgáltatással kérjük le (válasszal),
-  // és amíg a feliratkozás néma, 15 percenként frissítjük. (A panelen az élő feliratkozás nem mindig ad adatot.)
+  // Tartalék: ami a feliratkozásból 4 mp alatt nem jött meg, azt a weather.get_forecasts szolgáltatással kérjük le (válasszal), és
+  // amíg a feliratkozás néma, 15 percenként frissítjük. (A panelen az élő feliratkozás nem mindig ad adatot.)
   _fetchWeather() {
     const h = this._hass, c = this._c;
-    if (!h?.callWS || !this._live) return; // _live: az átépítés idejére levett nézetnél a 15 perces ütem nem szakadhat meg
+    if (!hasWebSocket(h) || !this._live) return; // _live: az átépítés idejére levett nézetnél a 15 perces ütem nem szakadhat meg
     let need = false;
     for (const t of ["daily", "hourly"]) {
       if (this._forecast[t].length && !this._weatherPolled?.[t]) continue;
       need = true; (this._weatherPolled ||= {})[t] = true;
       callWS(h, { type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: t }, target: { entity_id: c.weather }, return_response: true })
-        .then((r) => { const f = r?.response?.[c.weather]?.forecast; if (f?.length) { this._forecast[t] = f; this._weatherError = null; this._weather(); } })
+        .then((r) => { const f = /** @type {{ response?: Record<string, { forecast?: object[] } | undefined> } | null} */ (r)?.response?.[c.weather]?.forecast; if (f?.length) { this._forecast[t] = f; this._weatherError = null; this._weather(); } })
         .catch((e) => { this._weatherError = e?.message || String(e); this._forecastSig = null; this._weather(); });
     }
     if (need) { clearTimeout(this._weatherFetchTimer); this._weatherFetchTimer = setTimeout(() => this._fetchWeather(), 15 * 60000); }
@@ -93,11 +93,12 @@ export class RoomPanelWeatherMixin {
   _weather() {
     const sr = this.shadowRoot, c = this._c, h = this._hass, w = h?.states[c.weather];
     if (!sr || !w) return;
-    const fc = this._forecast || { daily: [], hourly: [] }, sun = h.states[c.sun], night = c.sky_local && h.config && isFinite(h.config.latitude) ? this._sunEl() < -0.833 : sun ? sun.state !== "above_horizon" : false; // sky_local: helyben számolunk
+    // sky_local → helyben
+    const fc = this._forecast || { daily: [], hourly: [] }, sun = h.states[c.sun],
+      night = c.sky_local && h.config && isFinite(h.config.latitude) ? this._sunEl() < -0.833 : sun ? sun.state !== "above_horizon" : false;
     const now = new Date(), today = fc.daily.find((d) => new Date(d.datetime).getDate() === now.getDate()) || fc.daily[0];
     const hrs = fc.hourly.filter((x) => new Date(x.datetime) >= new Date(now.getTime() - 3600000)).slice(0, 8);
-    // elérhetetlen vagy ismeretlen időjárás-entitásnál (HA-újraindulás, szolgáltató kiesése) „Nem elérhető” jelenik meg, nem a nyers
-    // „unavailable”
+    // elérhetetlen / ismeretlen időjárás-entitásnál (HA-újraindulás, Időkép-kiesés) „Nem elérhető”, nem a nyers „unavailable”
     const cond = (k, n) => (UN(w) ? "Nem elérhető" : n && k === "sunny" ? CONDITION_LABELS["clear-night"] : CONDITION_LABELS[k] || k || "–");
     const out = h.states[c.outdoor_temp], t = !UN(out) && isFinite(+out.state) ? +out.state : w.attributes.temperature;
     const mm = today ? `${deg(today.templow)} / ${deg(today.temperature)}` : "";
@@ -105,7 +106,7 @@ export class RoomPanelWeatherMixin {
     // a mostani idő (ikon, hőfok, állapot, mai min / max) csak a fejlécben van; az Időjárás oldal a részleteket és az előrejelzést adja
     const wx = sr.querySelector(".wx"), ws = sr.querySelector(".wst");
     if (key !== this._weatherIconKey) { wx.querySelector(".wi").innerHTML = weatherIconSvg(w.state, night); this._weatherIconKey = key; }
-    wx.querySelector(".wi").classList.toggle("un", UN(w)); // elérhetetlennél a semleges felhő-ikon halványan látszik, mint a panel többi elérhetetlen eleme
+    wx.querySelector(".wi").classList.toggle("un", UN(w)); // elérhetetlennél a semleges felhő-ikon halványan, mint a panel többi elérhetetlen eleme
     const wxText = `${esc(cond(w.state, night))}${mm ? `<i>${mm}</i>` : ""}`;
     wx.querySelector("b").textContent = deg(t);
     setHtml(wx.querySelector("small"), wxText);
@@ -120,8 +121,8 @@ export class RoomPanelWeatherMixin {
     const sa = sun?.attributes || {}, nx = night ? sa.next_rising : sa.next_setting, sd = nx ? new Date(nx) : null;
     ws.querySelector(".sl").textContent = night ? "Napkelte" : "Napnyugta";
     ws.querySelector(".sn").textContent = sd && !isNaN(sd) ? `${String(sd.getHours()).padStart(2, "0")}:${String(sd.getMinutes()).padStart(2, "0")}` : "–";
-    // az órás ikon napnyugta után és napkelte előtt éjszakai – a sun.sun next_setting / next_rising napon belüli ideje szerint, mint a main
-    // időjárás-kártyáján (weather-card.js nightAt); nap-adat nélkül 6 / 18 óra.
+    // az órás ikon napnyugta után és napkelte előtt éjszakai – a sun.sun next_setting / next_rising napon belüli ideje szerint,
+    // mint a main időjárás-kártyáján (weather-card.js nightAt); nap-adat nélkül 6 / 18 óra.
     const mins = (d) => d.getHours() * 60 + d.getMinutes(), rs = Date.parse(sa.next_rising), ss = Date.parse(sa.next_setting);
     const riseM = isNaN(rs) ? 360 : mins(new Date(rs)), setM = isNaN(ss) ? 1080 : mins(new Date(ss));
     const sig = JSON.stringify([hrs.map((x) => [x.datetime, x.condition, x.temperature, x.precipitation_probability]), fc.daily.slice(0, 4).map((d) => [d.datetime, d.condition, d.temperature, d.templow, d.precipitation]), riseM, setM]);

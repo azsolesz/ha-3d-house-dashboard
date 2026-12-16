@@ -1,21 +1,21 @@
-// Szobapanel – ébredés, láthatóság, REST-frissítés, kapcsolatfigyelés, toast és nyomkövetés. A HouseRoomPanelView metódusai szó szerint
-// ide kerültek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
+// Szobapanel – ébredés, láthatóság, REST-frissítés, kapcsolatfigyelés, toast és nyomkövetés.
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import * as fx from "../../common/animations.js";
 import { keepReconnectingWhenHidden, muteConnectionToast, callApi, hasRestApi } from "../../common/ha-compat.js";
 import { trace, tracing, deepTrace, traceFlush } from "../trace.js";
 
 export class RoomPanelConnectionMixin {
-  // ---- Ébredés azonnal friss adattal ----
+  // ---- ébredés azonnal friss adattal ----
   // A panel (NSPanel Pro + HA Companion app) kijelzője 30 mp után elalszik, a lap rejtett lesz (vagy befagy). A HA felülete ilyenkor nem
   // kapcsolódik újra, ébredéskor pedig lassan (0,5–2 mp: hitelesítés, teljes állapot, beállítások, a kártya újraépítése) – addig a régi adat
-  // látszana, aztán minden ugrana. A megoldás:
-  // 1. alvás közben a kapcsolat megmarad, és ha megszakad, rejtve is azonnal újrakapcsolódik (ha-compat: keepReconnectingWhenHidden,
+  // látszott, aztán minden ugrott. A sötétítéssel takarás rossz (fekete kép, 2 mp várakozás), ezért:
+  //  1. alvás közben a kapcsolat megmarad, és ha megszakad, rejtve is azonnal újrakapcsolódik (ha-compat: keepReconnectingWhenHidden,
   //     blockFreezeSuspend) – amíg a lap fut, a felület alvás közben is friss;
-  // 2. ébredéskor (láthatóság, resume, kihagyott óraütem) a panel a saját entitásait azonnal lekéri REST-en (a websockettől függetlenül, ~0,1–0,3
+  //  2. ébredéskor (láthatóság, resume, kihagyott óraütem) a panel a saját entitásait azonnal lekéri REST-en (a websockettől függetlenül, ~0,1–0,3
   //     mp), és animáció nélkül beírja (.snap) – a HA lassú újrakapcsolódását nem várja meg; az óra azonnal a mostani időt mutatja;
-  // 3. a HA újraépítheti a kártyát: a nézet megmarad (lásd HouseRoomPanel), ebből semmi nem látszik;
-  // 4. a websocketet ping ellenőrzi (3,5 mp alatt néma → kényszerített újrakapcsolás); amíg nem igazolt, a parancsok REST-en mennek (_call);
-  // 5. a HA „Megszakadt a kapcsolat” üzenete ébredés után 6 mp-ig nem jelenik meg.
+  //  3. a HA újraépítheti a kártyát: a nézet megmarad (lásd HouseRoomPanel), ebből semmi nem látszik;
+  //  4. a websocketet ping ellenőrzi (3,5 mp alatt néma → kényszerített újrakapcsolás); amíg nem igazolt, a parancsok REST-en mennek (_call);
+  //  5. a HA „Megszakadt a kapcsolat” üzenete ébredés után 6 mp-ig nem jelenik meg.
   _onTick() {
     const now = Date.now(), gap = now - (this._tickAt || now);
     this._tickAt = now;
@@ -41,8 +41,8 @@ export class RoomPanelConnectionMixin {
     if (document.hidden || now - (this._wokeAt || 0) < 1500) return;
     this._wokeAt = this._tickAt = now;
     const hid = this._hiddenAt ? Math.round((now - this._hiddenAt) / 1000) : "?";
-    // Nyomkövetés: esemény→kezelő késés (a lap „kiolvadása”), monoton idő (ha jóval kevesebb a falinál: a készülék aludt), rejtve feldolgozott
-    // ws-üzenetek, a felület adatainak kora és amit most mutat.
+    // nyomkövetés: esemény→kezelő késés (a lap „kiolvadása”), monoton idő (ha jóval kevesebb a falinál: a készülék aludt), rejtve feldolgozott
+    // ws-üzenetek, a felület adatainak kora és amit most mutat
     const pnow = performance.now(), lag = ev && ev.timeStamp != null ? Math.round(pnow - ev.timeStamp) : "?";
     const mono = this._hidPerf != null ? Math.round((pnow - this._hidPerf) / 1000) : "?";
     const hm = this._hm ? ` (első +${Math.round((this._hmFirst - this._hidPerf) / 1000)} mp a rejtés után, utolsó ${Math.round(pnow - this._hmLast)} ms-mal ébredés előtt)` : "";
@@ -93,7 +93,7 @@ export class RoomPanelConnectionMixin {
     if (!ids.length) return;
     const t0 = Date.now();
     this._refreshing = true;
-    // Legfeljebb 4 mp-et vár (egy beragadt kérés ne blokkolja a későbbi frissítéseket); ami addig megjött, az számít.
+    // legfeljebb 4 mp-et vár (egy beragadt kérés ne blokkolja a későbbi frissítéseket); ami addig megjött, az számít
     const list = ids.map(() => null);
     Promise.race([Promise.all(ids.map((id, i) => callApi(h, "GET", `states/${id}`).then((x) => { list[i] = x; }, () => {}))), new Promise((r) => setTimeout(r, 4000))]).then(() => {
       this._refreshing = false;
@@ -125,11 +125,11 @@ export class RoomPanelConnectionMixin {
   }
   // a kapcsolat túléli a panelt: a végleg levett nézet figyelői különben a memóriában tartanák, és a háttérben tovább kérdezne
   _unwatchConnection() { this._connOff?.(); this._connOff = null; this._conn = null; }
-  // Ébredés után: él-e még a websocket? (alvás közben a hálózat némán is megszakadhat – a böngésző ilyenkor percekig nyitottnak hiszi) Él (a
-  // ping válaszol): nincs teendő – a valódi panelen mérve 15 perc alvás után is él, a közben érkezett változások ébredéskor az első képkocka
-  // előtt feldolgozódnak. A ping válasza a panelen ébredés után 0,7–1 mp (lassú a gép és a wifi ébredése) – ezért a REST csak 1,5 mp néma
-  // várakozás után indul (16 kérés a panelen 0,5–1,3 mp), illetve azonnal, ha a kapcsolat már ébredéskor sem él. 3,5 mp néma: kényszerített
-  // újrakapcsolás.
+  // ébredés után: él-e még a websocket? (alvás közben a hálózat némán is megszakadhat – a böngésző ilyenkor percekig nyitottnak hiszi)
+  // Él (a ping válaszol): nincs teendő – a valódi panelen mérve 15 perc alvás után is él, a közben érkezett változások ébredéskor
+  // az első képkocka előtt feldolgozódnak. A ping válasza a panelen ébredés után 0,7–1 mp (lassú a gép és a wifi ébredése) – ezért a REST csak
+  // 1,5 mp néma várakozás után indul (16 kérés a panelen 0,5–1,3 mp), illetve azonnal, ha a kapcsolat már ébredéskor sem él. 3,5 mp néma:
+  // kényszerített újrakapcsolás.
   _checkSocket() {
     const c = this._raw?.connection;
     clearTimeout(this._pingTimer); clearTimeout(this._restTimer);
@@ -148,7 +148,7 @@ export class RoomPanelConnectionMixin {
     clearTimeout(this._toastTimer); this._toastTimer = setTimeout(() => t.classList.remove("on"), 2400);
   }
 
-  // ---- Hang-életben-tartás (audio_keepalive, kísérleti): a WebView 131 a rejtett lapot 5 perc után befagyasztja (Blink stop-in-background), KIVÉVE ha
+  // ---- a WebView 131 a rejtett lapot 5 perc után befagyasztja (Blink stop-in-background), KIVÉVE ha
   // a lapból hang szól (PageSchedulerImpl::IsBackgrounded: !visible && !audio). Nem hallható jel: 30 Hz-es szinusz, amplitúdó 0,001 (≈ −60 dBFS) –
   // a panel kis hangszórója 30 Hz-et nem tud megszólaltatni, a Chromium hallhatósági küszöbe (−72 dBFS) viszont alatta van. Ha az AudioContext
   // felfüggesztve indul (autoplay-szabály), az első érintésre indul el.
@@ -167,7 +167,7 @@ export class RoomPanelConnectionMixin {
     addEventListener("touchstart", resume, { capture: true, passive: true });
     resume();
   }
-  // ---- Nyomkövetés: mit mutat a felület, és mi érkezik ébredés után (a működést nem befolyásolja) ----
+  // ---- mit mutat a felület, és mi érkezik ébredés után ----
   _since() { return this._watchUntil && Date.now() < this._watchUntil ? ` +${Math.round(performance.now() - this._watchT0)} ms` : ""; }
   _fp() {
     const sr = this.shadowRoot; if (!sr) return "?";

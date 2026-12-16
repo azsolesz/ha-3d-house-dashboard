@@ -1,6 +1,6 @@
-// Szobapanel: a több részben (parts/*.js) használt közös segédek. Nem importálja a room-panel.js-t (nincs körkörös import). sky_local: a nap
-// magassága a panel saját órájából és a HA-ban beállított helyből számolódik (NOAA-közelítés + fénytörés, mint az astral) – ébredéskor a háttér és a
-// napszak így akkor is jó, ha a websocket alvás közben megszakadt, és a sun.sun órákkal régebbi
+// Szobapanel – a több részben (parts/*.js) használt közös segédek. Nem importálja a room-panel.js-t (nincs körkörös import).
+// a nap magassága a panel saját órájából és a HA-ban beállított helyből (NOAA-közelítés + fénytörés, mint az astral) –
+// ébredéskor a háttér és a napszak így akkor is jó, ha a websocket alvás közben megszakadt, és a sun.sun órákkal régebbi
 export function sunElevation(date, lat, lon) {
   const r = Math.PI / 180, d = date.getTime() / 86400000 - 10957.5;
   const g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
@@ -15,6 +15,6 @@ export const num = (v, d = 1) => (v == null || v === "" || isNaN(+v) ? "–" : (
 export const deg = (v) => (v == null || isNaN(+v) ? "–" : `${Math.round(+v)}°`);
 export const dom = (e) => e.split(".")[0];
 // ---- közös logika -----------------------------------------------------------------------------------------------------------
-// a frissítés-kapuzás (trackStates, hassChanged), az escapeHtml és az isUnavailable a közös core-modulokból jönnek innerHTML csak akkor
-// íródik, ha a tartalom változott (a legutóbb írt szöveggel vet össze – az innerHTML visszaolvasva más: &quot; → ")
+// a frissítés-kapuzás (trackStates, hassChanged), az escapeHtml és az isUnavailable a közös core-modulokból jönnek
+// innerHTML csak akkor, ha a tartalom változott (a legutóbb írt szöveggel vet össze – az innerHTML visszaolvasva más: &quot; → ")
 export const setHtml = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };

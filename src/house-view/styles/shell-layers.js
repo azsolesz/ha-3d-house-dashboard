@@ -7,7 +7,7 @@ export const SHELL_LAYERS_CSS = `
         .popl > .pop { pointer-events: auto; }
         /* nagy értesítés; több egyidejű észlelés egymás helyén, váltakozva (csak a .cur látszik) */
         .camt { position: absolute; right: 0; bottom: 0px; display: grid; align-items: end;
-          width: min(664px, 75%); /* mint a kamera fölötti változat */ z-index: var(--camera-toast-z, 4); pointer-events: none; }
+          width: min(664px, 75%); /* mint a kamera fölötti változat (640 px kép + 24 px keret) */ z-index: var(--camera-toast-z, 4); pointer-events: none; }
         .camt > .ctst { grid-area: 1 / 1; }
         .ctst:not(.cur):not(.out) { opacity: 0; transform: translateX(24px) scale(.97); pointer-events: none; }
         /* a dashboard kártyáinak stílusa: áttetsző sötét üveg, vékony világos keret, 20 px-es sarok, árnyék nélkül */
@@ -16,9 +16,12 @@ export const SHELL_LAYERS_CSS = `
           background: var(--pop-bg); border: 1px solid var(--line); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
           animation: ctin .55s cubic-bezier(.2,.9,.3,1.25); transition: transform .45s, opacity .45s;  padding: 14px; gap: 12px; box-shadow: var(--d-hl), 0 18px 50px rgba(0,0,0,.45); }
         .ctst.out { transform: translateX(calc(100% + 20px)); opacity: 0; }
-        /* koppintásra a kamera ablaka nyílik (stage.js); ahol a kamera nincs a szinten (az értesítés a sarokban), nincs mit megnyitni: ott a kurzor sem mutató */
+        /* koppintásra a kamera ablaka nyílik (stage.js); ahol a kamera nincs a szinten (az értesítés a sarokban), nincs mit
+           megnyitni: ott a kurzor sem mutató */
         .camt:not(.anch) .ctst { cursor: default; }
         @keyframes ctin { from { transform: translateX(calc(100% + 20px)); opacity: 0; } to { transform: none; opacity: 1; } }
+        /* csökkentett mozgásnál az értesítés helyben jelenik meg és halványul el */
+        @media (prefers-reduced-motion: reduce) { .ctst { animation: none; transition: opacity .3s; } .ctst.out { transform: none; } }
         .cth { display: flex; align-items: center;  gap: 12px; }
         .cti { flex: none; border-radius: 50%; display: grid; place-items: center;
           transition: background .3s, color .3s; }
@@ -33,7 +36,7 @@ export const SHELL_LAYERS_CSS = `
         .cth .ctn { flex: none; font-size: var(--fs-xs);
            border: 0; padding: 3px 9px; border-radius: var(--d-r-pill); background: rgb(var(--d-accent)); color: #1a1d22; font-weight: 700; font-variant-numeric: tabular-nums; }
         .cth .ctn:empty { display: none; }
-        /* a kameraértesítés bezárója: a felugró ablakok közös gombja, 44 px */
+        /* a kameraértesítés bezárója: a felugró ablakok közös gombja (common/popup-chrome.js), 44 px */
         ${closeButtonCss(".ctx", { size: "44px" })}
         .ctimg { aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
         .ctimg > * { --ha-card-border-radius: 0; height: 100%; }
@@ -46,7 +49,7 @@ export const SHELL_LAYERS_CSS = `
         .ctimg .camph span { font-size: var(--fs-xs); font-weight: 600; color: #eee; }
         .ctimg .camph small { font-size: var(--fs-xs); opacity: .6; }
         .mk {
-          position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; /* +2 px (ikon is) */
+          position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; /* +2 px (az ikon is) */
           display: grid; place-items: center; cursor: pointer; --mdc-icon-size: 20px;
           background: rgba(16,20,28,.72); border: 1px solid var(--line); box-shadow: var(--glass-hl), var(--glass-sh-s);
           color: #ddd; /* elmosás nélkül (kb. 15 jelölő, mindegyik külön elmosás volt a grafikus processzornak), helyette sűrűbb üveg */

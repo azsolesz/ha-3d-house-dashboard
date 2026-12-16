@@ -24,7 +24,9 @@ export const SHELL_VACUUM_POPUP_CSS = `
         .pop .vseg button { flex: 1; min-width: 0; border: 0; background: transparent;
           font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px;
           -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s; }
-        /* a módok közös feliratai („Csendes”, „Közepes” – az Eszközök oldaléi) hosszabbak a régieknél („Halk”, „Közép”): a Poros-ablak gombjai a felirat szerint osztoznak a soron (egyforma szélesség helyett), és ha a blokk keskeny (telefon, két oszlopos ablak), a sor címe a gombsor fölé kerül – így egyik felirat sem csonkul (tableten különben „Csen…” lenne) */
+        /* a módok közös feliratai („Csendes”, „Közepes” – az Eszközök oldaléi) hosszabbak a régieknél („Halk”, „Közép”): a Poros-ablak
+           gombjai a felirat szerint osztoznak a soron (egyforma szélesség helyett), és ha a blokk keskeny (telefon, két oszlopos ablak), a sor címe a gombsor
+           fölé kerül – így egyik felirat sem csonkul (tableten különben „Csen…” lenne) */
         .pop .rs[data-k="md"] { container-type: inline-size; }
         .pop .vmd .vseg button { flex: 1 1 auto; }
         /* a felmosó indítógombok sora a Mód alján (vacuum-popup.js c.mop_buttons): teljes szélességben, a gombok egyforma szélesek */

@@ -1,5 +1,5 @@
-// Szobapanel: méret, óra, dátumsor, oldalváltás és belépő animáció. A HouseRoomPanelView-ra az applyMixins fűzi rá (common/mixins.js); a
-// room-panel.js hívja.
+// Szobapanel – méret, óra, dátumsor, oldalváltás és belépő animáció (a HouseRoomPanelView-ra fűzi az applyMixins).
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import * as fx from "../../common/animations.js";
 import { nameDayOf } from "../../common/name-days.js";
 import { escapeHtml as esc } from "../../common/core/format.js";
@@ -33,7 +33,8 @@ export class RoomPanelLayoutMixin {
   _enter(pg) {
     if (!pg) return;
     const base = 0;
-    const tiles = pg.classList.contains("szoba") ? [pg.querySelector(".cv2"), pg.querySelector(".cl"), pg.querySelector(".lts")].filter(Boolean) : [...pg.children];
+    const tiles = pg.classList.contains("room")
+      ? [pg.querySelector(".cv2"), pg.querySelector(".cl"), pg.querySelector(".lts")].filter(Boolean) : [...pg.children];
     tiles.forEach((el, i) => fx.enter(el, i, base));
     // a redőny fentről ereszkedik a helyére (egyedi mozgás a közös play()-en át: sebesség-szorzó, csökkentett mozgás)
     const shd = pg.querySelector(".win .shd");
@@ -52,13 +53,12 @@ export class RoomPanelLayoutMixin {
     const set = (sel, v) => { const el = sr.querySelector(sel); if (el.textContent === v) return; el.textContent = v; if (!first) fx.roll(el, 1); };
     set(".hh", String(d.getHours()).padStart(2, "0")); set(".mi", String(d.getMinutes()).padStart(2, "0"));
     const nn = nameDayOf(d), day = `${esc(d.toLocaleDateString("hu-HU", { weekday: "long" }))} · ${esc(d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }))}`;
-    // a teljes sor mellé tartalék is készül: csak az első névnapos ("Loránd, Lóránt" → "Loránd"); a _fitDate() választ
-    // közülük
+    // a teljes sor és tartaléknak a csak első névnapos („Loránd, Lóránt” → „Loránd”); a _fitDate() választ
     this._dateLines = [`${day}${nn ? ` · <b>${esc(nn)}</b>` : ""}`, nn.includes(",") ? `${day} · <b>${esc(nn.split(",")[0].trim())}</b>` : null];
     this._fitDate();
   }
-  // a dátumsor a teljes névnap-listával jelenik meg, ha elfér az időjárás mellett; különben csak az első névnappal; ha az sem fér el, kipontozva
-  // (.cut). Percenként (_clock) és a fejléc időjárás-feliratának változásakor (_weather) fut, néhány elrendezés-mérést végez, ritkán.
+  // a dátumsor a teljes névnap-listával, ha elfér az időjárás mellett; különben csak az első névnappal; ha az sem, kipontozva
+  // (.cut). Percenként (_clock) és a fejléc időjárás-feliratának változásakor (_weather) fut – néhány elrendezés-mérés, ritkán.
   _fitDate() {
     const dt = this.shadowRoot?.querySelector(".dt"), [full, short] = this._dateLines || [], over = () => dt.scrollWidth > dt.clientWidth + 0.5;
     if (!dt || full == null) return;
@@ -84,8 +84,8 @@ export class RoomPanelLayoutMixin {
     if (shown && !first) { this._glass(); this._enter(shown); }
     this._idle();
   }
-  // Alvás közben a lap nem frissíti magát (rejtett lapon nincs location.reload()): a valódi panelen az alvó kijelző mögött újratöltött lap beragadt, és
-  // ébredés után sem kapcsolódott vissza. Az új csomag a panel újraindításával vagy az app újratöltésével jut el a készülékre.
+  // (nincs alvás közbeni önfrissítés rejtett lapon location.reload()-dal: a valódi panelen az alvó kijelző mögött újratöltött lap
+  // beragadna, és ébredés után sem kapcsolódna vissza. Új csomag a panel újraindításával / az app újratöltésével jut ki.)
   _idle() {
     clearTimeout(this._idleTimer);
     if (this._c.idle_back > 0 && this._page !== this._pages[0]) this._idleTimer = setTimeout(() => this._show(this._pages[0]), this._c.idle_back * 1000);

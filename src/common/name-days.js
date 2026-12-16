@@ -15,6 +15,7 @@ export const NAME_DAYS = [
   "Marianna|Achilles|Győző|Károly|Imre|Lénárd|Rezső|Zsombor|Tivadar|Réka|Márton|Jónás, Renátó|Szilvia|Aliz|Adalbert, Lipót|Ödön|Gergő, Hortenzia|Jenő|Erzsébet|Jolán|Olivér|Cecília|Kelemen|Emma|Katalin|Virág|Virgil|Stefánia|Taksony|Andor, András",
   "Elza|Melinda, Vivien|Ferenc, Olívia|Barbara, Borbála|Vilma|Miklós|Ambrus|Mária|Natália|Judit|Árpád|Gabriella|Luca, Otília|Szilárda|Valér|Aletta, Etelka|Lázár, Olimpia|Auguszta|Viola|Teofil|Tamás|Zénó|Viktória|Ádám, Éva|Eugénia|István|János|Kamilla|Tamara, Tamás|Dávid|Szilveszter",
 ].map((s) => s.split("|"));
+/** @param {Date} d @returns {string} */
 export const nameDayOf = (d) => {
   let m = d.getMonth(), n = d.getDate();
   const y = d.getFullYear(), leapYear = m === 1 && (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));

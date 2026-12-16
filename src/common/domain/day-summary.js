@@ -1,6 +1,6 @@
-// common/domain/day-summary.js – a nap összesítője a „Mi történt?” napló fölött: mennyit ment a tévé, a porszívó, a mosás, a fa-fűtés, a klímák,
-// mennyit aludt a gyerek, hányszor nyílt a kapu. Tiszta függvények (egységteszt: tools/test/day-log.test.mjs); a forrás ugyanaz az előzmény, amiből
-// a napló készül (domain/day-log.js – a szakaszok szabályai is ott).
+// common/domain/day-summary.js – a nap összesítője a „Mi történt?” napló fölött: mennyit ment a tévé, a porszívó,
+// a mosás, a fa-fűtés, a klímák, mennyit aludt a gyerek, hányszor nyílt a kapu. Tiszta függvények (egységteszt: tools/test/day-log.test.mjs);
+// a forrás ugyanaz az előzmény, amiből a napló készül (domain/day-log.js – a szakaszok szabályai is ott).
 import { E } from "../model/entities.js";
 import { hmPad } from "../core/format.js";
 import { RGB, dayLogEntities, changesOf, spansOf, sumOf, cleanings, areaText, sleeps, minutes } from "./day-log.js";
@@ -8,14 +8,21 @@ import { RGB, dayLogEntities, changesOf, spansOf, sumOf, cleanings, areaText, sl
 const MIN_S = 60; // az ennél rövidebb használat (véletlen bekapcsolás) nem kap sort
 const APP_MIN_S = 300, APPS = 3;
 const ACS = [[E.acGree, "Nappali klíma"], [E.acGround, "Földszint klíma"], [E.acUpstairs, "Emelet klíma"]];
+/** egy sor az összesítőben @typedef {{ id: string, icon: string, rgb: string, title: string, value: string, sub: string }} SummaryRow */
+/** @typedef {import("./day-log.js").History} History @typedef {import("./day-log.js").DayLogOpt} DayLogOpt @typedef {import("./day-log.js").Span} Span */
+/** @param {string} s */
 const isOn = (s) => s === "on";
 
 // minden, ami a lekéréshez kell: a napló forrásai és az összesítő részletei
+/** @param {DayLogOpt} [opt] */
 export const dayEntities = (opt) => [...new Set([...dayLogEntities(opt), E.vacuumCleanArea, E.tvLivingOn, E.tvHallOn, E.tvLivingApp, ...ACS.map(([id]) => id)])];
 
 // a tévé ideje alkalmazásonként (csak amíg a tévé be volt kapcsolva); a fel nem ismert alkalmazás (csomagnév) „egyéb”
+/** @param {History | null | undefined} history @param {Span[]} on @param {number} start @param {number} end */
 function appTimes(history, on, start, end) {
-  const rows = history?.[E.tvLivingApp] || [], sum = new Map();
+  /** @type {Map<string, number>} */
+  const sum = new Map();
+  const rows = history?.[E.tvLivingApp] || [];
   for (const app of new Set(rows.map((r) => r?.s))) {
     if (!app || ["ismeretlen", "unknown", "unavailable", ""].includes(app)) continue;
     const name = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(app) ? "egyéb" : app;
@@ -27,11 +34,14 @@ function appTimes(history, on, start, end) {
 }
 
 // [{ id, icon, rgb, title, value, sub }] – ami a napon nem fordult elő, annak nincs sora
+/** @param {History | null | undefined} history @param {DayLogOpt} [opt] @param {number} [start] @param {number} [end] @returns {SummaryRow[]} */
 export function daySummary(history, opt = {}, start = 0, end = Date.now() / 1000) {
-  const out = [], of = (id) => spansOf(history?.[id], isOn, start, end);
-  const hm = (t) => hmPad(new Date(t * 1000)), closed = hm(end) === "00:00"; // lezárt (tegnapi) nap: ami éjfélkor tartott, 24:00-ig látszik
-  const span = (x) => (x.to < end ? `${hm(x.from)}–${hm(x.to)}` : closed ? `${hm(x.from)}–24:00` : `${hm(x.from)} óta`);
-  const add = (id, icon, rgb, title, value, sub = "") => out.push({ id, icon, rgb, title, value, sub });
+  /** @type {SummaryRow[]} */
+  const out = [];
+  const of = (/** @type {string} */ id) => spansOf(history?.[id], isOn, start, end);
+  const hm = (/** @type {number} */ t) => hmPad(new Date(t * 1000)), closed = hm(end) === "00:00"; // lezárt (tegnapi) nap: ami éjfélkor tartott, 24:00-ig látszik
+  const span = (/** @type {Span} */ x) => (x.to < end ? `${hm(x.from)}–${hm(x.to)}` : closed ? `${hm(x.from)}–24:00` : `${hm(x.from)} óta`);
+  const add = (/** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ rgb, /** @type {string} */ title, /** @type {string} */ value, sub = "") => out.push({ id, icon, rgb, title, value, sub });
   const tv = of(E.tvLivingOn), tv2 = of(E.tvHallOn);
   if (sumOf(tv) >= MIN_S) add("tv", "mdi:television", RGB.tv, "Nappali tévé", minutes(sumOf(tv)), appTimes(history, tv, start, end));
   if (sumOf(tv2) >= MIN_S) add("tv2", "mdi:television", RGB.tv, "Hálószoba tévé", minutes(sumOf(tv2)));

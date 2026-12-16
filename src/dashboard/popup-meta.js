@@ -1,8 +1,12 @@
-// popup-meta.js – a keret saját ablakának (frame-dialog.js) fejléc-ikonja és halvány állapotsora a tartalom alapján
-// döntése: a keret ablakai is úgy nézzenek ki, mint a házkép ablakai – ikonkör, cím, alatta egy sor az állapotról).
+// =====================================================================================================================
+// popup-meta.js – a keret saját ablakának (frame-dialog.js) fejléc-ikonja és halvány állapotsora a tartalom alapján (a keret ablakai is úgy nézzenek
+// ki, mint a házkép ablakai – ikonkör, cím, alatta egy sor az állapotról).
 // A tartalmat a kártya típusa (és a vertical-stack kártyái) azonosítja, nem az ablak címe: a cím a beállításban szabadon változhat.
-//   popupMeta(content, cfg) → { icon, sub(hass) → szöveg, fade? (a tartalom alja elhalványul, amíg van még lejjebb) } – cfg: a keret beállítása (a kártyán nem megadott entitások)
+//
+//   popupMeta(content, cfg)  → { icon, sub(hass) → szöveg, fade? (a tartalom alja elhalványul, amíg van még lejjebb) } – cfg: a keret beállítása (a kártyán nem megadott entitások)
+//
 // Ismeretlen tartalomnál általános ikon, állapotsor nélkül. A szövegek csak az élő állapotból jönnek (nincs tárolt adat).
+// =====================================================================================================================
 import { CONDITION_LABELS, outdoorTemp } from "../common/weather-icons.js";
 import { nameDayOf } from "../common/name-days.js";
 import { E } from "../common/model/entities.js";

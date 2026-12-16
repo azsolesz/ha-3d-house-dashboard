@@ -1,24 +1,29 @@
-// =====================================================================================================================
-// house-sky.js – dinamikus Halloween háttér a nap állása szerint, önálló webkomponens: <house-sky> A sablon SVG (src, pl. /local/render/hatter_halloween_egbolt.svg) {token}-jeit a sun.sun magassága (elevation, fok)
-// szerinti paletta tölti ki; a kész kép raszteres háttérként (Blob URL) kerül ki, az új 3 mp alatt áttűnik a régire. Teljesítmény: csak 1°-os napmozgásra rajzol újra (napnyugtakor kb. 4 percenként), −14° alatt és
-// +20° fölött soha (a paletta ott állandó); rejtett lapon sem. A kitöltés ~0,25 ms; a fő költség a kép egyszeri raszterizálása és az áttűnés alatti üvegpanel-elmosás. Használat: const s =
-// document.createElement("house-sky"); s.src = "…svg"; s.hass = hass; – a haz-nappali kártya background_sky-jából. Esemény: "house-sky-change" { url } – minden új képnél (pl. az oldalak hátteréhez). Tesztelés:
-// …?egbolt=-8 → rögzített napmagasság; ?egbolt=demo → éjszakától nappalig és vissza, 1,2 mp/fok. Témák: a sablon data-nu-theme="osz" jelölése választ (nincs jelölés = halloween). Őszi téma: saját paletta (NU_OSZ), a
-// kép az időjáráshoz is igazodik (WEATHER_EFFECTS; ?idojaras=cloudy), figura nincs. Téli téma: data-nu-theme="tel" (a sablont a winter_svg.py generátor készíti, paletta: WINTER_PALETTE); a témák palettái a
-// THEME_PALETTES-ben vannak. Teljesítmény: ha a sablon mellett van <sablon neve>/manifest.json (a sky_images.mjs készíti), a kész WebP-képeket tölti: az SVG
-//   feldolgozása 1–2 mp-re megakasztotta a fő szálat minden váltásnál (4× lassított CPU-n mérve). Sablon vagy paletta módosítása után a képeket újra le kell gyártani. Ha nincs manifest vagy kép, a sablon közvetlen feldolgozása fut.
-// Figurák: 4–6 percenként egy Halloween-figura jelenik meg a kép szélén, csak dísz (nem kattintható):
+// house-sky.js – dinamikus Halloween háttér a nap állása szerint, önálló webkomponens: <house-sky>
+// A sablon SVG (src, pl. /local/render/hatter_halloween_egbolt.svg) {token}-jeit a sun.sun magassága (elevation, fok) szerinti
+// paletta tölti ki; a kész kép raszteres háttérként (Blob URL) kerül ki, az új 3 mp alatt áttűnik a régire.
+// Teljesítmény: csak 1°-os napmozgásra rajzol újra (napnyugtakor kb. 4 percenként), −14° alatt és +20° fölött soha (a paletta ott állandó)
+// rejtett lapon sem. A kitöltés ~0,25 ms; a fő költség a kép egyszeri raszterizálása és az áttűnés alatti üvegpanel-elmosás.
+// Használat: const s = document.createElement("house-sky"); s.src = "…svg"; s.hass = hass; – a haz-nappali kártya background_sky-jából.
+// Esemény: "house-sky-change" { url } – minden új képnél (pl. az oldalak hátteréhez).
+// Tesztelés: …?sky=-8 → rögzített napmagasság; ?sky=demo → éjszakától nappalig és vissza, 1,2 mp/fok.
+// témák: a sablon data-nu-theme="osz" jelölése választ (nincs jelölés = halloween).
+// Őszi téma: saját paletta (NU_OSZ), a kép az időjáráshoz is igazodik (WEATHER_EFFECTS; ?weather=cloudy), figura nincs.
+// téli téma: data-nu-theme="tel"; a témák palettái a THEME_PALETTES-ben.
+// Teljesítmény: ha a sablon mellett van <sablon neve>/manifest.json, a kész WebP-képeket tölti: az SVG
+// feldolgozása 1–2 mp-re megakasztotta a fő szálat minden váltásnál (4× lassított CPU-n mérve). Sablon vagy paletta módosítása után a képeket újra le
+// kell gyártani. Ha nincs manifest vagy kép, az SVG-s út fut.
+// Figurák: 4–6 percenként egy Halloween-figura a kép szélén, csak dísz (nem kattintható)
 //   szellem, boszorkány, pók, macska, denevérraj, holló, csontváz, bagoly, zombikéz, koponya (10 féle; egyszerre csak egy, kétszer egymás után nem ugyanaz).
 //   A pályák a falitablet elrendezéséhez igazodnak: nem mennek az üvegpanelek (infóoszlop, dokk) mögé, mert ott minden képkockában
 //   újra kellene számolni az elmosást; csak transform/opacity animálódik (a kompozitor végzi), utána az elem törlődik.
 //   A macska és a zombikéz a jobb szélső kis tök mögül bújik elő, a koponya a bal szélsőből; mind napszaktól függetlenül jöhet.
-//   Tesztelés: ?figura=demo → 12 mp-enként sorban mind; ?figura=<név> (pl. owl) → 12 mp-enként csak az.
-// =====================================================================================================================
-// ---- paletta: kulcspontok (napmagasság, fok) – éjszaka, kék óra, naplemente (az eredeti kép), arany óra, nappal ----
-// BEGIN_NU_SKY
+//   Tesztelés: ?figure=demo → 20 mp-enként sorban mind; ?figure=<név> (pl. owl) → 20 mp-enként csak az.
+// -paletta: kulcspontok (napmagasság, fok) – éjszaka, kék óra, naplemente (az eredeti kép), arany óra, nappal
+//BEGIN_NU_SKY
 import { WEATHER_EFFECTS } from "../common/weather-effects.js";
 import { E } from "../common/model/entities.js";
 import { resolveWeatherEntity } from "../common/model/weather-entity.js";
+import { defineElement } from "../common/ha-compat.js";
 const HALLOWEEN_PALETTE = [
   [-14, { // éjszaka: mély lila-indigó, csillagok, telihold, világító ablakok és tökarcok
     sky0: "#07050f", sky1: "#120a22", sky2: "#1c1030", sky3: "#241335", sky4: "#0d0716", glow0: "#6f4fb0", glow1: "#3c2a6e", glow2: "#22163f", glowO: .35, glowY: 760,
@@ -57,7 +62,7 @@ const mixColor = (a, b, t) => {
   const A = h(a), B = h(b);
   return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
 };
-// őszi téma (a sablon: data-nu-theme="osz", generátor: autumn_svg.py) – éjszaka, kék óra, naplemente, arany óra, nappal; figurák nélkül
+// őszi téma – éjszaka, kék óra, naplemente, arany óra, nappal; figurák nélkül
 const AUTUMN_PALETTE = [
   [-14, { sky0: "#060a1a", sky1: "#0c1330", sky2: "#161f42", sky3: "#222c54", glow0: "#5a6aa8", glowO: .3, glowY: 520, sun0: "#ffd9a8", sun1: "#ff9a5c", sunO: 0, sunX: 640, sunY: 700, sunS: 1, moonO: 1, starO: 1,
     cloud: "#2a3358", cloud2: "#171d38", cl1O: .35, cl2O: 0, ovc0: "#161a28", ovc1: "#2a2f40", ovcO: 0, capO: 0, fogO: 0, snowO: 0,
@@ -80,9 +85,8 @@ const AUTUMN_PALETTE = [
     mt0l: "#f0f5fa", gl: "#bc9648", gd: "#5e4024", bark: "#180f0a", rayO: .26, lightO: .18, mt0a: "#7e9cc2", mt0s: "#5a7aa4", mt0b: "#a8bed4", mt1a: "#6c8c94", mt1b: "#94a080", haze: "#e8f0f0", hazeO: .4, hl1a: "#b8923e", hl1b: "#94742e", hl2a: "#a87a2c", hl2b: "#7e5c24", g0: "#8c6230", g1: "#4c3220", path: "#d4b080",
     fa0: "#8c3e1a", fa1: "#c6601e", fa2: "#e29024", fa3: "#f4bc3a", lf0: "#561e12", lf1: "#9c2e16", lf2: "#da541a", lf3: "#f28c1e", lf4: "#fdc63a", trunk: "#2e1e14", trunkL: "#5e442c", vig: "#101018", vigO: .22, topO: .5 }],
 ];
-// téli téma (a sablon: data-nu-theme="tel", generátor: winter_svg.py: vár az ormon, befagyott tó, falu, fenyők, kerítés süvöltőkkel) – ugyanaz az öt napszak, mint
-// ősszel; a hó mindig fent van, pocsolya nincs; az időjárás ugyanúgy hat rá (applyWeather), figura nincs. winO: ablakfény, floodO: a vár díszkivilágítása, auO: sarki
-// fény (csak derült éjjel), lsO: hosszú fák árnyéka a havon
+// téli téma – ugyanaz az öt napszak, mint ősszel; a hó mindig fent van, pocsolya nincs; az időjárás ugyanúgy hat rá (applyWeather), figura nincs. winO:
+// ablakfény, floodO: a vár díszkivilágítása, auO: sarki fény (csak derült éjjel), lsO: hosszú fák árnyéka a havon
 const WINTER_PALETTE = [
   [-14, { // éjszaka: holdfényes, kékes hó, csillagok; a faház ablakai világítanak
     sky0: "#050a1c", sky1: "#0b1432", sky2: "#142246", sky3: "#1e2e58", glow0: "#5a70b0", glowO: .32, glowY: 520, sun0: "#ffd9a8", sun1: "#ff9a5c", sunO: 0, sunX: 640, sunY: 700, sunS: 1, moonO: 1, starO: 1,
@@ -120,8 +124,8 @@ const WINTER_PALETTE = [
     g0: "#f6f9fc", g1: "#c6d6e8", gl: "#fffaf0", gd: "#7e98bc", path: "#d2dcea", trunk: "#3a2e2c", trunkL: "#7a6658", bark: "#1e1616", lf2: "#9a5a2e", lf3: "#c07a3e", lf4: "#d89a58",
     cab0: "#5a3c2a", cab1: "#8a6040", win: "#ffc870", winO: 0, smk: "#e8eef4", smkO: .35, rkl: "#8a90a0", cs0: "#9aa0ac", cs1: "#d8d4cc", wl0: "#c8bca8", wl1: "#efe6d4", ic0: "#cfe2f0", ic1: "#8eb4d4", au0: "#5cffb0", au1: "#9a6cff", auO: 0, floodO: 0, bf: "#e0564c", org: "#e8782a", yel: "#e6c43a", grn: "#74863e", berry: "#c8202a", lsO: .18, rayO: .22, lightO: .2, sparkO: 1, vig: "#0c1220", vigO: .24, topO: .6 }],
 ];
-// időjárás (az őszi és a téli témában): c = felhőzet 0…1; a kártya weather_entity-jével egyezik A képen nincs hó (capO: 0, a hó állapotokban is az esős kép
-// látszik); a sablon rétegei megvannak: télen capO és { snow: 1 }
+// időjárás (az őszi és a téli témában): c = felhőzet 0…1; a kártya weather_entity-jével egyezik
+// jelenleg nincs hó a képen (capO: 0, a hó állapotokban is az esős kép); a sablon rétegei megvannak: télen capO és { snow: 1 }
 const grayTone = (x, amt, dim) => {
   const v = [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), L = v[0] * .3 + v[1] * .59 + v[2] * .11;
   return "#" + v.map((n) => Math.round(Math.max(0, Math.min(255, (n + (L - n) * amt) * dim))).toString(16).padStart(2, "0")).join("");
@@ -151,12 +155,12 @@ const THEME_PALETTES = { osz: AUTUMN_PALETTE, tel: WINTER_PALETTE }; // a sablon
 const fillSkySvg = (tpl, el, K = HALLOWEEN_PALETTE, w = null) => { const p0 = paletteAt(el, K), p = K === HALLOWEEN_PALETTE ? p0 : applyWeather(p0, w); return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)); };
 // END_NU_SKY
 
-// Próbaütem (ms): ha nem 0, ennyi időnként jön egy figura a 4–6 perces ütem helyett. Az újrarajzolt figurák
-// ellenőrzéséhez 30000-re lehet állítani; kész állapotban 0.
+// Próbaütem (ms): ha nem 0, ennyi időnként jön egy figura a 4–6 perces ütem helyett. Az új figurák
+// átnézéséhez pl. 30000; kész állapotban 0.
 const FIGURE_TEST_MS = 0;
 
-// a nap magassága – a sun.sun elevation attribútuma, tartalékként a sensor.sun_solar_elevation (ha egy HA-frissítés az
-// attribútumot elhagyná). A bundle-ben ugyanez a ha-compat.js sunInfo-ja; ez a modul önálló, ezért itt külön van.
+// a nap magassága – a sun.sun elevation attribútuma, tartalékként a sensor.sun_solar_elevation (ha egy HA-frissítés
+// az attribútumot elhagyná). A bundle-ben ugyanez a ha-compat.js sunInfo-ja; ez a modul önálló, ezért itt külön.
 const sunElevation = (h) => {
   const a = h?.states[E.sun]?.attributes?.elevation;
   if (typeof a === "number") return a;
@@ -193,27 +197,27 @@ class HouseSky extends HTMLElement {
   set src(v) { if (v !== this._src) { this._src = v; this._tpl = undefined; this._mf = null; this._tplP = null; this._k = null; this._draw(); } }
   get src() { return this._src; }
   set hass(h) { this._hass = h; this._draw(); }
-  // amíg kamerakép látszik (személyészlelés ablaka, kamera- / naplóablak, teljes képernyő – a haz-nappali állítja), nincs figura: a futó
-  // azonnal eltűnik (a GPU a kamerának kell), új nem indul; a következő a szokásos 4–6 perces időzítéssel jön
+  // amíg kamerakép látszik (személyészlelés ablaka, kamera- / naplóablak, teljes képernyő – a haz-nappali állítja), nincs figura:
+  // a futó azonnal eltűnik (a GPU a kamerának kell), új nem indul; a következő a szokásos 4–6 perces időzítéssel jön
   set paused(v) {
     v = !!v;
     if (v === !!this._paused) return;
     this._paused = v;
     if (v) { const box = this.shadowRoot.querySelector(".fx"); box.getAnimations({ subtree: true }).forEach((a) => a.cancel()); box.replaceChildren(); }
-    this._rpBox?.classList.toggle("hold", v); // a pocsolyagyűrűk szünetben rejtve vannak (az animációjuk sem fut), utána folytatódnak
+    this._rpBox?.classList.toggle("hold", v); // a pocsolyagyűrűk szünetben rejtve (az animációjuk sem fut), utána folytatódnak
   }
   get paused() { return !!this._paused; }
   get url() { return this._url; }
 
   connectedCallback() {
     const sp = new URLSearchParams(location.search);
-    this._q = sp.get("egbolt"); // egyszer, nem minden állapotváltozásnál
-    this._wxQ = sp.get("idojaras"); // tesztelés: ?idojaras=cloudy → rögzített időjárás (őszi téma)
-    this._fxQ = sp.get("figura");
+    this._q = sp.get("sky"); // egyszer, nem minden állapotváltozásnál
+    this._wxQ = sp.get("weather"); // tesztelés: ?weather=cloudy → rögzített időjárás (őszi téma)
+    this._fxQ = sp.get("figure");
     // háttérben lévő lapon nem rajzol; visszatéréskor pótolja
     /** @type {any} */ (this)._onVisibility ||= () => { if (!document.hidden) this._draw(); };
     document.addEventListener("visibilitychange", /** @type {any} */ (this)._onVisibility);
-    this._fxArm(this._fxQ ? 2000 : FIGURE_TEST_MS || 60000 + Math.random() * 60000); // az első figura 1–2 perc után jön
+    this._fxArm(this._fxQ ? 2000 : FIGURE_TEST_MS || 60000 + Math.random() * 60000); // az első figura 1–2 perc után
     if (this._q === "demo" && !this._demo) {
       let e = -18, d = 1;
       this._demo = setInterval(() => { e += d; if (e >= 30 || e <= -18) d = -d; this._draw(e); }, 1200);
@@ -225,15 +229,17 @@ class HouseSky extends HTMLElement {
     this._rpRate = 0; clearTimeout(this._rpOffT); this._rpRo?.disconnect(); this._rpRo = null; this._rpBox?.remove(); this._rpBox = null; // pocsolyagyűrűk
   }
 
-  // ---- figurák: véletlen időközönként egy (4–6 perc; demóban 20 mp, sorban mind, vagy ?figura=<név> esetén csak az); rejtett lapon és csökkentett mozgásnál nincs ----
+  // ---- figurák: véletlen időközönként egy (4–6 perc; demóban 20 mp, sorban mind, vagy ?figure=<név> esetén csak az); rejtett lapon és csökkentett
+  // mozgásnál nincs ----
   _fxArm(ms) {
     clearTimeout(this._fxT);
-    this._fxT = setTimeout(() => { this._fxPlay(); this._fxArm(this._fxQ ? 20000 : FIGURE_TEST_MS || 240000 + Math.random() * 120000); }, ms); // 4–6 perc
+    // 4–6 perc (ritkán, hogy ne zavarjon)
+    this._fxT = setTimeout(() => { this._fxPlay(); this._fxArm(this._fxQ ? 20000 : FIGURE_TEST_MS || 240000 + Math.random() * 120000); }, ms);
   }
 
   _fxPlay() {
     if (this._theme in THEME_PALETTES) return; // az őszi és a téli témában nincs figura
-    // a figurák külön fájlban vannak (halloween-figures.js), és csak itt, az első figura előtt töltődnek be
+    // a figurák külön fájlban (halloween-figures.js) – csak itt, az első figura előtt töltődik be
     if (!this._figs) { /** @type {any} */ (this)._figsP ||= import("./halloween-figures.js").then((m) => { this._figs = m; this._fxPlay(); }, (e) => console.warn("house-sky: figurák", e)); return; }
     const { FIGURES, FIGURE_SVGS } = this._figs;
     if (this._paused || document.hidden || this._reducedMotion() || !this.isConnected) return;
@@ -257,15 +263,18 @@ class HouseSky extends HTMLElement {
     } catch (e) { console.warn("house-sky: figura", e); box.replaceChildren(); }
   }
 
-  // esőben a pocsolyákon élő gyűrűk (a sablon data-nu-pud jelölése alapján), a ház és a panelek alatt; kamerakép alatt (paused) és rejtett lapon áll. rate: a gyűrűk gyakorisága (zápor: 2,4). A tablet terhelése
-  // miatt olcsó megoldás: néhány kis elem, amelyeket csak CSS-animáció mozgat (méret + átlátszóság – a kompozitor végzi, képkockánként nincs rajzolás). Egy elem egy csepp: három egymásba futó gyűrű; a ciklusa
-  // végén (animationiteration) új helyre ugrik egy véletlen pocsolyában, így nem ismétlődik ugyanott. A darabszám a gyakoriságból (rate × a pocsolyák mérete × kb. 1,1 mp élettartam), 3–24; a gyűrű a pocsolya
+  // esőben a pocsolyákon élő gyűrűk (a sablon data-nu-pud jelölése alapján), a ház és a panelek alatt; kamerakép alatt (paused)
+  // és rejtett lapon áll. rate: a gyűrűk gyakorisága (zápor: 2,4).
+  // Olcsó megoldás (a tablet terhelése miatt): néhány kis elem, amelyeket csak CSS-animáció mozgat (méret + átlátszóság – a kompozitor végzi,
+  // képkockánként nincs rajzolás). Egy elem
+  // egy csepp: három egymásba futó gyűrű; a ciklusa végén (animationiteration) új helyre ugrik egy véletlen pocsolyában, így nem
+  // ismétlődik ugyanott. A darabszám a gyakoriságból (rate × a pocsolyák mérete × kb. 1,1 mp élettartam), 3–24; a gyűrű a pocsolya
   // ellipszisén belül marad (vágás helyett). Becsapódási pötty nincs.
   _reducedMotion() { return (/** @type {any} */ (this)._rmq ||= matchMedia("(prefers-reduced-motion: reduce)")).matches; }
   _rip(rate, el) {
     this._rpA = el < -4 ? .34 : el < 4 ? .55 : .8; // éjjel halványabb
     let box = this._rpBox;
-    if (box && box._a !== this._rpA) { box._a = this._rpA; box.style.setProperty("--a", this._rpA); } // csak változáskor (nem minden hass-frissítéskor)
+    if (box && box._a !== this._rpA) { box._a = this._rpA; box.style.setProperty("--a", this._rpA); } // csak változáskor (minden hass-frissítéskor futott)
     if (rate === this._rpRate) return;
     this._rpRate = rate;
     clearTimeout(this._rpOffT);
@@ -329,7 +338,8 @@ class HouseSky extends HTMLElement {
       .catch((e) => { console.warn("house-sky: sablon", e); if (src === this._src) this._retryLater(); }));
   }
 
-  // ha a sablon sem töltődött be (pl. HA-újraindítás alatt), az újrapróba egyre ritkábban jön (30 mp → 10 perc), a manifesttől kezdve (így az ég nem marad üres az oldal újratöltéséig)
+  // ha a sablon sem töltődött be (pl. HA-újraindítás alatt), visszalépő újrapróba (30 mp → 10 perc), a manifesttől kezdve (így az ég nem marad üres
+  // az oldal újratöltéséig)
   _retryLater() {
     clearTimeout(this._retryT);
     this._retryMs = Math.min(600000, (this._retryMs || 15000) * 2);
@@ -389,4 +399,4 @@ class HouseSky extends HTMLElement {
     img.src = u;
   }
 }
-if (!customElements.get("house-sky")) customElements.define("house-sky", HouseSky);
+defineElement("house-sky", HouseSky);

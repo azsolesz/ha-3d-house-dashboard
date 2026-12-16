@@ -1,6 +1,7 @@
 // Design tokenek és a Mushroom / HA színek.
 export const TOKENS_CSS = `
-      /* prémium tokenek – üveg, egy márkaszín (pezsgő) + tompított állapotszínek, betűskála, koncentrikus lekerekítés (belső sugár = külső − belső margó). A betű helyi (www/fonts/inter), internet nélkül is; ha nincs, Roboto. */
+      /* prémium tokenek – üveg, egy márkaszín (pezsgő) + tompított állapotszínek, betűskála, koncentrikus lekerekítés
+         (belső sugár = külső − belső margó). A betű helyi (www/fonts/inter), internet nélkül is; ha nincs, Roboto. */
       :host { display: block; position: relative; width: 100%; height: 100vh; overflow: hidden; color: #eef1f5;
         /* a --house-font nem hivatkozhat a lent felülírt --paper-font-body1_-_font-family-re (körkörös változó → érvénytelen → Roboto volt) */
         --house-font: "Inter", Roboto, system-ui, sans-serif; font-family: var(--house-font);
@@ -18,7 +19,8 @@ export const TOKENS_CSS = `
         --deep-purple-color: #a99bd6; --grey-color: #9aa3ad; --state-climate-heat-color: #f08a5d; --state-climate-cool-color: #6fa8dc;
         --glass-bg: var(--house-glass-bg, rgba(16,20,28,.55)); --glass-bg-2: rgba(14,18,25,.74);
         --glass-hl: inset 0 1px 0 rgba(255,255,255,.10); --glass-sh: 0 10px 30px rgba(0,0,0,.35); --glass-sh-s: 0 4px 14px rgba(0,0,0,.28);
-        --surf-1: var(--glass-bg); --txt-3: rgba(255,255,255,.56); /* 66 /.48 → kontraszt */
-        --fs-xs: 12px; --fs-s: 14px; --fs-m: 17px; --fs-l: 22px; --fs-xl: 34px; --fs-clock: 144px; /* az óra 120 → 144 px, a blokk többi része vele arányosan (×1,2) */
+        --surf-1: var(--glass-bg); --txt-3: rgba(255,255,255,.56); /* .66 / .48 → kontraszt */
+        --fs-xs: 12px; --fs-s: 14px; --fs-m: 17px; --fs-l: 22px; --fs-xl: 34px;
+          --fs-clock: 144px; /* az óra 120 → 144 px, a blokk többi része vele arányosan (×1,2) */
         --r-panel: 28px; --r-tile: 18px; --r-inner: 12px; --r-pill: 999px;
         --ease-out: cubic-bezier(.2,.8,.2,1); font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; -webkit-tap-highlight-color: transparent; }`;

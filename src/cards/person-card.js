@@ -7,17 +7,20 @@ import { MARQUEE_CSS, fitMarquee } from "../common/marquee.js";
 import { adoptSharedStyles, DESIGN_TOKENS_CSS } from "../common/design.js";
 
 // =====================================================================================================================
-// house-person-card – a fejléc személy-jelzői: élő arckép körben, a kereten a telefon töltöttsége; távol a kör üvegkapszulává nyúlik, és a kép
-// mellett megjelenik, hol van az illető és mióta. A jelzések jelentése:
+// house-person-card – a fejléc személy-jelzői a 2026-os dizájnban: élő arckép körben, a kereten a telefon
+// töltöttsége; távol a kör üvegkapszulává nyúlik, és a kép mellett megjelenik, hol van az illető és mióta.
+// Saját kártya (nem mushroom-chips-card + card_mod sablon). A jelzések jelentése:
 //   - a keret íve = a telefon töltöttsége (zöld > 50 %, sárga > 20 %, alatta piros); a töltés kezdetekor „lélegzik”, 15 % alatt villan
 //   - távol: az arckép szürke és halvány, az ív halványabb; a kapszulában a település és az idő („Mintaváros / 2 órája”)
 //   - hazaérkezés után 5 percig a kapszulában „Hazaért”, a körből zöld hullám fut ki
 //   - jelvény a jobb alsó sarokban, az első igaz: vezet > fut > biciklizik > sétál > fókusz mód > fülhallgató
 // Mozgás (a közös animációs modul szabályai szerint: csak transform / opacity, egyszeri lefutás, nyugalomban semmi nem mozog):
-//   - a kapszula nyílása / csukódása: az üveg balra kinő a körből, a szöveg beúszik; a mellette álló jelzőt eltolja (az a régi helyéről csúszik az újra). A mozgás idejére az üveg elmosás nélküli, utána visszakapja.
-//     A kinövés eltolással (transform) megy, nem clip-path-szal: a teljes kapszula-üveg (.bg) a kerek vágódobozában (.bgc, csak mozgás közben overflow: hidden) jobbról balra csúszik be / ki – a bal vége a saját lekerekítése, a jobb végét a doboz kerekíti
+//   - a kapszula nyílása / csukódása: az üveg balra kinő a körből, a szöveg beúszik; a mellette álló jelzőt eltolja (az a régi
+//     helyéről csúszik az újra). A mozgás idejére az üveg elmosás nélküli (mint az ablakváltásnál), utána visszakapja.
+//     a kinövés eltolással (transform) megy, nem clip-path-szal: a teljes kapszula-üveg (.bg) a kerek vágódobozában (.bgc, csak mozgás
+//     közben overflow: hidden) jobbról balra csúszik be / ki – a bal vége a saját lekerekítése, a jobb végét a doboz kerekíti
 //   - távol: az arckép szürkére vált – a színes és a szürke kép átúszik egymásba (átlátszóság), a filter nem animál
-//   - koppintásra fényhullám (a közös bindTapFx)
+//   - koppintásra fényhullám (a közös bindTapFx,)
 //   - a hullám, a „lélegzés” és a villanás az állapot változásakor néhányszor lefut, utána megáll
 //   - a ki nem férő településnév fut, ugyanúgy, mint a fejléc chipjeinek szövege (common/marquee.js)
 // Beállítás:
@@ -119,7 +122,8 @@ export class HousePersonCard extends HouseCard {
       /* az üveg: zárva a kör korongja, nyitva a kapszula (ugyanaz a réteg nő ki balra); a vágódoboz (.bgc) csak mozgás közben vág (lásd _open / _close) */
       .bgc { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
       .p.mv .bgc { overflow: hidden; }
-      /* az üveg ugyanaz, mint a csengőé (dashboard/styles.js.hb: --glass-bg – a sötétsége a nap állásától függ –, --glass-blur fénycsík + lebegő árnyék) */
+      /* az üveg ugyanaz, mint a csengőé (dashboard/styles.js .hb: --glass-bg – a sötétsége a nap állásától függ –, --glass-blur,
+         fénycsík + lebegő árnyék) */
       .bg { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
         background: var(--glass-bg, rgba(16,20,28,.55)); -webkit-backdrop-filter: var(--glass-blur, blur(22px) saturate(160%)); backdrop-filter: var(--glass-blur, blur(22px) saturate(160%));
         box-shadow: var(--d-hl, inset 0 1px 0 rgba(255,255,255,.10)), var(--d-glass-sh, 0 6px 18px rgba(0,0,0,.3)); }
@@ -129,7 +133,7 @@ export class HousePersonCard extends HouseCard {
       .tx { position: relative; display: none; flex-direction: column; gap: 3px; line-height: 1; text-align: right; white-space: nowrap; color: #fff; }
       .p.open .tx { display: flex; }
       .tx b { display: block; max-width: 132px; padding: 1px 0; margin: -1px 0; font-size: 14px; font-weight: 600; } /* hosszú településnév: futószöveg (common/marquee.js) */
-      .tx small { font-size: 12px; color: var(--d-t2, rgba(255,255,255,.72)); } /* 65 → a közös másodlagos szín */
+      .tx small { font-size: 12px; color: var(--d-t2, rgba(255,255,255,.72)); } /* .65 → a közös másodlagos szín */
       .p.arr .tx b { color: #a3d1ae; }
       /* tükrözött mód (mirror – a keret bal oszlopában, az óra alatt): a kapszula jobbra nyílik, a szöveg a kép jobb oldalán */
       :host([mirror]) .p { flex-direction: row-reverse; }
@@ -196,16 +200,16 @@ export class HousePersonCard extends HouseCard {
     bindTapFx(row, ".p"); // koppintás-hullám a kapszula alakjában + a jelző mozdulata (közös; a hullám rétege maga vág: FX_CSS .rpl)
   }
 
-  // a keret csúsztatja a jelzőket (a csengő megjelenésekor / eltűnésekor: dashboard/state-render.js _flipHeader) – a mozgás idejére az üveg elmosás
-  // nélküli (.mv), mint a saját nyílásnál; ha közben a kapszula maga is mozog, annak a vége veszi le
+  // a keret csúsztatja a jelzőket (a csengő megjelenésekor / eltűnésekor: dashboard/state-render.js _flipHeader) – a mozgás idejére az üveg
+  // elmosás nélküli (.mv), mint a saját nyílásnál; ha közben a kapszula maga is mozog, annak a vége veszi le
   setMoving(on) {
     this._els().forEach((e, i) => { if (on) e.classList.add("mv"); else if (!this._moving[i]) e.classList.remove("mv"); });
   }
 
   _els() { return [...this.shadowRoot.querySelectorAll(".p")]; }
 
-  // a futószöveg újramérése a következő képkockán (a rajz pillanatában az elem még nem mindig mérhető – mint a fejléc chipjeinél);
-  // egy képkockára egy mérés
+  // a futószöveg újramérése a következő képkockán (a rajz pillanatában az elem még nem mindig mérhető – mint a fejléc chipjeinél)
+  // egy képkockára egy mérés (összevonva)
   _refit() {
     if (!this._built || this._refitRaf) return;
     this._refitRaf = requestAnimationFrame(() => { this._refitRaf = 0; this._els().forEach((el, i) => { if (this._seen[i]?.open) fitMarquee(el.querySelector(".tx b"), this._seen[i].title); }); });
@@ -233,7 +237,8 @@ export class HousePersonCard extends HouseCard {
 
   // az állapot kiírása mozgás nélkül
   _apply(el, s) {
-    el.className = `p${s.open ? " open" : ""}${s.home ? "" : " away"}${s.arrived ? " arr" : ""}${el.classList.contains("mv") ? " mv" : ""}`; // a futó mozgás jelzője marad
+    // a futó mozgás jelzője marad
+    el.className = `p${s.open ? " open" : ""}${s.home ? "" : " away"}${s.arrived ? " arr" : ""}${el.classList.contains("mv") ? " mv" : ""}`;
     el.setAttribute("aria-label", [s.name, s.title, s.sub].filter(Boolean).join(", "));
     el.style.setProperty("--ring", s.ring || "transparent");
     el.querySelector(".pr").setAttribute("stroke-dasharray", `${(((s.battery ?? 0) / 100) * this._ringLength).toFixed(1)} ${this._ringLength.toFixed(1)}`);
@@ -242,7 +247,7 @@ export class HousePersonCard extends HouseCard {
     const pic = el.querySelector(".pic");
     if (pic.dataset.src !== s.picture) { // az arckép csak akkor töltődik újra, ha a címe változott
       pic.dataset.src = s.picture;
-      // a kép kétszer szerepel – fölötte a szürke másolat (.g), távol ez úszik be (átlátszósággal; a filter nem animál)
+      // a kép kétszer – fölötte a szürke másolat (.g), távol ez úszik be (átlátszósággal; a filter nem animál)
       pic.innerHTML = s.picture ? `<img src="${escapeHtml(s.picture)}" alt=""><img class="g" src="${escapeHtml(s.picture)}" alt="">` : escapeHtml((s.name || "?").trim().charAt(0).toUpperCase());
     }
     const b = BADGES[s.badge], bd = el.querySelector(".bd");
@@ -267,7 +272,8 @@ export class HousePersonCard extends HouseCard {
   _open(i, el, s) {
     const els = this._els(), before = els.map((e) => e.getBoundingClientRect());
     this._apply(el, s);
-    const after = els.map((e) => e.getBoundingClientRect()), grow = after[i].width - before[i].width, m = this.hasAttribute("mirror") ? -1 : 1; // tükrözve jobbra nyílik
+    // tükrözve jobbra nyílik
+    const after = els.map((e) => e.getBoundingClientRect()), grow = after[i].width - before[i].width, m = this.hasAttribute("mirror") ? -1 : 1;
     for (const e of els) e.classList.add("mv");
     const opts = { duration: OPEN_MS, easing: EASE.out };
     // az üveg a vágódobozában jobbról balra csúszik ki (transform): induláskor csak a kör része látszik

@@ -30,9 +30,10 @@
 // Minden animáció a közös modulon megy át (common/animations.js: sebesség, kikapcsoló).
 // =====================================================================================================================
 import { flightRecorderReport, flightRecorderInit, flightRecorderMark } from "../common/flight-recorder.js";
+import { healthFeed } from "../common/health-feed.js";
 import { setErrorReportHass, installGlobalErrorReport } from "../common/error-report.js";
 import { loadFonts } from "../common/fonts.js";
-import { defineElement, withPopupStyle, setHass, cardHelpers, createCard, handleAction, callService, serviceFailText, warnOnce } from "../common/ha-compat.js";
+import { defineElement, withPopupStyle, setHass, cardHelpers, createCard, handleAction, callService, serviceFailText, warnOnce, onDomAction, fireDomAction } from "../common/ha-compat.js";
 import { hassChanged, trackStates } from "../common/helpers.js";
 import { gatePos, noteHassClock } from "../common/gate.js";
 import { applyMixins } from "../common/mixins.js";
@@ -56,22 +57,23 @@ import { installPopupGrow } from "./popup-grow.js"; // a browser_mod ablakok is 
 import { FrameDialogs } from "./dialogs.js"; // a keret saját felugró ablaka
 import { Reminders } from "./reminders.js";
 import { StateRender } from "./state-render.js";
+import { ChipSheet } from "./chip-sheet.js";
 import { DASHBOARD_CSS } from "./styles.js";
 import { adoptSharedStyles, setGlass } from "../common/design.js";
 import { calm } from "../common/animations.js"; // a Több oldalán a kártyák beúszásának üvege (_pageCardMotion)
-// A fejléc személy-jelzője (house-person-card) és az óra-blokk (house-clock-card) a kártyacsomagból jön (house-cards.js): a betöltő
-// (entries/loader.js) a keretet csak a kártyacsomag után hozza létre, ezért itt nincs külön importjuk.
+// a fejléc személy-jelzője (house-person-card) és az óra-blokk (house-clock-card) a kártyacsomagból jön (house-cards.js): a betöltő
+// (entries/loader.js) a keretet csak a kártyacsomag után hozza létre, ezért itt nincs külön importjuk
 import { WeatherBackground } from "./weather-background.js";
 import { E } from "../common/model/entities.js";
 
 export class HouseDashboard extends HTMLElement {
   constructor() {
     super();
-    // A browser_mod ablakok közös stílusa (popup_style / popup_style_wide): minden, a kereten belülről induló fire-dom-event popup
-    // megkapja, ha nincs saját style-ja (ha-compat: withPopupStyle). A browser_mod a document.body-n figyel, ezért itt (a host-on,
-    // elfogó fázisban) cseréljük le az eseményt a kiegészítettre. A kártya-tartalmú ablakkérést elsőként a keret saját ablaka
-    // viszi (dialogs.js), a HA modális ablaka helyett.
-    this.addEventListener("ll-custom", (e) => {
+    // a browser_mod ablakok közös stílusa (popup_style / popup_style_wide) – minden, a kereten belülről induló
+    // fire-dom-event popup megkapja, ha nincs saját style-ja (ha-compat: withPopupStyle). A browser_mod a document.body-n figyel,
+    // ezért itt (a host-on, elfogó fázisban) cseréljük le az eseményt a kiegészítettre.
+    // a kártya-tartalmú ablakkérést elsőként a keret saját ablaka viszi (dialogs.js – a HA modális ablaka helyett)
+    onDomAction(this, (e) => {
       if (e.detail?.__nu) return;
       if (this._dialogs.take(e.detail)) { e.stopImmediatePropagation(); return; }
       const d = withPopupStyle(e.detail, this._config?.popup_style, this._config?.popup_style_wide);
@@ -84,11 +86,11 @@ export class HouseDashboard extends HTMLElement {
 
   // a kérés a browser_mod-nak (a közös stílussal); a __nu jelzi, hogy a keret figyelője már látta
   _toBrowserMod(detail) {
-    this.dispatchEvent(new CustomEvent("ll-custom", { detail: { ...detail, __nu: true }, bubbles: true, composed: true }));
+    fireDomAction(this, { ...detail, __nu: true });
   }
 
   // ---- önálló részek: a keret itt adja át nekik, amire szükségük van – és csak azt; a belsejükhöz más fájl nem nyúl ----
-  // a keret saját felugró ablaka; ha nem nyílik meg, a kérés a browser_mod felé megy tovább, a közös stílussal (dialogs.js)
+  // a keret saját felugró ablaka; ha nem nyílik meg, a kérés a régi úton (browser_mod, a közös stílussal) megy tovább (dialogs.js)
   get _dialogs() {
     return (this._dialogsPart ||= new FrameDialogs({ hass: () => this._hass, config: () => this._config, takeTap: () => this._popupGrow?.takeTap() || null,
       fallback: (detail) => this._toBrowserMod(withPopupStyle(detail, this._config?.popup_style, this._config?.popup_style_wide) || detail) }));
@@ -147,7 +149,7 @@ export class HouseDashboard extends HTMLElement {
     return (this._interactionPart ||= new Interaction({ frame: () => this._frame, view: () => this._view,
       openPopupsText: () => Object.entries(this._floors).filter(([, x]) => x.el.openPopupId).map(([k, x]) => `${k}:${x.el.openPopupId}`).join(","),
       floorsBox: () => this._floorsBox, closeFloors: () => this._closeFloors(), setView: (v) => this._setView(v),
-      pages: () => this._pages, map: () => this._map, dock: () => this._dock, alarm: () => this._alarm, config: () => this._config, hass: () => this._hass,
+      pages: () => this._pages, map: () => this._map, dock: () => this._dock, alarm: () => this._alarm, chipSheet: () => this._chipSheet, config: () => this._config, hass: () => this._hass,
       call: (domain, service, data, what) => this._call(domain, service, data, what), action: (a, entity) => this._action(a, entity),
       showToast: (text, undo, label) => this._popups.showToast(text, undo, label), icon: (name) => this._icon(name),
       invalidateChips: () => this._stateRender.invalidateChips(), takeUndo: () => this._popups.takeUndo() }));
@@ -158,7 +160,12 @@ export class HouseDashboard extends HTMLElement {
   get _stateRender() {
     return (this._stateRenderPart ||= new StateRender({ config: () => this._config, frame: () => this._frame, hass: () => this._hass, header: () => this._header,
       pages: () => this._pages, dock: () => this._dock, reminders: () => this._reminders, layout: () => this._layout(), infoFitSoon: () => this._infoFitSoon?.(), icon: (name) => this._icon(name),
-      isConnected: () => this.isConnected }));
+      chipSheet: () => this._chipSheet, laundryOnHouse: () => this._view === "f3", isConnected: () => this.isConnected }));
+  }
+  // a „még N” chip ablaka: a fejlécből kimaradt chipek (chip-sheet.js)
+  get _chipSheet() {
+    return (this._chipSheetPart ||= new ChipSheet({ frame: () => this._frame, icon: (name) => this._icon(name), hidden: () => this._stateRender.hiddenChips(),
+      bindHold: (box) => this._interaction.bindChipHold(box), marquee: (els) => this._header.marqueeChips(els) }));
   }
   // az emlékeztetők és az időzítők chipjeinek élő adata (reminders.js)
   get _reminders() { return (this._remindersPart ||= new Reminders({ hass: () => this._hass, config: () => this._config, changed: () => this._renderState() })); }
@@ -176,11 +183,11 @@ export class HouseDashboard extends HTMLElement {
       timers: E.echoTimers,
       // model = a kapumodell-szenzor (élő állás, common/gate.js); position = tartalék, ha az nincs (a kamera-osztályozó)
       gate: { script: E.gateOpenScript, state: E.gateState, position: E.gatePositionCamera, model: E.gatePosition },
-      shopping: "todo.house_todo_2",
-      covers: "cover.unit_10_shutter",
+      shopping: "todo.house_todo_4",
+      covers: "cover.unit_11_shutter",
       lights_off: ["switch.house_switch_19", "light.house_light_5"],
       guest: "input_boolean.house_flag_5",
-      sleep: null, // az „alszik” chip: { entity, name } – az entitás „on” állapotában látszik; null = nincs (a valódi érték a beállításban van: a név nem kerülhet a nyilvános csomagba)
+      sleep: null, // a gyerekszoba alvásjelzője: { entity, name } – az entitás „on” állapotában látszik; null = nincs (a valódi a beállításban: a név nem kerülhet a nyilvános csomagba)
       guest_wifi: E.guestWifiDevices, // a vendég wifi eszközei (Deco X50, egy külön szkript) – a Vendég mód chip második sora; null = nincs
       alarm: "alarm_control_panel.alarm", // riasztó (Alarmo) – a dokk gombja; null = nincs (akkor a „Lámpák ki” gomb marad a dokkban)
       alarm_pin_len: 4, // a riasztó PIN-kódjának hossza (4–8) – csak tartalék: a hosszt a HA szkriptje adja (script.dashboard_alarm_pin_length, a secrets.yaml riasztókódjából; alarm.js)
@@ -194,7 +201,7 @@ export class HouseDashboard extends HTMLElement {
       background: null, // háttérkép (a próbaoldal használja: /local/ossz.jpg); null = sötét színátmenet
       background_dim: 0, // a háttérkép sötétítése 0…1 (a ház és a feliratok olvashatóságához)
       background_sky: null, // dinamikus háttér – sablon SVG {token}-ekkel; a /local/render/house-sky.js modul (<house-sky>) színezi a nap állása
-      // szerint; a background a tartalék, amíg betölt (tesztelés: …/fooldal?egbolt=-8 → adott napmagasság; ?egbolt=demo → végigfut)
+      // szerint; a background a tartalék, amíg betölt (tesztelés: …/fooldal?sky=-8 → adott napmagasság; ?egbolt=demo → végigfut)
       actions: {}, // bell, day (az óra), reminders, bills, shopping, wifi, music – a dokk és a chipek felugró ablakai (browser_mod)
       card: {}, // a 3D kártya saját beállításai (pl. rooms), minden szint ezt kapja
       info: [], // HA-kártyák az infó-oszlopban (időjárás, naptár …)
@@ -217,6 +224,7 @@ export class HouseDashboard extends HTMLElement {
     // előre-betöltés a friss beállítással fusson, az előző infó-oszlop megfigyelője pedig ne maradjon meg.
     this._bg.reset();
     this._dock.resetCache();
+    this._chipSheetPart?.close(true); // a régi keretben nyílt
     clearTimeout(this._preloadTimer);
     this._preloadTimer = null;
     this._infoResizeObserver?.disconnect();
@@ -236,7 +244,13 @@ export class HouseDashboard extends HTMLElement {
   set hass(h) {
     const old = this._hass;
     this._hass = h;
-    setErrorReportHass(h); // a dashboard hibái a HA-ba kerülnek (common/error-report.js)
+    setErrorReportHass(h); // a dashboard hibái a HA-ba (common/error-report.js)
+    // A megfigyelő hibája nem akadályozhatja a kártyák frissítését.
+    try { healthFeed(h).sample(h, Date.now()); }
+    catch (err) {
+      if (!this._healthError) console.warn("A rendszerfelügyelet mintavétele sikertelen", err);
+      this._healthError = true;
+    }
     noteHassClock(h); // a tablet órájának eltérése a HA-tól (common/gate.js – a mozgó kapu állásához)
     if (!old) flightRecorderReport(h); // ha az előző betöltés nyom nélkül halt meg, a nyomai a HA naplójába kerülnek
     this._hassUpdateCount = (this._hassUpdateCount || 0) + 1;
@@ -257,8 +271,8 @@ export class HouseDashboard extends HTMLElement {
   connectedCallback() {
     loadFonts();
     flightRecorderInit(); // fekete doboz (common/flight-recorder.js): az iPhone-on a folyamat leállásának nyomai
-    installGlobalErrorReport(); // a saját csomagjaink el nem kapott hibái a HA-ba kerülnek
-    // a kamerakép 10 perces időkorlátja (idle.js armCameraTimeout); a document bármely érintése újraindítja
+    installGlobalErrorReport(); // a saját csomagjaink el nem kapott hibái a HA-ba
+    // a kamerakép 10 perces időkorlátja (idle.js armCameraTimeout) – a document bármely érintése újraindítja
     this._camPoke ||= () => this._idle.armCameraTimeout();
     for (const t of ["pointerdown", "wheel", "keydown"]) document.addEventListener(t, this._camPoke, { capture: true, passive: true });
     this._idle.armCameraTimeout();
@@ -287,7 +301,7 @@ export class HouseDashboard extends HTMLElement {
     setTimeout(this._onWindowResize, 1000); // a HA nézet elrendezése után még egyszer (görgetősáv-ellenőrzés)
     this._watchPopups(); // a browser_mod ablak bezárása után a keret magassága újra számolódik (layout.js – nyitott ablak alatt nem mér)
     if (/[?&]perf\b/.test(location.search)) this._perf.start();
-    // a keret a képernyővédőt nem figyeli: képernyővédő alatt is minden fut tovább, az 1 perces visszaváltás is
+    // a keret a képernyővédőt nem figyeli (képernyővédő alatt is minden fut tovább, az 1 perces visszaváltás is)
     this._idle.armReturn();
     // A nézetváltás (HA-nézetek között) leválasztja a keretet; visszacsatoláskor a fejléc figyelője újra figyel (a személy-kapszula
     // nyílásakor a zene-chip így újra igazodik; a figyelő különben csak az újraépítéskor jönne létre).
@@ -331,6 +345,7 @@ export class HouseDashboard extends HTMLElement {
     clearTimeout(this._preloadTimer);
     this._preloadTimer = null;
     this._stateRenderPart?.dispose(); // a mozgó kapu élő állása (state-render.js gateLive)
+    this._chipSheetPart?.close(true); // a „még N” ablaka (és a billentyűfigyelője)
     this._popupsPart?.dispose(); // az értesítő és a „Poros végzett” buborék időzítője
     this._mapPart?.dispose();
     // a chipek megfigyelője (bal felső szabad hely), a kameracsempék frissítése
@@ -352,7 +367,7 @@ export class HouseDashboard extends HTMLElement {
     this._hass = trackStates(real, deps);
     try {
       try { this._stateRender.render(); } catch (e) { warnOnce("render", "a keret állapotrajza hibát dobott:", e); }
-      // a riasztó gombja (és belépéskor az automatikus PIN-ablak) külön fut, hogy ne függjön a keret többi részének hibátlanságától
+      // a riasztó gombja (és belépéskor az automatikus PIN-ablak) külön fut – ne függjön a keret többi részének hibátlanságától
       if (this._config.alarm) try { this._alarm.render(); } catch (e) { warnOnce("alarm", "a riasztó gombja hibát dobott:", e); }
     } finally { this._hass = real; this._renderDeps = deps; this._renderedAt = Date.now(); }
   }
@@ -390,7 +405,6 @@ export class HouseDashboard extends HTMLElement {
           <span class="sep"></span><span class="mps"><button class="mp" data-m="temp" title="Hőtérkép">${this._icon("mdi:thermometer")}</button>
           <button class="mp" data-m="hum" title="Páratérkép">${this._icon("mdi:water-percent")}</button><span class="mind"><i class="sh"></i></span></span></div>
         <button class="db gate" title="Tartsd nyomva 1 mp-ig a nyitáshoz"><span class="gp"></span><span class="rg"></span>${this._icon("mdi:gate")}<span class="pc"></span><span class="lb">Kapu</span></button>
-        <!-- a Riasztó és a Bevásárlás helyet cserélt: Kapu, Riasztó, Összes redőny, Bevásárlás, Több -->
         ${this._config.alarm ? `<button class="db alarm" data-alarm title="Riasztó"><span class="ap"><i class="pg"></i><i class="sh"></i></span><i class="rr"></i><i class="rr"></i>${this._icon("mdi:shield-off-outline")}<span class="md"></span><span class="lb">Riasztó</span></button>` // a „Lámpák ki” helyén; az a Több panelbe került
           : `<button class="db" data-off>${this._icon("mdi:lightbulb-group-off-outline")}<span class="bd"></span><span class="lb">Lámpák ki</span></button>`}
         <div class="db cv"><div class="ud"><button data-cv="open" title="Összes redőny fel">${this._icon("mdi:arrow-up")}</button>
@@ -456,7 +470,7 @@ export class HouseDashboard extends HTMLElement {
       this._idlePoke = () => { this._idle.armReturn(); this._pages.armMoreTimeout(); };
       for (const t of ["pointerdown", "wheel", "keydown"]) this.addEventListener(t, this._idlePoke, { capture: true, passive: true });
     }
-    // a szintgombra koppintva (a kijelöltre is) a nézet lágyan visszatér az alaphelyzetbe; a váltást az interaction.js végzi
+    // a szintgombra koppintva (a kijelöltre is) a nézet lágyan vissza az alaphelyzetbe; a váltást az interaction.js végzi
     this._frame.addEventListener("click", (ev) => {
       const vb = ev.target.closest?.("button[data-v]");
       if (!vb) return;

@@ -48,7 +48,7 @@ describe("a főoldal chipjei", () => {
   it("nincs semmi: nincs chip", () => assert.deepEqual(R.reminderChips([], [], now), []));
   it("a legközelebbi, mellette a többi száma", () => {
     const c = R.reminderChips(R.readReminders([item("a", at(14, 17)), item("b", at(14, 19))]), R.readTimers([timer("x", 6 * MIN, { name: "Tészta" }), timer("y", 9 * MIN)]), now);
-    assert.deepEqual(c, [{ kind: "timer", sub: "Tészta", val: "6 p +1", progress: 40 }, { kind: "reminder", sub: "Emlékeztető", val: "17:00 +1" }]);
+    assert.deepEqual(c, [{ kind: "timer", sub: "Tészta", val: "6 p +1", progress: 40 }, { kind: "reminder", sub: "Emlékeztető", val: "17:00 +1", at: at(14, 17) }]);
   });
   it("a hosszú időzítőnév rövidül (a chip szélessége a ház helyéből megy)", () => {
     assert.equal(R.reminderChips([], R.readTimers([timer("x", 6 * MIN, { name: "Sütemény a sütőben lent" })]), now)[0].sub, "Sütemény a sü…");
@@ -78,5 +78,17 @@ describe("új emlékeztető", () => {
   it("a HA-nak küldött alakok", () => {
     assert.equal(R.dueStamp(at(14, 8, 5)), "2026-12-14 08:05:00"); assert.equal(R.inputStamp(at(14, 8, 5)), "2026-12-14T08:05");
     assert.equal(R.durationStamp(65 * MIN + 7000), "01:05:07"); assert.equal(R.durationStamp(0), "00:00:01");
+  });
+});
+
+// (szigorú típusok): a futó és a szüneteltetett időzítő mezői pontosan ugyanazok maradnak
+describe("időzítők – a mezők rögzítve", () => {
+  it("futó: end a lejárat, left null; szüneteltetett: end null, left a hátralék", () => {
+    const [a, s] = R.readTimers([timer("a", 5 * MIN, { name: " Tészta " }), timer("s", 0, { status: "paused", finishes_at: null, paused_remaining: 90, total_duration: null })]);
+    assert.deepEqual(a, { id: "a", name: "Tészta", paused: false, end: now + 5 * MIN, left: null, total: 600e3 });
+    assert.deepEqual(s, { id: "s", name: "", paused: true, end: null, left: 90e3, total: 600e3 });
+  });
+  it("hiányzó lejáratú futó időzítő kimarad; a null tétel is", () => {
+    assert.deepEqual(R.readTimers([timer("x", 0, { finishes_at: undefined }), null]), []);
   });
 });

@@ -19,9 +19,9 @@ export const boilerActive = any(on(E.gasBoiler), on(E.heatingMixedActive));
 
 export const lightLayer = (e) => ({ file: e, kind: "light", show: on(e) });
 
-// a fali kapcsoló esti fénye (a Sonoff kapcsoló saját LED-je, light.*_esti_feny): a kapcsolóval azonos eszköz light.* entitása (az
-// _effect_* fények nélkül). A 2–3 csatornás kapcsolónál a névből levezetés nem működött, ezért az eszközből olvassuk. null = nincs esti
-// fénye (pl. Zigbee relé, konnektor).
+// a fali kapcsoló esti fénye: a kapcsolóval azonos eszköz light.* entitása (az _effect_* fények nélkül). Névből levezetve
+// (switch.<hely>_kapcsolo → light.<hely>_kapcsolo) nem működik: a 2–3 csatornás -nél sosem, az esti fények átnevezése
+// (light.*_esti_feny) óta egyiknél sem. null = nincs esti fénye (pl. Zigbee relé, konnektor).
 const MOOD = new WeakMap();
 export const moodOf = (h, e) => {
   if (!h || !e?.startsWith("switch.")) return null;
@@ -54,8 +54,8 @@ export const diningRadiatorLayer = {
 // nem lámpa, a forgatott Kívül nézet sem kezelheti fényrétegként (a fájllistában benne van)
 export const NOT_A_LAMP = new Set(["switch.nappali_switch"]);
 
-// a váltókapcsoló-párok (automations.yaml, „Váltókapcsoló – …”, sablon: blueprints/automation/sajat/valtokapcsolo.yaml). A pár két
-// tagja ugyanaz a lámpa: a „Lámpák ki” számlálója (haz-nappali _lightsOn) egynek veszi. Új pár esetén ide is fel kell venni.
+// a váltókapcsoló-párok (automations.yaml, „Váltókapcsoló – …”, sablon: blueprints/automation/sajat/valtokapcsolo.yaml).
+// A pár két tagja ugyanaz a lámpa: a „Lámpák ki” számlálója (haz-nappali _lightsOn) egynek veszi. Új pár esetén ide is fel kell venni.
 export const MULTIWAY_SWITCH_PAIRS = [
   ["switch.efolyoso_mennyezet_light", "switch.emelet_switch"],
   ["switch.nappali_falilampa_light", "switch.foldszint_switch_5"],
@@ -81,8 +81,8 @@ export const FLOORS = {
       radiatorLayer("binary_sensor.gyerekszoba_radiator_on"),
       radiatorLayer("binary_sensor.haloszoba_radiator_on"),
       diningRadiatorLayer,
-      // a klímák működését a légáramlás-effekt mutatja (AIR); a klíma alatti LED-réteg nincs használatban a nappali TV fénye a
-      // renderben élesen a szoba határáig ér: lágy szélű maszkkal (a szobamaszkból szűkítve, elmosva) elhalványul
+      // a klímák működését a légáramlás-effekt mutatja (AIR); a klíma alatti LED-réteg nincs használatban
+      // a nappali TV fénye a renderben élesen a szoba határáig ér: lágy szélű maszkkal (a szobamaszkból szűkítve, elmosva) elhalványul
       displayLayer(E.tvLivingOn),
       displayLayer(E.tvHallOn),
       displayLayer("binary_sensor.nappali_state"),
@@ -109,9 +109,9 @@ export const FLOORS = {
         "switch.mosokonyha_mennyezet_light",
       ].map(lightLayer),
       ...[lightLayer("switch.gyerekszoba_mennyezet_light"), lightLayer("switch.gyerekszoba_kislampa_light"), radiatorLayer("binary_sensor.gyerekszoba_radiator_on")]
-        .map(glowOnCover("cover.gyerekszoba_shutter")),
+        .map(glowOnCover(E.coverChild)),
       ...[lightLayer("switch.haloszoba_mennyezet_light"), displayLayer(E.tvHallOn), radiatorLayer("binary_sensor.haloszoba_radiator_on")]
-        .map(glowOnCover("cover.haloszoba_shutter")),
+        .map(glowOnCover(E.coverHall)),
     ],
     weather: true, // idojaras.<ho|eso>.<day|night>
   },
@@ -119,7 +119,7 @@ export const FLOORS = {
     name: "Emelet",
     layers: [
       ...["vendegszoba_1", "vendegszoba_2", "dolgozoszoba"].map((r) => ({ ...coverLayer(`cover.${r}_shutter`), inside: r === "vendegszoba_2" })),
-      coverLayer("cover.nappali_shutter", true), // nappali: a földszinti homlokzat redőnye
+      coverLayer(E.coverLiving, true), // nappali: a földszinti homlokzat redőnye
       radiatorLayer("binary_sensor.vendegszoba_1_radiator_on"),
       radiatorLayer("binary_sensor.vendegszoba_2_radiator_on"),
       radiatorLayer("binary_sensor.dolgozoszoba_radiator_on"),
@@ -142,7 +142,7 @@ export const FLOORS = {
       ].map(lightLayer),
       // az emeleti képen is látszó földszinti kültéri lámpák: a fényük látszik, de az emelet gombján nem számoljuk őket
       ...["switch.kint_udvar_light", "switch.kint_elso_bejarat_light", "switch.kint_hatso_bejarat_light"].map((e) => ({ ...lightLayer(e), nocount: true })),
-      ...[lightLayer("switch.vendegszoba_2_mennyezet_light"), radiatorLayer("binary_sensor.vendegszoba_2_radiator_on")].map(glowOnCover("cover.vendegszoba_2_shutter")),
+      ...[lightLayer("switch.vendegszoba_2_mennyezet_light"), radiatorLayer("binary_sensor.vendegszoba_2_radiator_on")].map(glowOnCover(E.coverGuest2)),
     ],
     weather: true,
   },
@@ -190,17 +190,17 @@ export const legendHtml = (k) => {
     st.slice(1, -1).map(([v]) => `<span class="tk" style="left:${pos(v)}%">${v}${u}</span>`).join("") + `</div>${hi}${u}`;
 };
 
-// klíma beltéri egységek a képen (a kamerából vetítve): a = egység, b = fújás iránya (csak az irány számít). climate: a klíma
-// entitása – a légáramlás csak akkor látszik, ha van igény ÉS a klíma ténylegesen abban az üzemmódban megy (kézi kikapcsolásnál
-// eltűnik). A légáramlás fúvási tája a képszélesség AIR_L-szerese (l: egyedi felülírás; a két földszinti klímánál ~40 %-kal
-// hosszabb).
+// klíma beltéri egységek a képen (a kamerából vetítve): a = egység, b = fújás iránya (csak az irány számít).
+// climate: a klíma entitása – a légáramlás csak akkor látszik, ha van igény ÉS a klíma ténylegesen abban az üzemmódban
+// megy (kézi kikapcsolásnál eltűnik).
+// A légáramlás fúvási tája a képszélesség AIR_L-szerese (l: egyedi felülírás; a két földszinti klímánál ~40 %-kal hosszabb).
 export const AIRFLOW_LENGTH = 0.09;
 export const AIRFLOW_UNITS = {
   foldszint: [
     { grp: "unit_4", climate: E.acGree, a: [50, 50], b: [50, 50], l: 0.125 },
     { grp: "foldszint", climate: E.acGround, a: [50, 50], b: [50, 50], l: 0.125 },
   ],
-  emelet: [{ grp: "emelet", climate: E.acUpstairs, a: [50, 50], b: [50, 50] }], // emeleti kamera (kamerak.json)
+  emelet: [{ grp: "emelet", climate: E.acUpstairs, a: [50, 50], b: [50, 50] }], // új emeleti kamera (kamerak.json)
 };
 
 // szobák a képen: hely (% a kép bal felső sarkától) = a szoba alaprajzi súlypontja belmagasságon (falak teteje),
@@ -212,17 +212,19 @@ export const lightEntry = (e, name) => ({ e, name });
 export const ROOMS = {
   foldszint: [
     { id: "nappali", name: "Nappali", icon: "mdi:sofa", alarms: [{ e: "binary_sensor.nappali_window_contact", k: "window" }], rad: "binary_sensor.nappali_radiator_on", grp: "unit_4", x: 15, y: 20,
-      cover: "cover.nappali_shutter", climate: E.thermostatLiving, cams: ["camera.nappali_camera"], // a tablet kamerája (Fully Kiosk)
+      cover: E.coverLiving, climate: E.thermostatLiving, cams: [E.cameraTablet], // a tablet kamerája (Fully Kiosk)
       lights: [lightEntry("switch.nappali_mennyezet_light", "Mennyezet"), lightEntry("switch.nappali_falilampa_light", "Falilámpa")],
       temp: "sensor.nappali_temperature", hum: "sensor.nappali_humidity",
       motion: ["binary_sensor.nappali_motion"],
       extras: [{ e: E.tvLiving, more: true }] },
     { id: "haloszoba", name: "Hálószoba", icon: "mdi:bed-king", alarms: [{ e: E.contactHall, k: "window" }], rad: "binary_sensor.haloszoba_radiator_on", grp: "foldszint", x: 29, y: 20,
-      cover: "cover.haloszoba_shutter", climate: E.thermostatHall, temp: "sensor.haloszoba_temperature", hum: "sensor.haloszoba_humidity", motion: ["binary_sensor.haloszoba_motion"],
+      cover: E.coverHall, climate: E.thermostatHall, temp: "sensor.haloszoba_temperature",
+      hum: "sensor.haloszoba_humidity", motion: ["binary_sensor.haloszoba_motion"],
       lights: [lightEntry("switch.haloszoba_mennyezet_light", "Mennyezet")],
       extras: [{ e: E.tvHall, more: true }] },
     { id: "gyerekszoba", name: "Gyerekszoba", icon: "mdi:teddy-bear", alarms: [{ e: E.contactChildLeft, k: "window" }, { e: E.contactChildRight, k: "window" }], rad: "binary_sensor.gyerekszoba_radiator_on", grp: "unit_4", x: 43, y: 20,
-      cover: "cover.gyerekszoba_shutter", climate: E.thermostatChild, temp: "sensor.gyerekszoba_temperature", hum: "sensor.gyerekszoba_humidity", motion: ["binary_sensor.gyerekszoba_motion"],
+      cover: E.coverChild, climate: E.thermostatChild, temp: "sensor.gyerekszoba_temperature",
+      hum: "sensor.gyerekszoba_humidity", motion: ["binary_sensor.gyerekszoba_motion"],
       lights: [lightEntry("switch.gyerekszoba_mennyezet_light", "Mennyezet"), lightEntry("switch.gyerekszoba_kislampa_light", "Kislámpa")] },
     { id: "etkezo", name: "Étkező", icon: "mdi:silverware-fork-knife", alarms: [{ e: "binary_sensor.etkezo_door_contact", k: "door" }, { e: "binary_sensor.etkezo_window_contact", k: "window" }], rad: E.diningRadiatorHeating, x: 57, y: 20, fixed: true,
       lights: [lightEntry("switch.etkezo_mennyezet_light", "Mennyezet"), lightEntry("switch.etkezo_led_light", "LED")] },
@@ -235,15 +237,16 @@ export const ROOMS = {
     { id: "furdo", name: "Fürdő", icon: "mdi:shower", alarms: [{ e: "binary_sensor.water_leak_bath", k: "leak" }], rad: E.diningRadiatorHeating, x: 29, y: 35, fixed: true,
       lights: [lightEntry("switch.furdo_mennyezet_light", "Mennyezet")] },
     { id: "wc", name: "WC", icon: "mdi:toilet", x: 43, y: 35, lights: [lightEntry("switch.wc_mennyezet_light", "Mennyezet")] },
-    { id: "mosokonyha", name: "Mosókonyha", icon: "mdi:washing-machine", alarms: [{ e: "binary_sensor.water_leak_laundry", k: "leak" }], x: 57, y: 35,
+    // laundry: a jelölő címkéje a futó mosás / szárítás (house-view/laundry-label.js)
+    { id: "mosokonyha", name: "Mosókonyha", icon: "mdi:washing-machine", alarms: [{ e: "binary_sensor.water_leak_laundry", k: "leak" }], x: 57, y: 35, laundry: true,
       lights: [lightEntry("switch.mosokonyha_mennyezet_light", "Mennyezet")],
       // a gépek a „megy” szenzorral (templates/mosas_szaritas.yaml), nem a konnektorral: a koppintás a részleteket nyitja, program közben nem áramtalanít
-      extras: [{ e: "binary_sensor.mosokonyha_switch_running", name: "Mosógép", icon: "mdi:washing-machine", more: true }, { e: "binary_sensor.mosokonyha_switch_2_running", name: "Szárítógép", icon: "mdi:tumble-dryer", more: true }] },
-    // az udvari Zigbee-hőmérő a Belül nézet „Kint” jelölőjén is, mint a k_udvar; nomap: kültér, nem hőtérkép
+      extras: [{ e: "binary_sensor.washer_running", name: "Mosógép", icon: "mdi:washing-machine", more: true }, { e: "binary_sensor.dryer_running", name: "Szárítógép", icon: "mdi:tumble-dryer", more: true }] },
+    // az udvari Zigbee-hőmérő a Belül nézet „Kint” jelölőjén is (mint a k_udvar); nomap: kültér, nem hőtérkép
     { id: "kint", name: "Kint", icon: "mdi:tree", x: 71, y: 35, // kamerák: a saját pontjaikon (első, hátsó, kaputelefon)
-      // tmpEnd: a kép jobb széle mellett van, a címke a jelölő jobb széléhez igazodik, különben telefonon levágódik notmp – a jelölőn nincs hőfok /
-      // pára címke (a pára az időjárás-kártyán és az előrejelzés-ablakban látszik); a temp / hum marad: a hő- és páratérkép, ill. a klímaablak ezt
-      // használja
+      // tmpEnd: a kép jobb széle mellett van, a címke a jelölő jobb széléhez igazodik, különben telefonon levágódik
+      // notmp – a jelölőn nincs hőfok / pára címke (a pára az időjárás-kártyán és az előrejelzés-ablakban látszik);
+      // a temp / hum marad: a hő- és páratérkép, ill. a klímaablak ezt használja
       temp: E.yardTemp, hum: "sensor.kint_humidity", nomap: true, tmpEnd: true, notmp: true,
       motion: [E.personFrontYard, E.personBackGarden, E.personAtGate],
       lights: [lightEntry("switch.kint_udvar_light", "Udvar"), lightEntry("switch.kint_elso_bejarat_light", "Első bejárat"), lightEntry("switch.kint_hatso_bejarat_light", "Hátsó bejárat"),
@@ -251,13 +254,16 @@ export const ROOMS = {
   ],
   emelet: [
     { id: "vendegszoba_2", name: "Vendégszoba 2", icon: "mdi:bed", alarms: [{ e: E.contactGuest2, k: "window" }], rad: "binary_sensor.vendegszoba_2_radiator_on", grp: "emelet", x: 85, y: 35,
-      cover: "cover.vendegszoba_2_shutter", climate: E.thermostatGuest2, temp: "sensor.vendegszoba_2_temperature", hum: "sensor.vendegszoba_2_humidity", motion: ["binary_sensor.vendegszoba_2_motion"],
+      cover: E.coverGuest2, climate: E.thermostatGuest2, temp: "sensor.vendegszoba_2_temperature",
+      hum: "sensor.vendegszoba_2_humidity", motion: ["binary_sensor.vendegszoba_2_motion"],
       lights: [lightEntry("switch.vendegszoba_2_mennyezet_light", "Mennyezet")] },
     { id: "vendegszoba_1", name: "Vendégszoba 1", icon: "mdi:bed", alarms: [{ e: E.contactGuest1, k: "window" }], rad: "binary_sensor.vendegszoba_1_radiator_on", grp: "emelet", x: 15, y: 50,
-      cover: "cover.vendegszoba_1_shutter", climate: E.thermostatGuest1, temp: "sensor.vendegszoba_1_temperature", hum: "sensor.vendegszoba_1_humidity", motion: ["binary_sensor.vendegszoba_1_motion"],
+      cover: E.coverGuest1, climate: E.thermostatGuest1, temp: "sensor.vendegszoba_1_temperature",
+      hum: "sensor.vendegszoba_1_humidity", motion: ["binary_sensor.vendegszoba_1_motion"],
       lights: [lightEntry("switch.vendegszoba_1_mennyezet_light", "Mennyezet")] },
     { id: "dolgozoszoba", name: "Dolgozószoba", icon: "mdi:desk", alarms: [{ e: E.contactStudy, k: "window" }, { e: E.contactBalcony, k: "door" }], rad: "binary_sensor.dolgozoszoba_radiator_on", grp: "emelet", x: 29, y: 50,
-      cover: "cover.dolgozoszoba_shutter", climate: E.thermostatStudy, temp: "sensor.dolgozoszoba_temperature", hum: "sensor.dolgozoszoba_humidity", motion: ["binary_sensor.dolgozoszoba_motion"],
+      cover: E.coverStudy, climate: E.thermostatStudy, temp: "sensor.dolgozoszoba_temperature",
+      hum: "sensor.dolgozoszoba_humidity", motion: ["binary_sensor.dolgozoszoba_motion"],
       lights: [lightEntry("switch.dolgozoszoba_mennyezet_light", "Mennyezet"), lightEntry("switch.dolgozoszoba_erkely_light", "Erkély")],
       extras: [{ e: "light.dolgozoszoba_laptop", name: "Laptop", icon: "mdi:laptop", ro: true }, { e: "light.dolgozoszoba_munka", name: "Munka", icon: "mdi:laptop", ro: true },
         { e: E.printer, name: "Nyomtató", icon: "mdi:printer", more: true }] },
@@ -268,14 +274,15 @@ export const ROOMS = {
     { id: "tarolo", name: "Tároló", icon: "mdi:package-variant", x: 71, y: 50,
       lights: [lightEntry("switch.tarolo_mennyezet_light", "Mennyezet")] },
   ],
-  // külső nézet: ablakonként a redőny (az ikon az ablak alatt, hogy a redőny mozgása látsszon), a bejárati és az udvari lámpa a saját helyén.
-  // Az id-k "k_" előtaggal, hogy ne ütközzenek a szintek szobáival belowWindow: a redőny ikonja a modell ablaknyílásából számolva
-  // (house-view/markers.js windowMarkerPoint): minden ablaknál pontosan a közepe alatt, ugyanakkora távolságra – így az egy homlokzaton lévő
-  // ikonok egy magasságban vannak (forgatás): at = a jelölő helye a ház-JSON-ban (x, magasság, z; az ablak alatt 0,3–0,55 m-rel, a külső falsík
-  // előtt), n = a homlokzat kifelé mutató normálja (x, z); az ats több lehetséges hely (az udvari lámpák), a kártya a kamera felé leginkább
-  // nézőt választja. Szögenként ezekből vetít (haz-orbit.js); x, y a régi, egyetlen külső kép helye (amíg nincs forgatási csomag). hero: csak a
-  // forgatási csomaggal látszik (a régi képen nem volt rajta); fmin: a látszás küszöbe (alap 0,2) – a bejárat és a vendégszoba 1 erkélyajtaja
-  // beugróban van (északra és keletre nyitott): normáljuk ÉK-i, és csak kb. ±65°-on belül látszanak; a sarokkamera tágabban (−0,3)
+  // külső nézet: ablakonként a redőny (az ikon az ablak alatt, hogy a redőny mozgása látsszon), a bejárati és az
+  // udvari lámpa a saját helyén. Az id-k "k_" előtaggal, hogy ne ütközzenek a szintek szobáival
+  // belowWindow: a redőny ikonja a modell ablaknyílásából számolva (house-view/markers.js windowMarkerPoint): minden ablaknál pontosan a
+  // közepe alatt, ugyanakkora távolságra – így az egy homlokzaton lévő ikonok egy magasságban vannak
+  // at = a jelölő helye a ház-JSON-ban (x, magasság, z; az ablak alatt 0,3–0,55 m-rel, a külső falsík előtt),
+  // n = a homlokzat kifelé mutató normálja (x, z); az ats több lehetséges hely (az udvari lámpák), a kártya a kamera felé leginkább
+  // nézőt választja. Szögenként ezekből vetít (haz-orbit.js); x, y a régi, egyetlen külső kép helye (amíg nincs forgatási csomag).
+  // hero: csak a forgatási csomaggal látszik (a régi képen nem volt rajta); fmin: a látszás küszöbe (alap 0,2) – a bejárat és a vendégszoba 1
+  // erkélyajtaja beugróban van (északra és keletre nyitott): normáljuk ÉK-i, és csak kb. ±65°-on belül látszanak; a sarokkamera tágabban (−0,3)
   kulso: [
     ...[["nappali", "Nappali", 71.3, 72.5, [0, -1]], ["gyerekszoba", "Gyerekszoba", 28.3, 76.5, [1, 0]],
       ["haloszoba", "Hálószoba", 20.3, 71.5, [1, 0]], ["vendegszoba_1", "Vendégszoba 1", 54.2, 46, [0.71, -0.71], 0.4],
@@ -298,22 +305,23 @@ export const ROOMS = {
   ],
 };
 
-// kamerák a renderen (zöld pötty, ha elérhető): élőkép a lencse_0-ról, PTZ gombok (Reolink), alaphelyzet = előbeállítás siren: a kamera szirénája – a
-// reflektorral együtt egy külön, előbb kinyitandó gomb mögött van (haz-render-card _camXHtml), hogy véletlenül ne szólaljon meg; light: a kamera reflektora (a
-// kameraablak gombja); ptz: button.<ptz>_ptz_up|down|left|right|stop; hq: a tiszta (4K) lencse a minőségváltóhoz frigate: a Frigate go2rtc streamje az
-// élőképhez (HD: <frigate>, 4K: <frigate>_4k), lásd frigateLive
+// kamerák a renderen (zöld pötty, ha elérhető): élőkép a lencse_0-ról, PTZ gombok (Reolink), alaphelyzet = előbeállítás
+// siren: a kamera szirénája – a reflektorral együtt egy külön, előbb kinyitandó gomb mögött van (haz-render-card _camXHtml), hogy véletlenül ne szólaljon meg;
+// light: a kamera reflektora (a kameraablak gombja); ptz: button.<ptz>_ptz_fel|le|bal|jobb|stop; hq: a tiszta (4K) lencse a minőségváltóhoz
+// frigate: a Frigate go2rtc streamje az élőképhez (HD: <frigate>, 4K: <frigate>_4k), lásd frigateLive
 export const CAMS = {
   foldszint: [
     { id: "elso", name: "Első kamera", camera: E.cameraFront, hq: "camera.house_camera", ptz: "cam_1", light: "light.house_light_2", siren: "siren.house_siren", frigate: "cam_1",
       preset: "select.cam_1_ptz_preset", home: "1", x: 43, y: 65 },
     { id: "hatso", name: "Hátsó kamera", camera: E.cameraBack, hq: "camera.house_camera_2", ptz: "cam_2", light: "light.house_light_3", siren: "siren.house_siren_2", frigate: "cam_2",
-      preset: "select.unit_11_ptz_preset", home: "0", x: 57, y: 65 },
+      preset: "select.unit_12_ptz_preset", home: "0", x: 57, y: 65 },
     // kaputelefon: nincs PTZ, csak HD | 4K
     { id: "cam_3", name: "Kaputelefon", camera: E.cameraDoorbell, hq: "camera.house_camera_3", siren: "siren.house_siren_3", frigate: "cam_3", x: 71, y: 65 },
   ],
 };
-// külső nézet: ugyanazok a kamerák; az első a homlokzaton látszó helyén, a hátsó a jobb oldali sarok tetején, a kaputelefon a bal
-// elülső ház-sarok közepén at / n mint a ROOMS.kulso-ban – a képpontokból visszavetítve a homlokzatra (közelítés: első = az északi
+// külső nézet: ugyanazok a kamerák; az első a homlokzaton látszó helyén, a hátsó a jobb oldali sarok tetején, a
+// kaputelefon a bal elülső ház-sarok közepén
+// at / n mint a ROOMS.kulso-ban – a régi képpontokból visszavetítve a homlokzatra (közelítés: első = az északi
 // homlokzat a bejárat fölött, hátsó = az északnyugati sarok, kaputelefon = a keleti homlokzat északi vége)
 CAMS.kulso = CAMS.foldszint.map((c) => ({ ...c, ...{ elso: { x: 85, y: 65, at: [0, 1, 0], n: [0, -1] },
   hatso: { x: 15, y: 80, at: [0, 1, 0], n: [-0.71, -0.71], fmin: -0.3 }, cam_3: { x: 29, y: 80, at: [0, 1, 0], n: [1, 0] } }[c.id] }));

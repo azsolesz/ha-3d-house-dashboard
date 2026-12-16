@@ -1,5 +1,5 @@
-// A keret CSS-e. A CSS darabjai a styles/ mappában vannak (tokens, fejléc, dokk, riasztó, oldalak, telefon, „kinézet” stb.); itt fűződnek össze a
-// megfelelő sorrendben.
+// house-dashboard-impl – a keret CSS-e. A CSS darabjai a styles/ mappában vannak (tokens, fejléc, dokk, riasztó, oldalak, telefon, „kinézet 2026” stb.);
+// itt a régi sorrendben fűződnek össze.
 import { TOKENS_CSS } from "./styles/tokens.js";
 import { HA_CARDS_CSS } from "./styles/ha-cards.js";
 import { WEATHER_BG_CSS } from "./styles/weather-bg.js";
@@ -10,6 +10,7 @@ import { DOCK_CSS } from "./styles/dock.js";
 import { ALARM_CSS } from "./styles/alarm.js";
 import { MORE_PANEL_CSS } from "./styles/more-panel.js";
 import { PIN_CSS } from "./styles/pin.js";
+import { CHIP_SHEET_CSS } from "./styles/chip-sheet.js";
 import { PAGES_CSS } from "./styles/pages.js";
 import { BUBBLES_CSS } from "./styles/bubbles.js";
 import { PHONE_CSS } from "./styles/phone.js";
@@ -31,6 +32,7 @@ export const DASHBOARD_CSS = TOKENS_CSS +
   ALARM_CSS +
   MORE_PANEL_CSS +
   PIN_CSS +
+  CHIP_SHEET_CSS +
   PAGES_CSS +
   BUBBLES_CSS +
   PHONE_CSS +

@@ -18,7 +18,7 @@ export function govSample(G, dt, levels, now = performance.now()) {
   if (G.lvl >= levels - 1) return;
   // A 30-as ütem a tableten 37–39 ms-os ablakátlagot ad, és egy-egy 43–48 ms-os ablak rendszeres (a mozdulat eleje, háttérmunka). A felbontás csak
   // tartós lassúságnál lép vissza: 3 egymást követő 45 ms fölötti ablak (~22 rajz / mp alatt, ~1,5 mp), a legkisebb fokozatra 2 egymást követő 56 ms
-  // fölötti. Mérés a Földszinten: natívon 25,3, 0,75×-en 26,2 rajz / mp – ott a visszalépés alig gyorsít, csak lágyít.
+  // fölötti. Mérés (Földszint): natívon 25,3, 0,75×-en 26,2 rajz / mp – ott a visszalépés alig gyorsít, csak lágyít.
   G.worst = avg > VERY_SLOW_MS ? G.worst + 1 : 0;
   G.bad = avg > SLOW_MS ? G.bad + 1 : 0;
   if (G.worst >= VERY_SLOW_WINDOWS) { G.lvl = levels - 1; G.bad = G.worst = 0; G.at = now; }

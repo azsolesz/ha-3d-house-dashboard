@@ -7,8 +7,8 @@ import { adoptSharedStyles } from "../common/design.js";
 import { lens } from "../common/animations.js";
 import { ptzOpen, setPtzOpen } from "./cameras.js";
 
-// Önálló rész: a saját állapota a nyitott teljes képernyős nézet; a házzal a host felületen beszél (house-view.js _camFs). Nyilvános:
-// open, popupFullscreen, moveTo, current, isOpen, close.
+// Önálló rész: a saját állapota a nyitott teljes képernyős nézet; a házzal a host felületen beszél (house-view.js _camFs).
+// Nyilvános: open, popupFullscreen, moveTo, current, isOpen, close.
 /**
  * @typedef {Pick<import("./kits.js").BaseKit, "hass" | "config" | "floor"> & { realHass: () => any, cams: () => import("./cameras.js").CameraKit,
  *   alertsChanged: () => void, segLens: string }} CameraFullscreenHost
@@ -25,9 +25,10 @@ export class CameraFullscreen {
   isOpen() { return !!this._fs; }
   close() { this._fs?.close(); }
 
-  // a felugró ablakban elindított kamerakártya átkerül a teljes képernyős nézetbe, amint jön a kép (max. 10 mp). Ha a felugró ablak közben
-  // bezárult (a kártya egy lapon kívüli helyen van, ott nem indulna el), azonnal átkerül, így a teljes képernyő HD / 4K váltója az ablak
-  // nélkül is működik. „Jön a kép” = valódi képkocka (camHasFrame).
+  // a felugró ablakban elindított kamerakártya átkerül a teljes képernyős nézetbe, amint jön a kép (max. 10 mp)
+  // ha a felugró ablak közben bezárult (a kártya egy lapon kívüli helyen van, ott nem indulna el), azonnal átkerül – így a
+  // teljes képernyő HD / 4K váltója az ablak nélkül is működik; „jön a kép” =
+  // valódi képkocka (camHasFrame)
   moveTo(slot, el) {
     if (!slot._fullscreenView) return;
     const t0 = Date.now();
@@ -59,7 +60,8 @@ export class CameraFullscreen {
     if (cam) { mount(cam); return; }
     cardHelpers().then((helpers) => {
       if (!helpers) return;
-      const el = createCard(helpers, { type: "picture-entity", entity: e, camera_view: cameraView(H.realHass() || H.hass(), e), // élőkép nélküli kameránál állókép
+      // élőkép nélküli kameránál állókép
+      const el = createCard(helpers, { type: "picture-entity", entity: e, camera_view: cameraView(H.realHass() || H.hass(), e),
         show_name: false, show_state: false, tap_action: { action: "none" }, hold_action: { action: "none" }, double_tap_action: { action: "none" } });
       el.hass = H.realHass() || H.hass();
       mount(el);
@@ -133,7 +135,7 @@ export class CameraFullscreen {
       if (pt) { const on = sr.querySelector(".pad")?.classList.toggle("on"); pt.classList.toggle("on", !!on); setPtzOpen(!!on); return; }
       if (ev.target.closest(".pad") || ev.target.closest(".cbar") || ev.target.closest(".hs2")) return; // irányítás, hang / beszéd: nem zár be
       const q = ev.target.closest("[data-q]");
-      if (!q) { if (ev.target.closest(".x")) fs.close(); return; } // csak a bezáró ikon zár be, a képre koppintás nem
+      if (!q) { if (ev.target.closest(".x")) fs.close(); return; } // csak a bezáró ikon zár be – a képre koppintás nem
       if (q.classList.contains("on")) return;
       const qs = [...sr.querySelectorAll("[data-q]")], from = qs.findIndex((x) => x.classList.contains("on")), to = qs.indexOf(q);
       qs.forEach((x) => x.classList.toggle("on", x === q));

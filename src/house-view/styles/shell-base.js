@@ -16,7 +16,9 @@ export const SHELL_BASE_CSS = `
           opacity: 0; transition: opacity .4s;
         }
         /* a köd (.fog) a 3D-s vászon (canvas.v3d, z-index 0) mögött, maszk nélkül: a ház takarja */
-        /* a ködfoltok egy 140 %-os belső rétegen, eltolással (transform) mozognak – a grafikus processzoron, újrarajzolás nélkül (a háttérpozíció animálása minden képkockán újrarajzolt, és köd nélkül is futott). Csak köd idején fut, egyébként szünetel (a szünet nem nulláz: az elhalványuláskor nem ugrik). A mozgás ugyanaz, mint a régi 0% 40% → 100% 60% háttérpozíció. */
+        /* a ködfoltok egy 140 %-os belső rétegen, eltolással (transform) mozognak – a grafikus processzoron, újrarajzolás nélkül
+           (a háttérpozíció animálása minden képkockán újrarajzolt, és köd nélkül is futott). Csak köd idején fut, egyébként szünetel
+           (a szünet nem nulláz: az elhalványuláskor nem ugrik). A mozgás ugyanaz, mint a régi 0% 40% → 100% 60% háttérpozíció. */
         .fog {
           position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: 0; transition: opacity 2.5s; overflow: hidden;
         }

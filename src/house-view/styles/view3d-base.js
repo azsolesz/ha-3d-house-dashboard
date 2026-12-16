@@ -1,12 +1,16 @@
 // A 3D-s nézet alapja: vászon, rejtett rétegek, vetített elemek, betöltésjelző, kicsinyített másik szint.
 export const VIEW3D_BASE_CSS = `
+  /* a teljes nézet sötétítése (dimmed): 45 % fekete ≈ fényerő .55, mint a kijelölt szoba .dim rétege; a szűrő animálása minden képkockán újrafestene */
+  .shade { position: absolute; inset: 0; z-index: 9; pointer-events: none; background: rgba(0,0,0,.45);
+    opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+  .shade.on { opacity: 1; visibility: visible; transition: opacity .35s; }
   .pic canvas.v3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   .ov { touch-action: none; }
   /* a 3D-ben nem látszó rétegek (a kijelölést, a riasztást és a hő- / páratérképet a motor rajzolja a szobapoligonokra; a köd rejtve marad) */
   .pic.rot .rms, .pic.rot div.dim, .pic.rot .fog { opacity: 0 !important; visibility: hidden; }
   /* a porszívó, a klíma légárama, a TV-képernyő és a szobakamera a 3D-ből vetítve (n3: még nincs 3D-s helye; occ3: takarja a fal / háttal áll) */
   .pic .n3, .pic .occ3 { opacity: 0 !important; visibility: hidden !important; }
-  .pic .mk, .pic .cdot { transition-property: opacity, scale, filter, background, box-shadow; }
+  .pic .mk, .pic .cdot { transition-property: opacity, scale, background, box-shadow; }
   /* betöltésjelző, amíg a 3D-s ház betölt (sötét üvegkapszula, arany gyűrű a haladással) – a ház helyén */
   .v3load { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; padding: 9px 20px 9px 9px;
     border-radius: 999px;
@@ -26,7 +30,7 @@ export const VIEW3D_BASE_CSS = `
   @media (prefers-reduced-motion: reduce) { .v3load .pr { animation: none; } }
   /* a kicsiben mutatott másik szint (a keret bal felső sarkában): nem kezelhető, koppintásra helycsere (a keret), lágyan mozdul */
   :host([mini]) .ov, :host([mini]) .ov * { pointer-events: none !important; }
-  :host([mini]) .pic { cursor: pointer; transition: left .5s cubic-bezier(.4,0,.2,1), top .5s cubic-bezier(.4,0,.2,1), width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1); }
+  :host([mini]) .pic { cursor: pointer; }
   :host([mini]) .v3load { display: none; }
   :host([noanim]) .pic { transition: none !important; } /* szintcserénél a keret animál (FLIP), a méret ne fusson át */
   .pic canvas.v3d.fade { opacity: 0; transition: opacity .7s ease; }

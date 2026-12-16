@@ -1,6 +1,7 @@
 // A teljes képernyős kamerakép alapja: gombok, kép, minőség-váltó.
 export const FULLSCREEN_BASE_CSS = `
-        .fs { position: fixed; inset: 0; z-index: 10000; background: #000; /* teljesen fekete –.94-nél a dashboard (óra, ház) átütött a kép körül */ display: grid; place-items: center;
+        .fs { position: fixed; inset: 0; z-index: 10000;
+          background: #000; /* teljesen fekete – .94-nél a dashboard (óra, ház) átütött a kép körül */ display: grid; place-items: center;
           animation: fsin .25s ease-out;
           /* nagyobb gombok: telefonon 52, tableten / PC-n 64 px */
           --fb: clamp(52px, calc(4vmin + 26px), 64px); --fr: calc(var(--fb) * .28); /* a gombok sarka (a kameraablak arányai: 40 px-es gombon 12 px) */ }
@@ -9,10 +10,13 @@ export const FULLSCREEN_BASE_CSS = `
         .v > * { display: block; width: 100%; height: 100%;
           --ha-card-border-radius: 0; --ha-card-background: transparent; --ha-card-border-width: 0; }
         /* a vezérlők (Hang, Beszéd, HD/4K) egy csoportban jobbra lent; az X jobbra fent, az állapot fent középen */
-        .top { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); /* iPhone – az óra / akku sávja (safe area) alá ne lógjon */ z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; }
+        .top { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
+          top: calc(14px + env(safe-area-inset-top, 0px)); /* iPhone – az óra / akku sávja (safe area) alá ne lógjon */ z-index: 1; display: flex;
+          align-items: center; justify-content: center; gap: 12px; pointer-events: none; }
         .top > * { pointer-events: auto; }
         .top .x { position: absolute; left: 0; top: 0; } /* bal fent – ugyanott, ahol a kameraablakban a teljes képernyő gombja van */
-        /* ugyanaz a dizájn, mint a kameraablakban: a vezérlők egy sötét üveglapon, lekerekített négyzet gombokkal; az irányítás is üveglapon; az X és a HD / 4K külön üveg-lekerekített téglalap. Korábban: minden vezérlő azonos méretű üveg kör (X, Hang, Beszéd, Reflektor / sziréna, Irányítás, a PTZ nyilai), a HD / 4K ugyanilyen magas pirula; a csoportok alatt nincs külön lap */
+        /* ugyanaz a dizájn, mint a kameraablakban: a vezérlők egy sötét üveglapon, lekerekített négyzet gombokkal; az irányítás is üveglapon; az X és
+           a HD / 4K külön üveg-lekerekített téglalap. */
         .cbar { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 1; }
         .cx { display: contents; } .cx .cxt { display: none; } .cx.on .cxt { display: contents; }
         .cx.on .cxt .ccb { animation: cxin .22s cubic-bezier(.2,.8,.3,1) backwards; } .cx.on .cxt .ccb + .ccb { animation-delay: .05s; }

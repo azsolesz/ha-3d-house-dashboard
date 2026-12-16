@@ -7,18 +7,21 @@ import { adoptSharedStyles } from "../common/design.js";
 import { E } from "../common/model/entities.js";
 import { openBills, nextBills, daysUntil, deadlineText, shortDate, roughFt, SOON_DAYS } from "../common/domain/bills.js";
 import { fmtFt } from "../common/domain/energy.js";
+import { internetDown, offlineNote } from "../common/domain/internet.js";
 
-// ===================================================================================================================== house-bills-card – a
-// Számlák ablak tartalma: a főoldal „Számla” chipjére koppintva nyílik (a keret saját ablaka, actions.bills). ha van befizetendő számla,
-// látsszon a főoldalon, és utalás után egy gombbal le lehessen zárni (átutalással fizet, a Rezsikövető magától nem tudja, hogy befizette).
+// =====================================================================================================================
+// house-bills-card – a Számlák ablak tartalma: a főoldal „Számla” chipjére koppintva nyílik (a keret saját ablaka, actions.bills).
+// Ha van befizetendő számla, látszik a főoldalon, és utalás után egy gombbal lezárható (átutalással fizet, a Rezsikövető magától nem tudja,
+// hogy befizette).
 // Adat: a Rezsikövető (hu_rezsi) – a nyitott számlák a hu_rezsi/adatok ws-válaszából (common/domain/bills.js: ugyanaz a szabály, mint a
 // Rezsikövető „Fizetendő” érzékelőjében), a háztartás „Fizetendő” érzékelőjének változásakor újra lekérve. Az MVM közös számlája (a három
-// villanyóra részszámlája egy sorszámon) egy tétel. Soronként: szolgáltatás, összeg, határidő (3 napon belül / lejártnál színes), a sorszám (az
-// utalás közleményébe), több fióknál a részek soronként a tarifájukkal, és a „Befizettem” gomb: 1 mp-ig nyomva tartva (a kerete körbefut, mint
-// a főoldal hosszan nyomandó chipjein) a számla minden részét kifizetettnek jelöli mai nappal (hu_rezsi/fizetes); utána 8 mp-ig „Befizetve ·
-// Visszavonás” (a visszavonás a kézi jelölést törli), majd a sor eltűnik. Alul a következő várható számlák (a Rezsikövető dátuma, az összeg a
-// legutóbbi számla alapján). Mozgás: csak a lezárt sor eltűnése (leave). Beállítás: { type: custom:house-bills-card, entity?: a háztartás
-// „Fizetendő” érzékelője (alap: sensor.bills_due) }
+// villanyóra részszámlája egy sorszámon) egy tétel.
+// Soronként: szolgáltatás, összeg, határidő (3 napon belül / lejártnál színes), a sorszám (az utalás közleményébe), több fióknál a részek
+// soronként a tarifájukkal (általános / H tarifa / éjszakai áram ), és a
+// „Befizettem” gomb: 1 mp-ig nyomva tartva (a kerete körbefut, mint a főoldal hosszan nyomandó chipjein) a számla minden részét kifizetettnek
+// jelöli mai nappal (hu_rezsi/fizetes); utána 8 mp-ig „Befizetve · Visszavonás” (a visszavonás a kézi jelölést törli), majd a sor eltűnik.
+// Alul a következő várható számlák (a Rezsikövető dátuma, az összeg a legutóbbi számla alapján). Mozgás: csak a lezárt sor eltűnése (leave).
+// Beállítás: { type: custom:house-bills-card, entity?: a háztartás „Fizetendő” érzékelője (alap: sensor.bills_due) }
 // =====================================================================================================================
 const UNDO_MS = 8000, HINT_MS = 1600;
 const LEVEL_RGB = { overdue: "var(--d-crit)", soon: "var(--d-warn)", due: "var(--d-ok)" };
@@ -113,11 +116,11 @@ export class HouseBillsCard extends HouseCard {
       .sort((a, b) => a.hatarido.localeCompare(b.hatarido) || a.sorszam.localeCompare(b.sorszam));
     const due = rows.filter((b) => !this._done.has(b.key)), total = due.reduce((s, b) => s + b.amount, 0);
     const next = this._data ? nextBills(this._data) : [];
-    const key = JSON.stringify([this._data === null, rows, [...this._done.keys()], [...this._errs], next, new Date(now).toDateString()]);
+    const key = JSON.stringify([this._data === null, internetDown(this._hass), rows, [...this._done.keys()], [...this._errs], next, new Date(now).toDateString()]);
     if (key === this._key) return; // csak ha változott valami (a lista, a jelölések, a nap)
     this._key = key;
     const head = `<div class="lt">Befizetendő${due.length ? `<span>· ${due.length > 1 ? `${due.length} számla · ` : ""}${fmtFt(total)}</span>` : ""}</div>`;
-    const body = this._data === null ? `<div class="ok">A Rezsikövető most nem érhető el</div>`
+    const body = this._data === null ? `<div class="ok">A Rezsikövető most nem érhető el${offlineNote(this._hass)}</div>`
       : rows.length ? rows.map((b) => this._row(b, now)).join("")
         : `<div class="ok"><ha-icon icon="mdi:check-circle-outline"></ha-icon>Nincs befizetendő számla</div>`;
     const nx = next.length ? `<div class="blk"><div class="lt">Következő várható</div>${next.map((n) =>

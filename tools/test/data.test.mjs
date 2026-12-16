@@ -35,14 +35,15 @@ describe("ymd / ymdDate / nightEnd", () => {
 
 describe("logKey / logRange / logShift", () => {
   it("logKey: a mai nap és a mostani éjszaka rövid kulcsot kap", () => {
-    assert.equal(D.logKey("n:2026-11-29", morning), "ejjel"); assert.equal(D.logKey("n:2026-11-30", evening), "ejjel");
-    assert.equal(D.logKey("d:2026-11-29", morning), "ma"); assert.equal(D.logKey("d:2026-11-28", morning), "d:2026-11-28");
+    assert.equal(D.logKey("n:2026-11-29", morning), "night"); assert.equal(D.logKey("n:2026-11-30", evening), "night");
+    assert.equal(D.logKey("d:2026-11-29", morning), "today"); assert.equal(D.logKey("d:2026-11-28", morning), "d:2026-11-28");
     assert.equal(D.logKey("24", morning), "24");
   });
-  it("logRange: ejjel / ma / óraszám", () => {
-    assert.deepEqual(D.logRange("ejjel", morning).map(iso), ["2026-11-28T19:00:00.000Z", "2026-11-29T06:00:00.000Z"]);
-    assert.deepEqual(D.logRange("ma", morning).map(iso), ["2026-11-28T23:00:00.000Z", "2026-11-29T09:30:00.000Z"]); // a vége a mostani pillanat
+  it("logRange: night / today / óraszám", () => {
+    assert.deepEqual(D.logRange("night", morning).map(iso), ["2026-11-28T19:00:00.000Z", "2026-11-29T06:00:00.000Z"]);
+    assert.deepEqual(D.logRange("today", morning).map(iso), ["2026-11-28T23:00:00.000Z", "2026-11-29T09:30:00.000Z"]); // a vége a mostani pillanat
     assert.deepEqual(D.logRange("12", morning), [morning / 1000 - 12 * 3600, morning / 1000]);
+    assert.deepEqual(D.logRange("168", morning), [morning / 1000 - 168 * 3600, morning / 1000]); // a kulcs szövegként jön (a gombok data-* mezőjéből)
   });
   it("logRange: óraátállítás napján a nap 25 / 23 órás (2026-10-25 és 2026-03-29)", () => {
     const k = new Date("2026-12-01T00:00:00+01:00");
@@ -57,17 +58,19 @@ describe("logKey / logRange / logShift", () => {
     assert.deepEqual(D.logRange("n:2026-03-30", k).map(iso), ["2026-03-29T18:00:00.000Z", "2026-03-30T05:00:00.000Z"]);
   });
   it("logShift: lapozás, a jövőbe és az órás időszakoknál null", () => {
-    assert.equal(D.logShift("ma", -1, morning), "d:2026-11-28"); assert.equal(D.logShift("ma", 1, morning), null);
-    assert.equal(D.logShift("ejjel", -1, morning), "n:2026-11-28"); assert.equal(D.logShift("ejjel", 1, evening), null);
+    assert.equal(D.logShift("today", -1, morning), "d:2026-11-28"); assert.equal(D.logShift("today", 1, morning), null);
+    assert.equal(D.logShift("night", -1, morning), "n:2026-11-28"); assert.equal(D.logShift("night", 1, evening), null);
     assert.equal(D.logShift("12", -1, morning), null);
-    assert.equal(D.logShift("d:2026-11-28", 1, morning), "ma");
+    assert.equal(D.logShift("d:2026-11-28", 1, morning), "today");
   });
   it("logDay / logName", () => {
     assert.equal(D.logDay("2026-11-29", morning), "Ma"); assert.equal(D.logDay("2026-11-28", morning), "Tegnap");
     assert.equal(D.logDay("2026-11-20", morning), "nov. 20., péntek");
     // az óraátállítás napja körül is jó nap-különbséget ad
     assert.equal(D.logDay("2026-10-25", new Date("2026-10-26T00:30:00+01:00")), "Tegnap");
-    assert.equal(D.logName("ejjel"), "Éjjel"); // a logName a valódi mai naphoz mér – a „tegnap” a futás napjából számolódik, nem rögzített dátumból
+    // a logName a valódi mai naphoz mér; a „tegnap” a futás napjából (eddig fix 11-28: csak
+    // 11-29-én ment át)
+    assert.equal(D.logName("night"), "Éjjel");
     { const y = new Date(); y.setDate(y.getDate() - 1); const k = `d:${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`; assert.equal(D.logName(k), "Tegnap"); }
     assert.equal(D.logName("n:2026-11-29"), "nov. 28.–29. éjjel");
     assert.equal(D.logName("12"), "12 óra"); assert.equal(D.logName("48"), "2 nap"); assert.equal(D.logName("168"), "7 nap");
@@ -102,7 +105,7 @@ describe("kamerák / napló", () => {
     assert.equal(D.camDisplayName(h, "camera.c"), "Udvar"); // kis- és nagybetűre érzéketlen
   });
   it("camDisplayName: beégetett név, ismeretlen entitás, hiányzó hass", () => {
-    assert.equal(D.camDisplayName(undefined, "camera.nappali_camera"), "Nappali tablet");
+    assert.equal(D.camDisplayName(undefined, "camera.camera_tablet"), "Nappali tablet");
     assert.equal(D.camDisplayName(hass({}), "camera.zzz"), "camera.zzz");
     assert.equal(D.SLEEP_NAME, undefined); // az „alszik” chip neve a dashboard beállításából jön (a csomag nyilvános, név nem kerülhet bele)
   });
@@ -158,7 +161,7 @@ describe("kamerák / napló", () => {
     ]);
     assert.deepEqual(g.map((x) => x.ids), [[1, 2], [3], [4]]);
     assert.deepEqual(g.map((x) => x.end), [30, 51, Infinity]); // a nyitott (end_time = null) esemény vége végtelen
-    assert.equal(g[0].rep.id, 2);
+    assert.deepEqual(g.map((x) => x.rep.id), [2, 3, 4]); // egyetlen eseménynél önmaga
   });
 });
 
@@ -199,5 +202,16 @@ describe("robotporszívó-geometria", () => {
   it("quadMatrix3d: egységnégyszög = egységmátrix; általános négyszög", () => {
     assert.equal(D.quadMatrix3d(100, 50, [[0, 0], [100, 0], [100, 50], [0, 50]]), "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)");
     assert.equal(D.quadMatrix3d(100, 50, [[10, 5], [90, 0], [100, 60], [0, 50]]), "matrix3d(0.60169492,-0.05,0,-0.00220339,-0.2,0.7220339,0,-0.00355932,0,0,1,0,10,5,0,1)");
+  });
+});
+
+describe("névnap", async () => {
+  const N = await load("common/name-days.js");
+  it("sima nap, és a szökőév február 24–29-e (a szökőnapnak nincs neve, utána egy nappal később)", () => {
+    assert.equal(N.nameDayOf(new Date(2026, 11, 15)), "Valér");
+    assert.equal(N.nameDayOf(new Date(2026, 1, 24)), "Mátyás");
+    assert.equal(N.nameDayOf(new Date(2028, 1, 24)), "");
+    assert.equal(N.nameDayOf(new Date(2028, 1, 25)), "Mátyás");
+    assert.equal(N.nameDayOf(new Date(2028, 1, 29)), "Elemér");
   });
 });

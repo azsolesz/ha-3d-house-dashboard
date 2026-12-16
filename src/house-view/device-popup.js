@@ -1,13 +1,14 @@
-// house-3d-view – az eszközablak. A szobaablak Eszközök szakaszának csempéjéről nyílik azoknál az eszközöknél, amelyeket a dashboard beállítása
-// eszközkártyával ad meg (card.rooms.<szoba>.devices – common/helpers.js mergeRoom). Minden eszköz a saját szobájának ablakába kerül, és a
-// csempére koppintva az a kinézet jön elő, ami az Eszközök oldalon van. Ezért az ablakban az eszköz house-device-card kártyája áll:
+// house-3d-view – az eszközablak. A szobaablak Eszközök szakaszának csempéjéről nyílik azoknál az eszközöknél, amelyeket a
+// dashboard beállítása eszközkártyával ad meg (card.rooms.<szoba>.devices – common/helpers.js mergeRoom). Minden eszköz a saját szobájának
+// ablakába kerül, és a csempére koppintva a megszokott eszközkártya-kinézet jön elő. Ezért az ablakban az eszköz house-device-card kártyája áll,
+// változatlan tartalommal:
 //   - az első kártya popup módban (cards/device-card.js): a csempe saját háttere nélkül, a fejléce az ablak fejléce, a sarkában a bezáró X;
 //   - a többi kártya (pl. a kellékek: szűrő, toner) alatta, halk szakaszcímmel (a kártya beállításának title mezője; alapból „Kellékek”).
-// A tévé továbbra is a saját TV-ablakát nyitja (tv.js), a Poros a Poros-ablakot. Ablak-azonosító: dev:<szoba>|<a csempe entitása>. Az ablak a
-// szoba jelölőjéhez igazodik (mint a szobaablak), érintés nélkül bezárul (popup_timeout), a nyitás / zárás mozgása a többi ablakéval közös
-// (.pop). A kártyák a valódi hass-t kapják (nem a rajzolás figyelő Proxy-ját), minden frissítéskor (house-view.js set hass → pushHass); hogy
-// mikor rajzolnak újra, maguk döntik el (a saját entitásaik szerint). Önálló rész: a házzal a host felületen beszél (house-view.js _devPop).
-// Nyilvános: render, pushHass.
+// A tévé továbbra is a saját TV-ablakát nyitja (tv.js), a Poros a Poros-ablakot.
+// Ablak-azonosító: dev:<szoba>|<a csempe entitása>. Az ablak a szoba jelölőjéhez igazodik (mint a szobaablak), érintés nélkül bezárul
+// (popup_timeout), a nyitás / zárás mozgása a többi ablakéval közös (.pop). A kártyák a valódi hass-t kapják (nem a rajzolás figyelő Proxy-ját),
+// minden frissítéskor (house-view.js set hass → pushHass); hogy mikor rajzolnak újra, maguk döntik el (a saját entitásaik szerint).
+// Önálló rész: a házzal a host felületen beszél (house-view.js _devPop). Nyilvános: render, pushHass.
 import { escapeHtml } from "../common/data.js";
 
 /** @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, rooms: () => any[], realHass: () => any }} DevicePopupHost */

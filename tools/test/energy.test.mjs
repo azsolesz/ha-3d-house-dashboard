@@ -125,3 +125,18 @@ describe("formázás", () => {
     assert.equal(E.fmtHours(1.999), "2 ó"); assert.equal(E.fmtHours(2762.1), "2 762 ó");
   });
 });
+
+it("Budapesti óraátállításkor minden valós óra egyszer szerepel",()=>{
+ const old=process.env.TZ;
+ try{
+  process.env.TZ="Europe/Budapest";
+  for(const [m,d,n] of [[3,29,23],[6,1,24],[10,25,25]]){
+   const r=E.periodRange("day",0,at(2026,m,d,12));
+   assert.equal(r.buckets.length,n);
+   assert.equal(new Set(r.buckets.map(b=>b.label)).size,n);
+   const rows=Array.from({length:n},(_,i)=>({start:r.start+i*H,change:1}));
+   const g=E.computeEnergy([{price:"p",items:[{energy:"e"}]}],{e:E.indexRows(rows)},r,r.end,()=>1,()=>({})).groups[0];
+   assert.equal(g.qty,n);assert.equal(g.bucketQty.reduce((a,b)=>a+b),n);
+  }
+ }finally{if(old==null)delete process.env.TZ;else process.env.TZ=old}
+});

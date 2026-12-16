@@ -5,7 +5,8 @@ export const LOOK_ALARM_CSS = `
          (nyugalomban semmi nem mozog); a visszaszámlálás sávja, a fénycsík, a szikrák, a hullámgyűrűk a régiek ---- */
       .db.alarm.on::after { inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(var(--ac), .75); animation-iteration-count: 6; }
       .db.alarm.arming .ap, .db.alarm.pend .ap { background: rgba(var(--d-warn), .12); box-shadow: inset 0 0 0 1px rgba(var(--d-warn), .38); }
-      /* („A”): a mód-címke az ikon jobb felső sarkában (mint a Bevásárlás jelvénye) – a mód színével telt kapszula, sötét felirat élesedés közben a figyelmeztetés színével. Üresen nem látszik */
+      /* a mód-címke az ikon jobb felső sarkában (mint a Bevásárlás jelvénye) – a mód színével telt kapszula, sötét felirat;
+         élesedés közben a figyelmeztetés színével. Üresen nem látszik */
       .db.alarm .md:empty { display: none; }
       .db.alarm.arming .md { background: rgb(var(--d-warn)); }
       .fr.narrow .db.alarm .md { top: 2px; left: auto; right: 0; height: 16px; padding: 0 5px; font-size: 9px; line-height: 16px; }
@@ -15,7 +16,9 @@ export const LOOK_ALARM_CSS = `
       .pin.al .al-m button { grid-template-columns: 50px 1fr; padding: 14px 16px 14px 14px; border: 0; border-radius: var(--d-r-block); background: var(--d-surface); }
       .pin.al .al-m button:active { background: rgba(var(--mc), .12); }
       .pin.al .al-m button.pick { background: rgba(var(--mc), .12); box-shadow: inset 0 0 0 1px rgba(var(--mc), .38); }
-      /* („Élő ítélet”, alarm.js _showAlarmArmDialog): a mód neve mellett a kilépési idő kapszulája, alatta az ítélet – pirula: becsukandó (borostyán) / kimaradó (a mód színe) – vagy egy rövid sor; a fejlécben a nyitott ajtók / ablakok, ill. „Minden ajtó és ablak zárva”, a nem elérhetők külön. Új mozgás nincs (a frissülő pirula a közös pop()-pal). A jelentést az ikon és az ige hordozza, nem csak a szín (a Távol arany köre közel esik a borostyánhoz) */
+      /* a mód neve mellett a kilépési idő kapszulája, alatta az ítélet – pirula: becsukandó (borostyán)
+         / kimaradó (a mód színe) – vagy egy rövid sor; a fejlécben a nyitott ajtók / ablakok, ill. „Minden ajtó és ablak zárva”, a nem elérhetők külön. Új mozgás
+         nincs (a frissülő pirula a közös pop()-pal). A jelentést az ikon és az ige hordozza, nem csak a szín (a Távol arany köre közel esik a borostyánhoz) */
       .pin.al .al-m button { grid-template-columns: 50px 1fr auto; }
       .pin.al .al-m b { grid-column: 2; grid-row: 1; }
       .pin.al .al-m .tm { grid-column: 3; grid-row: 1; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--d-raised);

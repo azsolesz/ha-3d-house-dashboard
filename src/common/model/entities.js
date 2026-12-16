@@ -1,6 +1,20 @@
 // Home Assistant entitás-azonosítók – egyetlen helyen. Függőségmentes modul (a room-panel csomag is ezt importálja):
 // ide nem kerülhet import.
 export const E = Object.freeze({
+  // Rendszerfelügyelet
+  cpuPressure: "sensor.cpu_pressure",
+  memoryUsed: "sensor.memory_used",
+  diskUsed: "sensor.disk_used",
+  zigbeeBridge: "binary_sensor.zigbee_bridge",
+  nightlyResult: "input_text.nightly_result",
+  nightlyTime: "input_datetime.nightly_time",
+  dailyBinReset: "automation.daily_bin_reset",
+  binResetLast: "input_datetime.house_bin_reset_last",
+  nightlyWatch: "automation.nightly_watch",
+  leakWatch: "automation.leak_watch",
+  probeWatch: "automation.probe_watch",
+  heatingWatch: "automation.heating_watch",
+
   // Fűtés: központi állapot, éjszakai határ, hibák, érzékelők
   hvacCentral: "sensor.hvac_central",
   heatingNightLimit: "sensor.heating_night_limit",
@@ -34,6 +48,12 @@ export const E = Object.freeze({
   thermostatLiving: "climate.thermostat_living",
   thermostatGuest1: "climate.thermostat_guest1",
   thermostatGuest2: "climate.thermostat_guest2",
+  coverStudy: "cover.dolgozoszoba_shutter",
+  coverChild: "cover.gyerekszoba_shutter",
+  coverHall: "cover.haloszoba_shutter",
+  coverLiving: "cover.nappali_shutter",
+  coverGuest1: "cover.vendegszoba_1_shutter",
+  coverGuest2: "cover.vendegszoba_2_shutter",
 
   // Időjárás és nap
   sun: "sun.sun",
@@ -52,6 +72,7 @@ export const E = Object.freeze({
   cameraFront: "camera.camera_front",
   cameraBack: "camera.camera_back",
   cameraDoorbell: "camera.camera_doorbell",
+  cameraTablet: "camera.camera_tablet", // a nappali tablet kamerája (Fully Kiosk)
   personFrontYard: "binary_sensor.person_front_yard",
   personBackGarden: "binary_sensor.person_back_garden",
   personAtGate: "binary_sensor.person_at_gate",
@@ -71,7 +92,7 @@ export const E = Object.freeze({
 
   // Porszívó
   vacuum: "vacuum.vacuum",
-  vacuumBattery: "sensor.unit_12_battery_level",
+  vacuumBattery: "sensor.unit_13_battery_level",
   vacuumFilterLife: "sensor.vacuum_filter_life",
   vacuumCleanArea: "sensor.vacuum_clean_area",
   vacuumCleanTime: "sensor.vacuum_clean_time",
@@ -84,7 +105,7 @@ export const E = Object.freeze({
   // Rezsikövető: a háztartás befizetendő számlái (a főoldal Számla chipje és a Számlák ablak)
   billsDue: "sensor.bills_due",
 
-  // Emlékeztetők (a Jarvisnak bemondottak is ide kerülnek) és az Echo időzítői
+  // Emlékeztetők (a Nabunak bemondottak is ide kerülnek) és az Echo időzítői
   reminders: "todo.reminders",
   echoTimers: "timer_list.house_echo_timers",
 
@@ -92,7 +113,7 @@ export const E = Object.freeze({
   notificationTimes: "sensor.notification_times",
   missedRings: "sensor.missed_rings",
   missedRingsAck: "input_button.missed_rings_ack",
-  vacuumFault: "binary_sensor.unit_8",
+  vacuumFault: "binary_sensor.unit_9",
   waterLeak: "binary_sensor.water_leak",
   waterLeakLaundry: "binary_sensor.water_leak_laundry",
   waterLeakBath: "binary_sensor.water_leak_bath",
@@ -105,8 +126,8 @@ export const E = Object.freeze({
   // A napi napló további forrásai
   doorbellRing: "binary_sensor.doorbell_ring",
   alarm: "alarm_control_panel.alarm",
-  washerRunning: "binary_sensor.mosokonyha_switch_running",
-  dryerRunning: "binary_sensor.mosokonyha_switch_2_running",
+  washerRunning: "binary_sensor.washer_running",
+  dryerRunning: "binary_sensor.dryer_running",
 
   // Biztonsági mentés
   backupLast: "sensor.backup_last",
@@ -114,4 +135,7 @@ export const E = Object.freeze({
   backupNext: "sensor.backup_next",
   backupSize: "sensor.backup_size",
   backupState: "sensor.backup_state",
+
+  // Hálózat: percenkénti próba két nyilvános kiszolgálóhoz (/config/network/internet_check.py)
+  internet: "binary_sensor.internet",
 });

@@ -1,22 +1,24 @@
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml } from "../common/core/format.js";
-import { defineElement, moreInfo, callWS } from "../common/ha-compat.js";
+import { hasWebSocket, defineElement, moreInfo, callWS } from "../common/ha-compat.js";
 import { lens, bindTapFx, FX_CSS } from "../common/animations.js";
 import { PANEL_CSS } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
 import { SEG_CSS, segHtml } from "../common/segmented.js";
 import { periodRange, indexRows, computeEnergy, combineYear, monthOffsetsOfYear, statIds, fmtFt, fmtQty, fmtHours, fmtNum } from "../common/domain/energy.js";
 
+// =====================================================================================================================
 // house-energy-card – az Energia oldal (Több menü): villanyórák, gázóra, eszközök fogyasztása és ára Nap / Hét / Hónap / Év bontásban
 // (alapból a Hónap), visszalapozva. Adat: a recorder hosszú távú statisztikája (óránként; a folyamatban lévő óra az 5 percesből), minden óra az akkori árral
 // (az „Energia – … ára” segédek a Rezsikövető egységárát követik és óránként megőrzik); alapdíj a Rezsikövető „várható költség”
 // érzékelőjének alapdij_ft attribútumából, napra arányosítva. A számolás: common/domain/energy.js.
 // Év: a hónapok egyenként, óránkénti adatból (ugyanaz a számolás, mint a Hónap nézetben), oszloponként egy hónap.
 // Mozgás: csak a választó lencséje (közös lens()); az adat azonnal látszik, a diagram nem nő fel.
-// Beállítás: { type: custom:house-energy-card, groups: [{ kind: electricity | ac | boiler | gas | wood, name, icon?, unit?: kWh
-//   price?: ár-segéd (Ft/egység, óránként megőrizve), base?: a Rezsikövető „várható költség” érzékelője (alapdíj), empty?: szöveg mérés nélkül
-//   bill?: { cost, expected, allowance } (a Rezsikövető számlaidőszaka), items: [{ name, icon, energy?, runtime?, watts?, rate?, power?
+// Beállítás: { type: custom:house-energy-card, groups: [{ kind: electricity | ac | boiler | gas | wood, name, icon?, unit?: kWh,
+//   price?: ár-segéd (Ft/egység, óránként megőrizve), base?: a Rezsikövető „várható költség” érzékelője (alapdíj), empty?: szöveg mérés nélkül,
+//   bill?: { cost, expected, allowance } (a Rezsikövető számlaidőszaka), items: [{ name, icon, energy?, runtime?, watts?, rate?, power?,
 //   time_only?: true (csak üzemidő, ár nélkül), estimate?: true }] }] }
+// =====================================================================================================================
 
 const H = 3600e3;
 // a csoportok színe – a dizájn színeiből hangolva, sötét háttéren a színvak-ellenőrzésen átment sorrend (villany, klíma, gáz, bojler)
@@ -149,7 +151,7 @@ export class HouseEnergyCard extends HouseCard {
   // A mostani időszak 5 percenként frissül (csak látható lapon), a régi időszak egy órán át a tárolt adatból.
   async _load(force = false) {
     const h = this._hass;
-    if (!h?.callWS || !this.isConnected) return;
+    if (!hasWebSocket(h) || !this.isConnected) return;
     const key = this._key(), period = this._period, offset = this._offset, now = Date.now();
     if (period === "year") {
       const Y = this._cache[key];
@@ -260,31 +262,33 @@ export class HouseEnergyCard extends HouseCard {
   }
 
   _sum(res) {
+    const partial = res.groups.some(g => g.unpriced > 0);
     const tiles = res.groups.map((g) => {
       const timeOnly = g.items.length && g.items.every((it) => it.time_only);
       if (timeOnly) return `<div class="t" style="--c:${g.color}"><small><i></i>${escapeHtml(g.name)}</small><b>${fmtHours(g.items.reduce((s, it) => s + it.qty, 0))}</b><span>üzemidő</span></div>`;
       if (!g.items.length) return `<div class="t" style="--c:${g.color}"><small><i></i>${escapeHtml(g.name)}</small><b>${g.fee ? fmtFt(g.fee) : "–"}</b><span>${g.fee ? "csak alapdíj" : "nincs mérés"}</span></div>`;
       const est = g.items.some((it) => it.estimated && it.hasData);
-      return `<div class="t" style="--c:${g.color}"><small><i></i>${escapeHtml(g.name)}</small><b>${fmtFt(g.total)}</b><span>${fmtQty(g.qty, g.unit)}${est ? " · becsült is" : ""}</span></div>`;
+      return `<div class="t" style="--c:${g.color}"><small><i></i>${escapeHtml(g.name)}</small><b>${g.unpriced ? "Részösszeg " : ""}${fmtFt(g.total)}</b><span>${fmtQty(g.qty, g.unit)}${est ? " · becsült is" : ""}</span></div>`;
     });
     const since = this._period === "year" && res.first != null ? ` · ${new Date(res.first).toLocaleDateString("hu-HU", { month: "short", day: "numeric" })} óta` : "";
-    return `<div class="t tot"><small>Összesen</small><b>${fmtFt(res.total)}</b><span>alapdíjjal együtt${since}</span></div>${tiles.join("")}`;
+    return `<div class="t tot"><small>${partial ? "Részösszeg" : "Összesen"}</small><b>${fmtFt(res.total)}</b><span>${partial ? "hiányos árak" : "alapdíjjal együtt"}${since}</span></div>${tiles.join("")}`;
   }
 
   _chart(res, range, now) {
     const priced = res.groups.filter((g) => g.price && g.items.some((it) => !it.time_only));
     const n = range.buckets.length, tot = range.buckets.map((_, i) => priced.reduce((s, g) => s + g.bucketCost[i], 0));
+    const partial = (i) => priced.some(g => g.bucketUnpriced[i] > 0);
     const max = Math.max(0, ...tot);
     if (this._sel != null && this._sel >= n) this._sel = null;
     if (!(max > 0)) {
-      this._put("chart", `<div class="empty">Erre az időszakra még nincs mért fogyasztás</div>`); this._put("max", ""); this._put("pick", "");
+      this._put("chart", `<div class="empty">${priced.some(g => g.unpriced > 0) ? "Hiányzik az egységár" : priced.some(g => g.qty > 0) ? "A mért fogyasztás díja 0 Ft" : "Erre az időszakra még nincs mért fogyasztás"}</div>`); this._put("max", ""); this._put("pick", "");
     } else {
       const showLabel = (i) => this._period === "day" ? i % 3 === 0 : this._period === "week" || this._period === "year" ? true : [0, 4, 9, 14, 19, 24, 29].includes(i);
       const bars = range.buckets.map((b, i) => {
         const cur = now >= b.t0 && now < b.t1, segs = priced.filter((g) => g.bucketCost[i] > 0).reverse();
         const hgt = tot[i] > 0 ? Math.max(2, (tot[i] / max) * 100) : 0;
         const stk = hgt ? `<span class="stk" style="height:${hgt.toFixed(1)}%">${segs.map((g) => `<i style="flex:${g.bucketCost[i].toFixed(3)} 1 0;background:${g.color}"></i>`).join("")}</span>` : "";
-        return `<button data-b="${i}" class="${cur ? "cur" : ""}${this._sel === i ? " sel" : ""}" aria-label="${escapeHtml(b.label)}: ${fmtFt(tot[i])}">${stk}</button>`;
+        return `<button data-b="${i}" class="${cur ? "cur" : ""}${this._sel === i ? " sel" : ""}" aria-label="${escapeHtml(b.label)}: ${partial(i) ? "részösszeg " : ""}${fmtFt(tot[i])}">${stk}</button>`;
       }).join("");
       const ax = range.buckets.map((b, i) => `<span class="${now >= b.t0 && now < b.t1 ? "cur" : ""}">${showLabel(i) ? escapeHtml(b.label) : ""}</span>`).join("");
       const gap = n > 24 ? 2 : this._period === "year" ? 8 : 4;
@@ -293,9 +297,13 @@ export class HouseEnergyCard extends HouseCard {
       const i = this._sel;
       if (i == null) this._put("pick", "Koppints egy oszlopra a bontásért");
       else {
-        const b = range.buckets[i], when = this._period === "year" ? MONTH_NAMES[new Date(b.t0).getMonth()] : this._period === "day" ? `${b.label}:00–${(+b.label + 1) % 24}:00` : this._period === "week" ? new Date(b.t0).toLocaleDateString("hu-HU", { month: "short", day: "numeric", weekday: "long" }) : new Date(b.t0).toLocaleDateString("hu-HU", { month: "long", day: "numeric" });
+        const b = range.buckets[i],
+          when = this._period === "year" ? MONTH_NAMES[new Date(b.t0).getMonth()]
+          : this._period === "day" ? `${b.label}:00–${range.buckets[i+1]?.label ?? 0}:00`
+          : this._period === "week" ? new Date(b.t0).toLocaleDateString("hu-HU", { month: "short", day: "numeric", weekday: "long" })
+          : new Date(b.t0).toLocaleDateString("hu-HU", { month: "long", day: "numeric" });
         const parts = priced.filter((g) => g.bucketCost[i] > 0).map((g) => `${escapeHtml(g.name)} ${fmtFt(g.bucketCost[i])}`);
-        this._put("pick", `<b>${escapeHtml(when)}: ${fmtFt(tot[i])}</b>${parts.length ? " · " + parts.join(" · ") : ""}`);
+        this._put("pick", `<b>${escapeHtml(when)}: ${partial(i) ? "részösszeg " : ""}${fmtFt(tot[i])}</b>${parts.length ? " · " + parts.join(" · ") : ""}`);
       }
     }
     this._put("legend", priced.map((g) => `<span style="--c:${g.color}"><i></i>${escapeHtml(g.name)}</span>`).join(""));
@@ -305,7 +313,7 @@ export class HouseEnergyCard extends HouseCard {
     const st = (e) => h.states[e];
     const timeOnly = g.items.length && g.items.every((it) => it.time_only);
     const right = timeOnly ? `<b>${fmtHours(g.items.reduce((s, it) => s + it.qty, 0))}</b><small>üzemidő</small>`
-      : !g.items.length ? `<b>${g.fee ? fmtFt(g.fee) : "–"}</b><small>${g.fee ? "alapdíj" : ""}</small>` : `<b>${fmtFt(g.total)}</b><small>${fmtQty(g.qty, g.unit)}</small>`;
+      : !g.items.length ? `<b>${g.fee ? fmtFt(g.fee) : "–"}</b><small>${g.fee ? "alapdíj" : ""}</small>` : `<b>${g.unpriced ? "Részösszeg " : ""}${fmtFt(g.total)}</b><small>${fmtQty(g.qty, g.unit)}</small>`;
     const price = +st(g.price)?.state;
     const sub = g.price && Number.isFinite(price) ? `<small>${fmtNum(price, 2)} Ft/${escapeHtml(g.unit)}</small>` : g.sub ? `<small>${escapeHtml(g.sub)}</small>` : "";
     let bill = "";
@@ -315,12 +323,14 @@ export class HouseEnergyCard extends HouseCard {
       const bits = [cost != null ? `eddig <b>${fmtFt(cost)}</b>` : "", exp != null ? `várható <b>${fmtFt(exp)}</b>` : "", allow != null ? `kedvezményes keretből maradt <b>${fmtNum(allow)} ${escapeHtml(allowUnit)}</b>` : ""].filter(Boolean);
       if (bits.length) bill = `<div class="bill">Számlaidőszak (Rezsikövető): ${bits.join(" · ")}</div>`;
     }
+    if (g.unpriced > 0) bill += `<div class="bill">Egységár nélkül: ${fmtQty(g.unpriced, g.unit)}. Az összeg hiányos.</div>`;
+    if (g.fallbackQty > 0) bill += `<div class="bill">Mai árral számolva: ${fmtQty(g.fallbackQty, g.unit)}</div>`;
     const rows = g.items.map((it) => {
       const p = +st(it.power)?.state, live = it.power && Number.isFinite(p) && p >= 1 ? `<span class="w">${fmtNum(p)} W</span>` : "";
       const est = it.estimated && it.hasData ? "<em>becsült</em>" : "";
       const q = it.time_only ? fmtHours(it.qty) : it.hasData ? fmtQty(it.qty, g.unit) : "nincs adat";
       return `<div class="r" data-more="${escapeHtml(it.energy || it.runtime || it.power || "")}" data-mv><ha-icon icon="${escapeHtml(it.icon || g.icon)}"></ha-icon>` +
-        `<span class="n">${escapeHtml(it.name)}${est}${live}</span><span class="q">${q}</span><span class="c">${it.time_only ? "" : it.hasData ? fmtFt(it.cost) : ""}</span></div>`;
+        `<span class="n">${escapeHtml(it.name)}${est}${live}</span><span class="q">${q}</span><span class="c">${it.time_only ? "" : it.unpriced ? (it.cost ? fmtFt(it.cost) + " (rész)" : "árhiány") : it.hasData ? fmtFt(it.cost) : ""}</span></div>`;
     });
     if (!g.items.length) rows.push(`<div class="r none"><ha-icon icon="mdi:information-outline"></ha-icon><span class="n">${escapeHtml(g.empty || "Nincs mérés")}</span></div>`);
     if (g.fee) rows.push(`<div class="r fee"><ha-icon icon="mdi:receipt-text-outline"></ha-icon><span class="n">Alapdíj</span><span class="q"></span><span class="c">${fmtFt(g.fee)}</span></div>`);

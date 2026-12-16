@@ -4,13 +4,12 @@
 // =====================================================================================================================
 import { camReady } from "../common/data.js";
 
-// Megjött-e már valódi kép az élőkép-elemben. house-camera esetén: a videó mérete ismert és van megjeleníthető kocka (MJPEG-nél a poszterkép) –
-// a „betöltött” videó (readyState ≥ 2) önmagában kevés, mert a csak hangot hozó vagy dekódolhatatlan (H.265) adat is annak látszik. Más
-// kártyánál (picture-entity – a HA élőképe vagy állóképe) a régi vizsgálat (camReady) dönt. A pillanatkép addig marad (15 mp után sem tűnik el
-// kép nélkül).
+// megjött-e már valódi kép az élőkép-elemben. house-camera: a videó mérete ismert és van megjeleníthető kocka (MJPEG-nél a
+// poszterkép) – a „betöltött” videó (readyState ≥ 2) önmagában kevés, a csak hangot hozó vagy dekódolhatatlan (H.265) adat is ilyen; más kártya
+// (picture-entity – a HA élőképe vagy állóképe): a camReady vizsgálat. A pillanatkép addig marad (15 mp után sem tűnik el kép nélkül).
 export const camHasFrame = (el) => (el?.tagName === "HOUSE-CAMERA" ? (el.video?.videoWidth > 0 && el.video.readyState >= 2) || el.liveMode === "mjpeg" : !!el && camReady(el));
 
-// A mikrofon nem indítható ezen a lapon (nem biztonságos – http:// – cím, vagy a böngésző nem támogatja): az ok szövege, különben null
+// a mikrofon nem indítható ezen a lapon (nem biztonságos – http:// – cím, vagy a böngésző nem tudja): az ok szövege, különben null
 export const talkBlockedReason = () => (navigator.mediaDevices?.getUserMedia && "RTCPeerConnection" in window ? null
   : location.protocol !== "https:" && location.hostname !== "localhost" ? "mikrofonhoz HTTPS kell (nem biztonságos cím)" : "ez a böngésző nem tud mikrofont");
 
@@ -24,8 +23,8 @@ export const camControlsHtml = (c, cls, labels = true) => {
 // eseményeit (house-camera-mode, -talk, -error) itt fogjuk (a gombcsoport a kép testvére, nem őse). Visszaad: sync()
 export const bindCamControls = (root, card, setHs, evRoot = root, soundKey = "haz-render-card:camsound") => {
   const snd = root.querySelector("[data-snd]"), tlk = root.querySelector("[data-talk]");
-  // Nem house-camera élőképnél (a HA élőképe) a Hang gomb a kártya <video> elemét némítja / hangosítja. A videó a
-  // kártya betöltése után jelenik meg, ezért a gomb nem tilt le előre: koppintáskor keresi meg.
+  // nem house-camera élőképnél (a HA élőképe) a Hang gomb a kártya <video> elemét némítja / hangosítja
+  // A videó a kártya betöltése után jelenik meg, ezért a gomb nem tilt le előre: koppintáskor keresi meg.
   const vidOf = (el, d = 0) => {
     if (!el || d > 4) return null;
     if (el.localName === "video") return el;
@@ -33,8 +32,8 @@ export const bindCamControls = (root, card, setHs, evRoot = root, soundKey = "ha
     for (const root of [el.shadowRoot, el]) { if (!root) continue; const v = root.querySelector?.("video"); if (v) return v; for (const c of root.querySelectorAll?.("*") || []) if (c.shadowRoot) { const x = vidOf(c, d + 1); if (x) return x; } }
     return null;
   };
-  // Ha a mikrofon nem indítható (nem biztonságos cím), a Beszéd gomb tiltottnak látszik (áthúzott mikrofon, halvány), de koppintható marad: koppintásra
-  // pirossal kiírja az okát (a „kapcsolódás a mikrofonnal…” felirat ne írja felül azonnal a hibát)
+  // ha a mikrofon nem indítható (nem biztonságos cím), a Beszéd gomb tiltottnak látszik (áthúzott mikrofon, halvány), de koppintható
+  // marad: koppintásra pirossal kiírja az okát (a „kapcsolódás a mikrofonnal…” ne írja felül azonnal a hibát)
   const blocked = talkBlockedReason();
   const sync = () => {
     const el = card(), nu = el?.tagName === "HOUSE-CAMERA", v = !nu && el ? vidOf(el) : null, sOn = nu ? el.sound : !!v && !v.muted;
@@ -69,13 +68,13 @@ export const bindCamControls = (root, card, setHs, evRoot = root, soundKey = "ha
     } else if (ev.target.closest("[data-talk]")) {
       ev.stopPropagation();
       const on = !el.talk;
-      if (on && blocked) { // Tiltott Beszéd gomb – csak a magyarázat
+      if (on && blocked) { // tiltott Beszéd gomb – csak a magyarázat
         console.warn("house-camera beszéd:", blocked);
         setHs?.(`beszéd nem indult: ${blocked}`, true); clearTimeout(root._errorTimer); root._errorTimer = setTimeout(() => showStatus(), 8000);
         return;
       }
-      // Előbb a felirat, utána a hívás: a setTalk az azonnali hibát (pl. nincs mikrofon) szinkron jelzi, és ezt a „kapcsolódás a
-      // mikrofonnal…” felirat felülírná
+      // előbb a felirat, utána a hívás – a setTalk egy azonnali hibát (pl. nincs mikrofon) szinkron jelez, ezt a
+      // „kapcsolódás a mikrofonnal…” felülírná
       if (on) setHs?.("kapcsolódás a mikrofonnal…"); else showStatus();
       el.setTalk(on);
       clearTimeout(el._talkStopTimer);
@@ -83,8 +82,8 @@ export const bindCamControls = (root, card, setHs, evRoot = root, soundKey = "ha
       sync();
     }
   });
-  // A hibafelirat (house-camera-error) a következő valódi képig marad: az újrakapcsolódás képnélküli house-camera-mode eseménye nem írja vissza
-  // „kapcsolódás…”-ra (status: a house-camera failed jelzője)
+  // a hibafelirat (house-camera-error) a következő valódi képig marad: az újrakapcsolódás képnélküli house-camera-mode eseménye
+  // nem írja vissza „kapcsolódás…”-ra (status: a house-camera failed jelzője)
   evRoot.addEventListener("house-camera-mode", () => { const el = card(); showStatus(el?.talk ? " · beszéd" : ""); sync(); });
   evRoot.addEventListener("house-camera-talk", (ev) => {
     // hiba: pirossal, 8 mp-ig látszik, a konzolra is (a tableten a felirat könnyen elkerüli a figyelmet)
@@ -98,9 +97,9 @@ export const bindCamControls = (root, card, setHs, evRoot = root, soundKey = "ha
   return sync;
 };
 
-// Koppintás-visszajelzés a gombokon (szoba-, Poros-, TV- és kameraablak, teljes képernyő, kapucsengő): fényhullám a gomb alakjában, az ikon
-// pedig a gomb értelme szerint mozdul. Csak transform / opacity (WAAPI), egyszeri; csökkentett mozgásnál nincs hatás. A tárolónak a NU_TAP_CSS
-// kell (a hullám rétege); a gomb legyen pozicionált (relative / absolute).
+// koppintás-visszajelzés a gombokon (szoba-, Poros-, TV- és kameraablak, teljes képernyő, kapucsengő):
+// fényhullám a gomb alakjában + az ikon a gomb értelme szerint mozdul. Csak transform / opacity (WAAPI), egyszeri; csökkentett mozgásnál semmi.
+// A tárolónak a NU_TAP_CSS kell (a hullám rétege); a gomb legyen pozicionált (relative / absolute).
 export const TAP_FX_CSS = `.rpl { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
   .rpl i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.35), rgba(255,255,255,0) 65%); }
   /* PTZ: nyomva tartva az irány nyila az irányba úszik */
@@ -112,5 +111,5 @@ export const TAP_FX_CSS = `.rpl { position: absolute; inset: 0; border-radius: i
   @keyframes ptzNudgeLeft { 50% { transform: translateX(-4px); } } @keyframes ptzNudgeRight { 50% { transform: translateX(4px); } }
   @media (prefers-reduced-motion: reduce) { .pb.hold ha-icon { animation: none; } }`;
 
-// A koppintás-hullám és az ikonmozdulat a közös animációs modulban (common/animations.js) van; innen is elérhető
+// a koppintás-hullám és az ikonmozdulat a közös animációs modulban él (nu-anim.js); innen a megszokott néven is elérhető
 export { playIconFx, bindTapFx } from "../common/animations.js";

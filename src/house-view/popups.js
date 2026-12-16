@@ -1,15 +1,15 @@
 // house-3d-view – a felugró ablakok közös része: melyik ablak nyíljon (szoba – room-popup.js –, kamera, napló, TV, Poros, eszköz), elhelyezés a
-// jelölő mellett, a takart jelölők, tétlenségi bezárás, lapozás, a rejtve megtartott szobaablak és a bezárás animációja. Önálló rész: a saját
-// állapota a lapozás (nav: a parkoló szobaablak és az alablak), a záró mozdulat alatt kiemelve maradó szoba (fxHoldRoom) és a saját ablak helye
-// a képernyőn (ownRect); a házképpel a host felületen beszél (house-view.js _viewPopups). A nyitott ablak azonosítója és a felugró réteg a
-// házképé. A többi rész a house-view.js _popupKit-jén át éri el.
+// jelölő mellett, a takart jelölők, tétlenségi bezárás, lapozás, a rejtve megtartott szobaablak és a bezárás animációja.
+// Önálló rész: a saját állapota a lapozás (nav: a parkoló szobaablak és az alablak), a záró mozdulat alatt kiemelve maradó szoba
+// (fxHoldRoom) és a saját ablak helye a képernyőn (ownRect); a házképpel a host felületen beszél (house-view.js _viewPopups). A nyitott ablak
+// azonosítója és a felugró réteg a házképé. A többi rész a house-view.js _popupKit-jén át éri el.
 import { bindTapFx } from "../camera/camera-controls.js";
 import { calm, animate, play, pop, lens, replayCss, EASE } from "../common/animations.js";
 import { CAMS, escapeHtml } from "../common/data.js";
 import { TAP_FX_SELECTOR } from "./styles.js";
 
-// a csúszó választó lencséje – a .seg konténer utolsó eleme (a gombok után). A helye a CSS-ből (--n gomb, --i kijelölt; styles.js .seg >
-// .ind), a mozgása: segLens → lens()
+// a csúszó választó lencséje – a .seg konténer utolsó eleme (a gombok után). A helye a CSS-ből (--n gomb, --i kijelölt;
+// styles.js .seg > .ind), a mozgása: segLens → lens()
 export const SEG_LENS = `<i class="ind"><i class="sh"></i></i>`;
 // az alablak (Poros, TV, eszköz) fejlécének vissza-gombja – csak ha a szobaablakból nyílt (push)
 export const BACK_BTN = `<button class="bk" data-back title="Vissza a szobához"><ha-icon icon="mdi:chevron-left"></ha-icon></button>`;
@@ -51,10 +51,10 @@ export class ViewPopups {
   // a saját nyitott ablak helye a képernyőn (null: nincs) – a keret a többi szint jelölőinek elrejtéséhez használja
   get ownRect() { return this._ownPopupRect; }
 
-  // a választók (.seg: a Poros módjai, a kamera HD / 4K, a napló Egész nap / Éjszaka) lencséje. A gombok .on osztályából számol (azt a
-  // koppintás azonnal, optimistán állítja; a HA-ból visszajövő azonos állapot nem változtat rajta, így a lencse nem ugrik vissza): ha a
-  // kijelölt elem az előző híváshoz képest máshol van, a lencse átúszik (közös lens(); csökkentett mozgásnál csak átáll). A konténer kulcsa a
-  // data-seg; az első híváskor (megnyitás) nincs mozgás. root: a választókat tartó, megmaradó elem
+  // a választók (.seg: a Poros módjai, a kamera HD / 4K, a napló Egész nap / Éjszaka) lencséje.
+  // A gombok .on osztályából számol (azt a koppintás azonnal, optimistán állítja; a HA-ból visszajövő azonos állapot nem változtat rajta,
+  // így a lencse nem ugrik vissza): ha a kijelölt elem az előző híváshoz képest máshol van, a lencse átúszik (közös lens(); csökkentett
+  // mozgásnál csak átáll). A konténer kulcsa a data-seg; az első híváskor (megnyitás) nincs mozgás. root: a választókat tartó, megmaradó elem
   segLens(root) {
     if (!root) return;
     const was = root._segIdx || {}, now = {};
@@ -68,9 +68,9 @@ export class ViewPopups {
     root._segIdx = now;
   }
 
-  // az ablakok gombjainak visszajelzése: koppintáskor fényhullám, az ikon az értelmének megfelelően mozdul (common/animations:
-  // bindTapFx / playIconFx); csökkentett mozgásnál semmi. A gombok, csempék, választók és a kameraablak gombjai (common/animations:
-  // bindTapFx)
+  // az ablakok gombjainak visszajelzése koppintáskor fényhullám,
+  // az ikon az értelmének megfelelően mozdul (common/animations: bindTapFx / playIconFx); csökkentett mozgásnál semmi.
+  // A gombok, csempék, választók és a kameraablak gombjai (common/animations: bindTapFx)
   bindTapEffects(pl) { bindTapFx(pl, TAP_FX_SELECTOR); }
 
   // állapotváltás a választókon és lapkákon – ami az előző rajzoláshoz képest most lett kiválasztva (.on), az felpattan
@@ -92,8 +92,9 @@ export class ViewPopups {
       `<div class="x" data-close title="Bezár"><ha-icon icon="mdi:close"></ha-icon></div>`;
   }
 
-  // az oldal (ikon fölött / alatt) a megnyitáskor dől el, és utána nem változik. A jelölőhöz (szoba, kamera) tartozó ablak a jelölő 3D-s helyéhez igazodik (a
-  // megnyitáskor rögzítve, p._anchorPos); a többi (TV, Poros) a horgonya (r.x / r.y, %) szerint.
+  // az oldal (ikon fölött / alatt) a megnyitáskor dől el, és utána nem változik.
+  // a jelölőhöz (szoba, kamera) tartozó ablak a jelölő 3D-s helyéhez igazodik (a megnyitáskor rögzítve, p._anchorPos); a többi
+  // (TV, Poros) a horgonya (r.x / r.y, %) szerint.
   place(p, r) {
     const mk = r && (this._host.marks()?.[r.id] || this._host.cameraDots()?.[r.id]);
     if (mk?._pos) {
@@ -102,14 +103,16 @@ export class ViewPopups {
     }
     const W = this._host.layer().clientWidth, H = this._host.layer().clientHeight, pw = p.offsetWidth, ph = p.offsetHeight;
     const pic = this._host.overlay().parentElement; // .pic: a .stage-en belül, középre igazítva
-    const ix = pic.offsetLeft + (r.x / 100) * pic.clientWidth, iy = pic.offsetTop + (r.y / 100) * pic.clientHeight - this._host.layer().offsetTop, m = 6, gap = 26; // a .popl a rendszersáv alatt kezdődhet
+    // a .popl a rendszersáv alatt kezdődhet
+    const ix = pic.offsetLeft + (r.x / 100) * pic.clientWidth,
+      iy = pic.offsetTop + (r.y / 100) * pic.clientHeight - this._host.layer().offsetTop, m = 6, gap = 26;
     const camLog = /^(cam|log):/.test(p.dataset.r || "");
     if (!p._side) {
       const est = Math.max(ph, p._estimatedHeight || 0);
       const roomAbove = iy - gap - m, roomBelow = H - iy - gap - m;
-      // ha sem fölé, sem alá nem fér (PC: a 718 px magas Nappali, Hálószoba, Gyerekszoba ablak), a jelölő mellé kerül – előbb a kép közepétől kifelé
-      // eső oldalra (ott kevesebbet takar a házból), ha ott nem fér, a másikra. Így nem kell a képernyő széléhez tolni, ami a jelölőt és a szobát is
-      // eltakarná. A kamera- és a naplóablakot a _avoidKeepClear helyezi, azoknál ez nem érvényes
+      // ha sem fölé, sem alá nem fér (PC: a 718 px magas Nappali, Hálószoba, Gyerekszoba ablak), a jelölő mellé kerül – előbb a
+      // kép közepétől kifelé eső oldalra (ott kevesebbet takar a házból), ha ott nem fér, a másikra. A képernyő széléhez tolva a jelölőt
+      // is, a szobát is eltakarná. A kamera- és a naplóablakot _avoidKeepClear helyezi, azoknál a régi elrendezés érvényes
       const fitR = W - m - ix - gap >= pw, fitL = ix - gap - pw >= m, outR = ix >= pic.offsetLeft + pic.clientWidth / 2;
       const beside = camLog ? null : outR ? (fitR ? "right" : fitL ? "left" : null) : fitL ? "left" : fitR ? "right" : null;
       p._side = est <= roomAbove ? "above" : est <= roomBelow ? "below" : beside || (roomAbove >= roomBelow ? "above" : "below");
@@ -119,9 +122,8 @@ export class ViewPopups {
     if (p._side === "left" || p._side === "right") { // a jelölő mellett, függőlegesen a jelölőhöz középre igazítva, de legfeljebb a réteg közepéig (alul a dokk)
       left = Math.max(m, Math.min(p._side === "right" ? ix + gap : ix - gap - pw, W - pw - m));
       top = Math.min(iy - ph / 2, (H - ph) / 2);
-      // PC-n a magas Nappali ablak teteje, ha a réteg közepére igazítjuk, az óra-blokk dátumsorának felét takarná. Ezért ha az ablak befér a keret
-      // óra-blokkja (fölötte) és dokkja (alatta) közé, oda kerül: a jelölőhöz középre, de az óra alá és a dokk fölé; ha nem fér be, a szokásos
-      // elhelyezés marad
+      // PC-n a magas Nappali ablak teteje a réteg közepére igazítva az óra-blokk dátumsorának felét takarta. Ha a keret
+      // óra-blokkja (fölötte) és dokkja (alatta) közé befér, oda kerül: a jelölőhöz középre, de az óra alá és a dokk fölé; ha nem fér be, marad a régi
       const band = this._frameBand(left, pw, m);
       if (band && band[1] - band[0] >= ph) top = Math.max(band[0], Math.min(iy - ph / 2, band[1] - ph));
     }
@@ -137,9 +139,9 @@ export class ViewPopups {
     this._hideUnderPopup({ left, top, right: left + pw, bottom: top + ph });
   }
 
-  // a keret (main dashboard, ennek a kártyának a gazdája) óra-blokkja és dokkja a felugró réteg koordinátáiban: [y0, y1] – a kettő közti sáv (m
-  // margóval), ahova a jelölő mellé nyíló ablak a keret saját elemeinek takarása nélkül elfér. Az óra csak akkor számít, ha vízszintesen az ablak
-  // alá esik (left, pw). Keret nélkül (próbakártya) vagy ha egyik sem látszik: null
+  // a keret (main dashboard, ennek a kártyának a gazdája) óra-blokkja és dokkja a felugró réteg koordinátáiban: [y0, y1] –
+  // a kettő közti sáv (m margóval), ahova a jelölő mellé nyíló ablak a keret saját elemeinek takarása nélkül elfér. Az óra csak akkor számít, ha
+  // vízszintesen az ablak alá esik (left, pw). Keret nélkül (próbakártya) vagy ha egyik sem látszik: null
   _frameBand(left, pw, m) {
     const root = /** @type {ShadowRoot} */ (this._host.rootNode()), ref = this._host.layer()?.getBoundingClientRect();
     if (!root?.host || !ref) return null;
@@ -214,11 +216,13 @@ export class ViewPopups {
       { duration: 360, delay: 70, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }).onfinish = () => p.classList.remove("mfx");
   }
 
-  // ---- lapozó ablak ----
-  // A szobaablak csempéjéről nyitott Poros- / TV- / eszközablak a szobaablak helyén nyílik (ugyanaz a horgony és oldal), a tartalom lapozva vált: a régi blokkjai balra ki, az újéi jobbról be, lépcsőzve; a megérintett csempe ikonja ívben a fejlécbe repül. Az üveg
-  // (.pop) közben csak áttűnik – transzformot nem kap (az álüveg rögzített háttere elcsúszna). A szobaablak nem zárul be, hanem rejtve parkol (.out.park): a ‹ (vagy a szoba jelölője) azonnal, az állapotával együtt hozza vissza; az X, a tétlenségi idő, a forgatás,
-  // másik jelölő mindent bezár (_syncNav). A közvetlenül nyitott ablaknak (a Poros jelölője, a TV képernyője, ?eszkoz= hivatkozás) nincs ‹. Állapot: this._popupNav = { room, top, dir, from, snap } – room: a szobaablak, top: az alablak azonosítója, dir: 1 = most
-  // nyílik, −1 = vissza, 0 = áll; from: a megérintett csempe ikonja (szelektor a szobaablakban); csökkentett mozgásnál csak csere
+  // lapozó ablak: a szobaablakból nyíló alablakban marad, vissza-nyíllal ---- A szobaablak csempéjéről nyitott Poros- / TV- / eszközablak a szobaablak
+  // helyén nyílik (ugyanaz a horgony és oldal), a tartalom lapozva vált: a régi blokkjai balra ki, az újéi jobbról be, lépcsőzve; a megérintett csempe
+  // ikonja ívben a fejlécbe repül. Az üveg (.pop) közben csak áttűnik – transzformot nem kap (az álüveg rögzített háttere elcsúszna). A szobaablak nem zárul
+  // be, hanem rejtve parkol (.out.park): a ‹ (vagy a szoba jelölője) azonnal, az állapotával együtt hozza vissza; az X, a tétlenségi idő, a forgatás, másik
+  // jelölő mindent bezár (_syncNav). A közvetlenül nyitott ablaknak (a Poros jelölője, a TV képernyője, ?eszkoz= hivatkozás) nincs ‹. Állapot:
+  // this._popupNav = { room, top, dir, from, snap } – room: a szobaablak, top: az alablak azonosítója, dir: 1 = most nyílik, −1 = vissza, 0 = áll; from: a
+  // megérintett csempe ikonja (szelektor a szobaablakban); csökkentett mozgásnál csak csere
   push(id, from) {
     const room = this._host.openId();
     this._popupNav = (this._host.rooms() || []).some((x) => x.id === room) ? { room, top: id, dir: 1, from } : null;
@@ -334,10 +338,11 @@ export class ViewPopups {
     A.forEach((x, i) => { x.currentTime = T[i]; });
     return r;
   }
-  // a repülő ikon: a pillanatkép helyéről ívben a cél ikon-körébe (a cél addig rejtve); csak transform, a felugró réteg saját elemén. A cél helye a
-  // NYUGALMI helye (_navRestRect): a beúszás kezdőállapotában mérve (a fejléc 28 px-szel eltolva, a kártya belépője közben: 30 px-szel jobbra, 16
-  // px-szel lejjebb) az ikon a végén a valódi helyére ugrana. A színe menet közben vált át a cél színére; érkezéskor a cél a teljes méretéről rugózik
-  // egy kicsit (82 %-ról felpattanva az ikon egy pillanatra összeugrana)
+  // a repülő ikon: a pillanatkép helyéről ívben a cél ikon-körébe (a cél addig rejtve); csak transform, a felugró réteg saját elemén.
+  // (mérve a Nappali → Légtisztító váltáson):
+  // a cél helye a NYUGALMI helye (_navRestRect) – a beúszás kezdőállapotában mérve (a fejléc 28 px-szel eltolva, a kártya belépője közben: 30 px-szel
+  // jobbra, 16 px-szel lejjebb) az ikon a végén a valódi helyére ugrana; a színe menet közben vált át a cél színére;
+  // érkezéskor a cél a teljes méretéről rugózik egy kicsit (82 %-ról felpattanva az ikon egy pillanatra összeugrana)
   _navHero(snap, to) {
     const L = this._host.layer();
     if (!snap || !to || !L || calm()) return;
@@ -383,10 +388,10 @@ export class ViewPopups {
     };
   }
 
-  // rejtve megtartott szobaablak ---- A bezárt szobaablak nem törlődik, hanem rejtve (.out.park, _kept) a rétegben marad; ugyanannak a szobának az újranyitásakor
-  // nem épül újra (a tableten a felépítés és a vele járó teljes stílus-újraszámolás a nyitás akadásának nagyobbik fele), csak frissül és ugyanúgy kinő
-  // (room-popup.js render). Legfeljebb ROOM_KEEP darab; a kamera helyén csak névtábla van (a teljes képernyő élőképe a slotból kikerül). Visszaadja, megtartotta-e
-  // (különben a hívó törli)
+  // ---- rejtve megtartott szobaablak ----
+  // A bezárt szobaablak nem törlődik, hanem rejtve (.out.park, _kept) a rétegben marad; ugyanannak a szobának az újranyitásakor nem épül újra (a tableten
+  // a felépítés és a vele járó teljes stílus-újraszámolás a nyitás akadásának nagyobbik fele), csak frissül és ugyanúgy kinő (room-popup.js render).
+  // Legfeljebb ROOM_KEEP darab; a kamera helyén csak névtábla van (a teljes képernyő élőképe a slotból kikerül). Visszaadja, megtartotta-e (különben a hívó törli)
   _keepRoomPopup(p) {
     if (!p?.isConnected || !p.classList.contains("rp") || p._parked) return false;
     for (const slot of p.querySelectorAll(".slot.cam")) { slot._card = null; slot.innerHTML = ""; }
@@ -415,18 +420,18 @@ export class ViewPopups {
     return p;
   }
 
-  // a keret által szabadon hagyandó területek (az infó-oszlop: időjárás, naptár – a keret adja: _keepClearRects, képernyő-koordinátákban) a
-  // ref téglalaphoz képest (alap: a felugró réteg); telefonon és a keret nélkül (próbakártya) nincs ilyen
+  // a keret által szabadon hagyandó területek (az infó-oszlop: időjárás, naptár – a keret adja: _keepClearRects, képernyő-
+  // koordinátákban) a ref téglalaphoz képest (alap: a felugró réteg); telefonon és a keret nélkül (próbakártya) nincs ilyen
   keepClearBoxes(ref = this._host.layer()?.getBoundingClientRect()) {
     const rs = this._host.keepClearRects();
     if (!rs.length || !ref) return [];
     return rs.map((r) => ({ x0: r.left - ref.left, y0: r.top - ref.top, x1: r.right - ref.left, y1: r.bottom - ref.top }));
   }
 
-  // a kamera- és a naplóablak helye úgy, hogy ne lógjon az infó-oszlopba: ha belelógna, oldalra tolódik (a jelölő felőli oldalra, az oszlop
-  // elé), ha ott nem fér el, az oszlop alá / fölé (a jelölőt ilyenkor takarhatja – PC-n is így van); ha sehol sem fér el, az oszlop
-  // túloldalára húzódik (a lehető legkevesebbet takarja). left / top / pw / ph: az ablak, ix / iy: a jelölő, W / H: a réteg mérete, m: a margó
-  // (a .popl-ben; place)
+  // a kamera- és a naplóablak helye úgy, hogy ne lógjon az infó-oszlopba: ha belelógna, oldalra tolódik (a jelölő felőli
+  // oldalra, az oszlop elé), ha ott nem fér el, az oszlop alá / fölé (a jelölőt ilyenkor takarhatja – PC-n is így van); ha sehol sem
+  // fér el, az oszlop túloldalára húzódik (a lehető legkevesebbet takarja). left / top / pw / ph: az ablak, ix / iy: a jelölő, W / H: a réteg
+  // mérete, m: a margó (a .popl-ben; place)
   _avoidKeepClear(left, top, pw, ph, ix, iy, W, H, m) {
     for (const K of this.keepClearBoxes()) {
       if (!(left < K.x1 + m && left + pw > K.x0 - m && top < K.y1 + m && top + ph > K.y0 - m)) continue;
@@ -440,9 +445,9 @@ export class ViewPopups {
     return [left, top];
   }
 
-  // a naplóablak szélessége ebből számol: a felugró réteg szélessége, de ha jobbra magas infó-oszlop áll (PC), csak az előtte lévő sáv – a
-  // teljes szélességből (OW − 12) az oszlop 87 %-át takarná. A tablet álló elrendezésében az ablak az oszlop alá kerül: ott a teljes szélesség
-  // marad
+  // a naplóablak szélessége ebből számol: a felugró réteg szélessége, de ha jobbra magas infó-oszlop áll (PC), csak az előtte
+  // lévő sáv – a teljes szélességből (OW − 12) az oszlop 87 %-át takarná. A tablet álló elrendezésében az ablak az oszlop alá kerül:
+  // ott a teljes szélesség marad
   freeWidth() {
     const W = this._host.layer().clientWidth, H = this._host.layer().clientHeight;
     let w = W;

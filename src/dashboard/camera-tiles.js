@@ -2,8 +2,8 @@
 import { CAMS, escapeHtml, frigateLive } from "../common/data.js";
 import { cardHelpers, createCard } from "../common/ha-compat.js";
 
-// Önálló rész: a saját állapota a csempék kártyái, az ürítés és a frissítés időzítője, valamint a szabadon hagyandó terület számolója; a
-// kerettel a host felületen át beszél (house-dashboard.js _camTiles). Nyilvános: layout, drop, dispose.
+// Önálló rész: a saját állapota a csempék kártyái, az ürítés és a frissítés időzítője, a szabadon hagyandó terület számolója; a
+// kerettel a host felületen beszél (house-dashboard.js _camTiles). Nyilvános: layout, drop, dispose.
 /** @typedef {{ hass: () => any, frame: () => any, floors: () => any, pageOpen: () => boolean }} CameraTilesHost */
 export class CameraTiles {
   /** @param {CameraTilesHost} host */
@@ -50,21 +50,21 @@ export class CameraTiles {
     box.classList.add("on");
     this._fill();
     this._sync();
-    // 2 mp-enként frissíti a csempék hass-át, és újraellenőrzi a láthatóságukat (a Több oldal, illetve a teljes képernyős kamera nyílása /
-    // zárulása miatt)
+    // 2 mp-enként: a csempék hass-a, és a láthatóságuk újraellenőrzése (a Több oldal, a teljes képernyős kamera nyílása / zárulása)
     if (!this._hassTimer) this._hassTimer = setInterval(() => { this._sync(); for (const c of Object.values(this._cards || {})) if (c.card) c.card.hass = this._host.hass(); }, 2000);
   }
 
-  // A csempék élőképe a saját house-camera elemmel készül (csak kép, MSE, a Frigate go2rtc-jén át): a Frigate restreamjét kéri, a kamerákhoz nem nyit
-  // új kapcsolatot, és ~0,5–1 mp alatt indul. Az advanced-camera-card nem kell hozzá. A tartalék út (advanced-camera-card, picture-entity) csak akkor
-  // működik, ha nincs Frigate-kamera entitás vagy house-camera elem; a picture-entity kameránként újabb kapcsolatot nyit, és több mp-es indulású.
-  // Amíg nincs kép, a kamera legutóbbi pillanatképe látszik a csempén.
+  // a csempék élőképe a saját house-camera elemmel (csak kép, MSE, a Frigate go2rtc-jén át – mint az értesítésé: a Frigate
+  // restreamjét kéri, a kamerákhoz nem nyit új kapcsolatot, ~0,5–1 mp alatt indul). Eddig az advanced-camera-card kellett volna hozzá, ami
+  // élőben nincs telepítve, így mindig a HA saját élőképe (picture-entity) indult: kameránként egy újabb kapcsolat a kamerához, több mp-es indulás.
+  // A régi út (advanced-camera-card, picture-entity) csak tartalék, ha nincs Frigate-kamera entitás vagy house-camera elem. Amíg nincs kép, a kamera
+  // legutóbbi pillanatképe látszik a csempén.
   async _fill() {
     const box = this._host.frame()?.querySelector(".ct3box"), h = this._host.hass();
     if (!box || !h) return;
     const tiles = (this._cards ||= {}), view = this._host.floors()?.k3?.el;
     let helpers;
-    // mindig élőkép (nincs képernyővédős pillanatkép-mód)
+    // mindig élőkép (a képernyővédős pillanatkép-mód a forgatással együtt kikerült)
     for (const c of CAMS.foldszint || []) {
       const t = box.querySelector(`.ct3[data-cam="${c.id}"]`);
       if (!t || tiles[c.id]) continue;
@@ -85,10 +85,10 @@ export class CameraTiles {
     this._sync();
   }
 
-  // A csempék csak látható állapotban streamelnek. Rejtett csempedoboznál (a Kívül nézetből kilépve a 30 mp-es ürítésig), a Több oldalon, a teljes
-  // képernyős kamera alatt és képernyővédő-alvásban az élőkép-elemek lekerülnek a lapról (a house-camera 5 mp múlva bontja a kapcsolatot; ha addig
-  // visszakerül, nem szakad meg), utána újra felkerülnek. A látható csempék kameráit a Kívül nézet megkapja (_tileCams): ezekre nem ugrik fel
-  // személyészlelés-értesítés, mert az ugyanannak a kamerának egy második élőképét indítaná.
+  // a csempék csak látható állapotban streamelnek – rejtett csempedoboznál (a Kívül nézetből kilépve a 30 mp-es ürítésig), a Több
+  // oldal, a teljes képernyős kamera alatt és képernyővédő-alvásban az élőkép-elemek lekerülnek a lapról (a house-camera 5 mp múlva bontja a
+  // kapcsolatot; ha addig visszakerül, nem szakad meg), utána újra. A látható csempék kameráit a Kívül nézet megkapja (_tileCams): ezekre
+  // nem ugrik fel személyészlelés-értesítés (az ugyanannak a kamerának egy második élőképét indította)
   _sync() {
     const on = !!this._host.frame()?.querySelector(".ct3box.on") && !this._host.pageOpen() && !Object.values(this._host.floors() || {}).some((x) => x.el.fullscreen);
     const tiles = Object.values(this._cards || {});
@@ -102,7 +102,7 @@ export class CameraTiles {
     if (k3) k3.tileCameras = seen;
   }
 
-  // az ürítő időzítőt is törli (a setConfig ezt hívja, hogy a régi keret csempéi és a rájuk mutató lista az újban ne maradjanak meg)
+  // az ürítő időzítőt is törli (a setConfig ezt hívja, a régi keret csempéi és a rájuk mutató lista az újban ne maradjanak)
   drop() {
     clearTimeout(this._dropTimer);
     this._host.frame()?.querySelector(".ct3box")?.remove(); this._cards = {}; clearInterval(this._hassTimer); this._hassTimer = null;
@@ -110,9 +110,9 @@ export class CameraTiles {
     if (k3) k3.tileCameras = [];
   }
 
-  // A kamera- és a naplóablak, valamint a személyészlelés értesítése ne takarja ki az infó-oszlopot (időjárás, naptár), ha mellette vagy alatta van
-  // hely. A szintek ezen a függvényen át kérik le a helyét (képernyő-koordinátákban; house-3d-view keepClearBoxes). Telefonon (sáv vagy rejtett) és
-  // nem kamerás ablaknál (a keret ilyenkor elhalványítja az oszlopot: .fr.busy) nincs ilyen terület. Minden elrendezéskor (a _layout végén) lefut.
+  // a kamera- és a naplóablak, a személyészlelés értesítése ne takarja ki az infó-oszlopot (időjárás, naptár), ha mellette / alatta
+  // van hely – a szintek ezen a függvényen át kérik le a helyét (képernyő-koordinátákban; house-3d-view keepClearBoxes). Telefonon (sáv vagy rejtett)
+  // és nem kamerás ablaknál (a keret ilyenkor elhalványítja az oszlopot: .fr.busy) nincs ilyen terület. Minden elrendezéskor (a _layout végén) fut.
   _syncKeepClear() {
     this._keepClearFn ||= () => {
       const fr = this._host.frame(), info = fr?.querySelector("div.info");

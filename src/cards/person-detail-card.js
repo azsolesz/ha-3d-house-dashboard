@@ -1,7 +1,7 @@
 import { closeButtonCss } from "../common/popup-chrome.js";
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml, agoText, minutesSince } from "../common/core/format.js";
-import { defineElement, handleAction, callService, callWS, moreInfo, cardHelpers, createCard, setHass, fire } from "../common/ha-compat.js";
+import { hasWebSocket, defineElement, handleAction, callService, callWS, moreInfo, cardHelpers, createCard, setHass, closePopup } from "../common/ha-compat.js";
 import { iconSvg, ICON_CSS } from "../common/icons.js";
 import { DESIGN_TOKENS_CSS } from "../common/design.js";
 import { enter, growUp, pop, roll, lens, FX_CSS, bindTapFx } from "../common/animations.js";
@@ -9,15 +9,16 @@ import { classify } from "../common/body-ranges.js";
 import { SEG_CSS } from "../common/segmented.js";
 
 // =====================================================================================================================
-// house-person-detail-card – a személy-ablak (a fejléc személy-kapszulájára koppintva nyílik, browser_mod popup tartalma). Részei:
+// house-person-detail-card – a személy-ablak (a fejléc személy-kapszulájára koppintva nyílik, browser_mod popup tartalma).
+// Részei:
 //   - fejléc: arckép a töltöttség-ívvel, név, hely, mióta, töltöttség
 //   - „Lépés ma” és „Súly” csempe, mindkettőn cél (HA-segédben, input_number – nincs beégetve, a csempén −/+-szal állítható);
 //     a kiválasztott csempe adja az alatta lévő grafikont: Nap / Hét / Hónap (lépés: óránkénti / napi oszlopok számmal és célvonallal;
 //     súly: görbe a mérésekkel, skálával, koppintásra buborék a pontos értékkel), alatta összegzés
 //   - testösszetétel: a mérleg-integráció (bodymiscale) minden értéke, zónasávval és minősítéssel – a határok a common/body-ranges.js-ből
 //     (az integráció saját küszöbei; ellenőrzés: tools/body-ranges-check.mjs); a korlátok a felületen is látszanak
-//   - telefon: töltöttség, megcsörgetés (megerősítéssel), fókusz, kapcsolat, hang, tárhely
-//   - térkép: a HA saját térkép-kártyája beágyazva (a felugrókban maradhat HA-kártya), felirat nélkül
+//   - telefon: töltöttség, megcsörgetés (megerősítéssel), fókusz, kapcsolat, hang, tárhely – mint a régi ablakban
+//   - térkép: a HA saját térkép-kártyája beágyazva, felirat nélkül
 // Beállítás:
 //   type: custom:house-person-detail-card
 //   entity: person.valaki
@@ -37,7 +38,7 @@ const short = (n) => (n >= 1000 ? `${fmt1(n / 1000)}e` : String(Math.round(n)));
 const DAYS = ["V", "H", "K", "Sze", "Cs", "P", "Szo"];
 const vals0 = (slots) => slots.reduce((a, x) => a + x.v, 0);
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-// a k nappal korábbi nap kezdete (helyi éjfél); a k * DAY kivonás az óraátállítás után egy órával elcsúszna (rossz nap / üres oszlop)
+// a k nappal korábbi nap kezdete (helyi éjfél) – a k * DAY kivonás az óraátállítás után egy órával elcsúszott (rossz nap / üres oszlop)
 const dayStart = (k, t = Date.now()) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - k).getTime(); };
 const ago = (iso) => agoText(minutesSince(iso));
 const BODY_KEYS = [["body_fat", "Testzsír"], ["muscle_mass", "Izomtömeg"], ["water", "Víz"], ["protein", "Fehérje"], ["visceral_fat", "Zsigeri zsír"], ["bmi", "BMI"],
@@ -48,7 +49,7 @@ export class HousePersonDetailCard extends HouseCard {
     if (!c?.entity) throw new Error("house-person-detail-card: az entity kötelező");
     const body = c.body || null, bname = body ? body.split(".")[1] : null;
     this._c = { map: true, calculation_mode: "science", impedance_mode: "standard", weight_sensor: bname ? `sensor.${bname}_weight` : null, goals: {}, ...c };
-    this._metric = "weight"; this._period = "week"; this._editing = null; this._hist = {}; this._keys = {}; this._sel = null; // a súly az alapértelmezett nézet
+    this._metric = "weight"; this._period = "week"; this._editing = null; this._hist = {}; this._keys = {}; this._sel = null; // a súly az alap
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._built = false;
     if (this._hass) this._render();
@@ -63,8 +64,8 @@ export class HousePersonDetailCard extends HouseCard {
     this._ro?.disconnect(); this._ro = null;
   }
 
-  // megnyitáskor nincs belépő mozgás – az adat (sávok, grafikon, testösszetétel, telefon) azonnal látszik, a választó lencséje a helyén áll (szikra
-  // nélkül); mozgás csak a nézetváltáskor (nap / hét / hónap, lépés / súly).
+  // megnyitáskor nincs belépő mozgás – az adat (sávok, grafikon, testösszetétel, telefon) azonnal látszik, a választó
+  // lencséje a helyén áll (szikra nélkül); mozgás csak a nézetváltáskor (nap / hét / hónap, lépés / súly).
 
   // ---- adatok ----
   _st(e) { return e ? this._hass.states[e] : null; }
@@ -75,7 +76,7 @@ export class HousePersonDetailCard extends HouseCard {
   // előzmény: lépés – a recorder hosszú távú statisztikája (óránkénti / napi változás); súly – a mérések (állapotváltozások)
   async _loadHistory(metric, period) {
     const key = `${metric}|${period}`, h = this._hass, H = this._hist[key];
-    if (!h?.callWS || (H && (H.loading || Date.now() - H.at < 5 * 6e4))) return;
+    if (!hasWebSocket(h) || (H && (H.loading || Date.now() - H.at < 5 * 6e4))) return;
     this._hist[key] = { ...(H || {}), loading: true, at: Date.now() };
     const now = Date.now(), start = dayStart(period === "day" ? 0 : period === "week" ? 6 : 29, now);
     try {
@@ -137,7 +138,8 @@ export class HousePersonDetailCard extends HouseCard {
       .tc:active { transform: scale(.98); }
       .tc.on { background: rgba(var(--c), .12); box-shadow: inset 0 0 0 1px rgba(var(--c), .38); }
       .tc .l { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--d-t2); white-space: nowrap; min-width: 0; } .tc .l .hi { font-size: 18px; color: rgb(var(--c)); }
-      /* telefonon a „Lépés ma” csempe „Cél” kapszulája levágódott (a felirat + kapszula ~146 px, a csempe belseje ~140 px): a kapszula nem zsugorodik, a felirat rövidülhet (…), és keskeny csempén a kapszula ceruza nélkül, csak „Cél” (~40 px) */
+      /* telefonon a „Lépés ma” csempe „Cél” kapszulája levágódott (a felirat + kapszula ~146 px, a csempe belseje ~140 px): a kapszula nem
+         zsugorodik, a felirat rövidülhet (…), és keskeny csempén a kapszula ceruza nélkül, csak „Cél” (~40 px) */
       .tc { container-type: inline-size; }
       .tc .l .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .ed { flex: none; }
@@ -181,7 +183,9 @@ export class HousePersonDetailCard extends HouseCard {
       .leg { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 4px 2px; font-size: 11px; color: var(--d-t3); } .leg i { display: inline-block; width: 12px; height: 6px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
       /* telefon */
       .ph { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .tile { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--d-r-block); /* 16 → 18 px (csempe) */ background: var(--d-surface); text-align: left; min-width: 0; transition: transform .12s; }
+      .tile { display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+        border-radius: var(--d-r-block); /* 16 → 18 px (csempe) */ background: var(--d-surface); text-align: left; min-width: 0;
+        transition: transform .12s; }
       .tile:active { transform: scale(.97); }
       .tile .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 21px; flex: none; color: rgb(var(--c, var(--d-off))); background: rgba(var(--c, var(--d-off)), .16); }
       .tile .tx { display: flex; flex-direction: column; gap: 3px; line-height: 1.15; min-width: 0; } .tile b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tile small { font-size: 12px; color: var(--d-t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -214,7 +218,7 @@ export class HousePersonDetailCard extends HouseCard {
   _click(ev) {
     const t = ev.target.closest("[data-close], [data-edit], [data-step], [data-p], [data-more], [data-ring]") || ev.target.closest("[data-m]");
     if (!t) return;
-    if (t.dataset.close != null) { fire(this, "ll-custom", { browser_mod: { service: "browser_mod.close_popup", data: {} } }); return; }
+    if (t.dataset.close != null) { closePopup(this); return; }
     if (t.dataset.p) {
       if (this._period === t.dataset.p) return;
       const order = ["day", "week", "month"], from = order.indexOf(this._period), to = order.indexOf(t.dataset.p);
@@ -244,8 +248,8 @@ export class HousePersonDetailCard extends HouseCard {
     clearTimeout(this._goalTimer);
     if (this._goalKey !== k) this._goalFlush?.(); // a másik cél még el nem küldött értéke most megy el, különben elveszne
     this._goalKey = k;
-    // a küldés külön függvény (a bezárás is meghívja); hibánál a HA-ban lévő érték jön vissza, és a helyi érték csak akkor törlődik, ha közben
-    // nem léptették tovább (a 3 mp-es törlés ne dobja el az újabb koppintás értékét)
+    // a küldés külön függvény (a bezárás is meghívja); hibánál a HA-ban lévő érték jön vissza, és a helyi érték csak akkor törlődik,
+    // ha közben nem léptették tovább (a 3 mp-es törlés ne dobja el az újabb koppintás értékét)
     this._goalFlush = () => {
       this._goalTimer = null; this._goalFlush = null;
       const clear = () => { if (this._pendingGoal?.[k] !== v) return; delete this._pendingGoal[k]; this._keys.today = null; this._keys.chart = null; if (this.isConnected) this._render(); };
@@ -285,7 +289,7 @@ export class HousePersonDetailCard extends HouseCard {
     const home = person?.state === "home", loc = this._st(this._dev("geocoded_location"))?.attributes || {};
     const place = home ? "Otthon" : person?.state === "not_home" ? [loc.Locality || "Távol", loc.Thoroughfare].filter(Boolean).join(", ") : person?.state || "–";
     const ring = batt == null ? "transparent" : batt > 50 ? "rgb(140,197,154)" : batt > 20 ? "rgb(242,184,75)" : "rgb(239,107,94)", L = 2 * Math.PI * 26.5;
-    // a „mióta” az állapotváltozástól számít (last_changed; a last_updated minden attribútum-frissítéskor új); percenként csak ez a
+    // a „mióta” az állapotváltozástól (last_changed; a last_updated minden attribútum-frissítéskor új); percenként csak ez a
     // felirat frissül (a fejléc nem épül újra percenként a képpel együtt)
     const since = person?.last_changed;
     this._put("hd", [pic, name, place, since, batt].join("|"), `<div class="av" style="--ring:${ring}"><svg class="rg" viewBox="0 0 58 58"><circle class="tr" cx="29" cy="29" r="26.5"/>` +
@@ -330,7 +334,7 @@ export class HousePersonDetailCard extends HouseCard {
     this.shadowRoot.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
     this.shadowRoot.querySelector(".seg")?.style.setProperty("--i", ["day", "week", "month"].indexOf(p));
     if (!H || Date.now() - H.at > 5 * 6e4) this._loadHistory(m, p);
-    // a két mai csempe adata mindig kell (a lépés-csempe „tegnap” száma nem csak lépés nézetben töltődik)
+    // a két mai csempe adata mindig kell (a súly az alap, a lépés-csempe „tegnap” száma nem csak lépés nézetben töltődik)
     if (!this._hist["steps|week"]) this._loadHistory("steps", "week"); // a „tegnap” számhoz
     if (!this._hist["weight|month"]) this._loadHistory("weight", "month");
     const goal = m === "steps" ? (this._pendingGoal?.steps ?? this._goal("steps", null)) : (this._pendingGoal?.weight ?? this._goal("weight", null));
@@ -356,7 +360,7 @@ export class HousePersonDetailCard extends HouseCard {
     else slots = Array.from({ length: p === "week" ? 7 : 30 }, (_, i) => ({ t: dayStart((p === "week" ? 6 : 29) - i, now), v: 0 }));
     for (const r of rows) { const s = slots.find((x) => (p === "day" ? Math.floor((r.t - today) / 36e5) === (x.t - today) / 36e5 : startOfDay(r.t) === x.t)); if (s) s.v += r.v; }
     if (p !== "day" && live != null) slots[slots.length - 1].v = Math.max(slots.at(-1).v, live); // a mai nap a mostani érték
-    // Nap nézetben a statisztikába még be nem került lépések (a mostani érték − az eddigi összeg) az aktuális órához kerülnek
+    // Nap nézetben a statisztikába még be nem került lépések (a mostani érték − az eddigi összeg) az aktuális órához
     if (p === "day" && live != null) { const sum = vals0(slots), h = new Date(now).getHours(); if (live > sum && slots[h]) slots[h].v += live - sum; }
     const dayGoal = p === "day" ? null : goal, vals = slots.map((s) => s.v), mx = Math.max(dayGoal || 0, ...vals, 1) * 1.12;
     const W = this._chartW(540), Hh = 190, top = 22, n = slots.length, slot = W / n, bw = slot * (n > 24 ? .66 : .58), lab = slot >= 26;
@@ -448,7 +452,12 @@ export class HousePersonDetailCard extends HouseCard {
       return `<div class="rs-t">Testösszetétel<small>${when ? `utolsó mérés: ${when.toLocaleDateString("hu-HU", { month: "short", day: "numeric" })} ${when.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })}` : "még nincs mérés"}</small></div>
         <div class="blk" style="padding:12px">${chips.length ? `<div class="bhd">${chips.map((x) => `<span class="chip">${x}</span>`).join("")}</div>` : ""}
         <div class="bc">${BODY_KEYS.map(tile).join("")}</div>
-        <div class="leg"><span><i style="background:rgba(126,196,230,.55)"></i>alacsony</span><span><i style="background:rgba(140,197,154,.7)"></i>normál</span><span><i style="background:rgb(120,205,150)"></i>kiváló</span><span><i style="background:rgba(242,184,75,.7)"></i>magas</span><span><i style="background:rgba(239,107,94,.7)"></i>túl magas</span><span>· a fehér jel a mostani érték</span></div></div>`; // a határokról és a becslésről szóló záró megjegyzés szándékosan kimaradt
+        <div class="leg"><span><i style="background:rgba(126,196,230,.55)"></i>alacsony</span>` +
+          `<span><i style="background:rgba(140,197,154,.7)"></i>normál</span>` +
+          `<span><i style="background:rgb(120,205,150)"></i>kiváló</span>` +
+          `<span><i style="background:rgba(242,184,75,.7)"></i>magas</span>` +
+          `<span><i style="background:rgba(239,107,94,.7)"></i>túl magas</span>` +
+          `<span>· a fehér jel a mostani érték</span></div></div>`;
     })());
   }
 
@@ -468,7 +477,7 @@ export class HousePersonDetailCard extends HouseCard {
       return [
         tile("", bc, chg ? "battery-charge" : b != null && b <= 20 ? "battery-low" : b != null && b <= 60 ? "battery-half" : "battery-full", true, b != null ? `${Math.round(b)}%` : "–",
           { Charging: "Töltődik", Full: "Feltöltve", "Not Charging": "Nincs töltőn" }[bs] || bs || "", `data-more="${this._dev("battery_level")}"`),
-        this._c.ring_action ? tile("", "var(--d-hum)", "phone-calling", true, "Megcsörgetés", "néma módban is", "data-ring") /* nincs kiemelve, olyan, mint a többi csempe*/ : "",
+        this._c.ring_action ? tile("", "var(--d-hum)", "phone-calling", true, "Megcsörgetés", "néma módban is", "data-ring") : "",
         tile("", foc?.state === "on" ? "var(--d-device)" : "var(--d-off)", foc?.state === "on" ? "moon" : "bell", foc?.state === "on", "Fókusz", foc?.state === "on" ? "Bekapcsolva – néma" : "Kikapcsolva", `data-more="${this._dev("focus", "binary_sensor")}"`),
         tile("", con?.state === "Wi-Fi" ? "var(--d-hum)" : con?.state === "Cellular" ? "var(--d-heat)" : "var(--d-crit)", "wi-fi-router-minimalistic", false, conT, conS || "Kapcsolat", `data-more="${this._dev("connection_type")}"`),
         tile("", "var(--d-hum)", auIcon, false, builtin ? "Hangszóró" : a || "–", "Hang", `data-more="${this._dev("audio_output")}"`),

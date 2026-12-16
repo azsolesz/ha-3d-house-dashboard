@@ -1,3 +1,4 @@
+import { HealthPanel, HEALTH_CSS } from "./health-panel.js";
 import { HouseCard } from "../common/core/card.js";
 import { escapeHtml, agoText, minutesSince } from "../common/core/format.js";
 import { defineElement, moreInfo } from "../common/ha-compat.js";
@@ -8,11 +9,12 @@ import { E } from "../common/model/entities.js";
 import { backupStatus, sizeText } from "../common/domain/backup.js";
 import { dayTimeText } from "../common/domain/day-text.js";
 
-// ===================================================================================================================== house-maintenance-card – „Mentés
-// és frissítések” a Rendszer oldalon: mikor készült az utolsó sikeres biztonsági mentés, mekkora, mikor jön a következő, és hány frissítés vár. Két
-// napnál régebbi mentésnél a csempe figyelmeztet, és az értesítések közé is bekerül (common/domain/notifications.js). A kártya nem telepít és nem ment: a
-// frissítés sorára koppintva a HA saját ablaka nyílik, ott a leírás és a telepítés. Adat: a HA backup-érzékelői (common/domain/backup.js) és az összes
-// update.* entitás; az entitáslista csak a regiszter változásakor épül újra. Beállítás: { type: custom:house-maintenance-card }
+// =====================================================================================================================
+// house-maintenance-card – „Mentés és frissítések” a Rendszer oldalon: mikor készült az utolsó sikeres biztonsági mentés, mekkora,
+// mikor jön a következő, és hány frissítés vár. Két napnál régebbi mentésnél a csempe figyelmeztet, és az értesítések közé is bekerül
+// (common/domain/notifications.js). A kártya nem telepít és nem ment: a frissítés sorára koppintva a HA saját ablaka nyílik, ott a leírás és a telepítés.
+// Adat: a HA backup-érzékelői (common/domain/backup.js) és az összes update.* entitás; az entitáslista csak a regiszter változásakor épül újra.
+// Beállítás: { type: custom:house-maintenance-card }
 // =====================================================================================================================
 const BACKUP = [E.backupLast, E.backupAttempt, E.backupNext, E.backupSize, E.backupState];
 
@@ -28,6 +30,7 @@ export class HouseMaintenanceCard extends HouseCard {
       .hd { display: flex; align-items: center; }
       ${FX_CSS}
       ${PANEL_CSS}
+      ${HEALTH_CSS}
       .st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
       .t { min-width: 0; padding: 12px 14px; background: var(--d-surface); border-radius: var(--d-r-block); }
       .t small, .lt { display: block; font-size: var(--d-label-size); font-weight: var(--d-label-weight); letter-spacing: var(--d-label-track); text-transform: uppercase; color: var(--d-t3); }
@@ -40,7 +43,8 @@ export class HouseMaintenanceCard extends HouseCard {
       .r span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .r em { font-style: normal; font-size: 13px; color: var(--d-t2); white-space: nowrap; }
       @media (max-width: 700px) { .st { grid-template-columns: 1fr; } }
-    </style><ha-card><div class="hd"><ha-icon icon="mdi:harddisk"></ha-icon>Mentés és frissítések</div><div class="bd"></div></ha-card>`;
+    </style><ha-card class="health"></ha-card><ha-card data-anchor="backup"><div class="hd"><ha-icon icon="mdi:harddisk"></ha-icon>Mentés és frissítések</div><div class="bd"></div></ha-card>`;
+    this._health = new HealthPanel(this.shadowRoot.querySelector(".health"));
     this._html = null; this._registry = undefined; this._ids = [];
     const bd = this.shadowRoot.querySelector(".bd");
     bindTapFx(bd, ".r");
@@ -49,10 +53,19 @@ export class HouseMaintenanceCard extends HouseCard {
 
   set hass(h) {
     this._hass = h;
+    this._health.update(h);
     if (this._registry !== h.entities || !this._ids.length) { this._registry = h.entities; this._ids = Object.keys(h.states).filter((e) => e.startsWith("update.")); }
     if (this.statesChanged(h, [...BACKUP, ...this._ids], String(Math.floor(Date.now() / 600e3)))) this._render(); // 10 percenként a „… órája” szöveg miatt
   }
-  getCardSize() { return 4; }
+  connectedCallback() {
+    super.connectedCallback();
+    const refresh = () => {
+      if (this._hass && this._health) this._health.update(this._hass, true);
+      this.later(refresh, 30000);
+    };
+    refresh();
+  }
+  getCardSize() { return 9; }
 
   _render() {
     const h = this._hass, now = Date.now(), b = backupStatus(h, now);

@@ -26,7 +26,7 @@ export const shellControlsCss = () => `
         .pop .cvr .rp-range::-webkit-slider-runnable-track {  height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--c-cover) var(--p), var(--d-track) var(--p)); }
         .pop .cvr .rp-range::-webkit-slider-thumb {  width: 22px; height: 22px; margin-top: -8px; background: #f2f5f8; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
         .pop .cvr .rp-range::-moz-range-thumb {  width: 22px; height: 22px; background: #f2f5f8; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-        /* elérhetetlen redőny – halvány ikon és felirat, a csúszka tiltva (a gombokat a.rp-btn:disabled halványítja) */
+        /* elérhetetlen redőny – halvány ikon és felirat, a csúszka tiltva (a gombokat a .rp-btn:disabled halványítja) */
         .pop .rp-cv.na .rp-ico, .pop .rp-cv.na .t { opacity: .55; }
         .pop .rp-range:disabled { opacity: .35; cursor: default; pointer-events: none; }
         /* mozgó redőny: a Stop ezüstösen lüktet (mint a dokk kapszulájában) */

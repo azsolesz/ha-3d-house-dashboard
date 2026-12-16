@@ -42,3 +42,21 @@ describe("biztonsági mentés", () => {
   it("adat nélkül nem figyelmeztet", () => { const s = st({}); assert.equal(s.known, false); assert.equal(s.late, false); assert.equal(s.failed, false); });
   it("méret", () => { assert.equal(B.sizeText(st({ [E.backupSize]: "1180" }).sizeMb), "1,2 GB"); assert.equal(B.sizeText(350), "350 MB"); assert.equal(B.sizeText(null), ""); });
 });
+
+// (szigorú típusok): a hibás vagy hiányzó HA-adatra ugyanaz az eredmény, mint korábban
+describe("hibás HA-adat", () => {
+  it("csengetés: üres lista, hiányzó idő vagy nem lista – az idő ismeretlen (null), a sor megmarad", () => {
+    for (const attrs of [{ lista: [] }, { lista: [null] }, { lista: [{ id: "1" }] }, { lista: "x" }, {}]) {
+      const [n] = N.activeNotifications(hass({ ...QUIET, [E.missedRings]: ["1", attrs] }), now);
+      assert.equal(n.id, "ring"); assert.equal(n.at, null);
+    }
+  });
+  it("hiányzó vagy hibás időbélyeg-szenzor: az idő null", () => {
+    const l = N.activeNotifications(hass({ ...QUIET, [E.lowBatteries]: "1", [E.notificationTimes]: ["x", { merulo: "nem dátum" }] }), now);
+    assert.equal(l[0].at, null);
+    assert.equal(N.activeNotifications(hass({ ...QUIET, [E.lowBatteries]: "1" }), now)[0].at, null);
+  });
+  it("mentés: hiányzó érzékelők – nincs adat, nincs hiba", () => {
+    assert.deepEqual(B.backupStatus(hass({}), now), { known: false, last: null, next: null, sizeMb: null, running: false, late: false, failed: false });
+  });
+});

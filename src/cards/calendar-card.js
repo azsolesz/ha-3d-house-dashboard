@@ -2,18 +2,22 @@ import { HouseCard } from "../common/core/card.js";
 import { escapeHtml } from "../common/data.js";
 import { GLASS_CARD_CSS, bindTap, bindScrollFade, tappedClass, runTapAction, HOST_TOKENS_CSS } from "../common/glass.js";
 import { adoptSharedStyles } from "../common/design.js";
-import { defineElement, callApi } from "../common/ha-compat.js";
-import { play, EASE, bindTapFx, FX_CSS } from "../common/animations.js";
+import { hasRestApi, defineElement, callApi, popupContent, withPopupContent } from "../common/ha-compat.js";
+import { play, EASE, bindTapFx, FX_CSS, confirmFx, leave, shake } from "../common/animations.js";
+import { TaskFeed } from "../common/task-feed.js";
+import { tasksOfDay } from "../common/domain/tasks.js";
+import { avatarHtml, taskRowHtml, TASK_ROW_CSS } from "./task-rows.js";
+import { offlineNote } from "../common/domain/internet.js";
 
+// =====================================================================================================================
 // house-calendar-card – naptár az infó-oszlopba, a calendar-card-pro helyett. Napok csoportosítva (Ma, Holnap, Szombat ·
 // nov. 1.), az esemény bal szélén és a személy fotójának gyűrűjén a naptár színe; többnapos esemény napjai („08:00-tól”, „Egész
 // nap”, „09:00-ig”, „2/4. nap”); a most zajló esemény kiemelve, haladássávval; 3 órán belüli kezdésnél visszaszámlálás; a ma már
 // lezajlott események nem látszanak. Adat: a HA naptár REST API-ja (5 percenként és a naptár állapotváltozásakor), percenként újrarajzol.
-// Beállítás: { type: custom:house-calendar-card, calendars: [{ entity, name, color, person? }], days?: 5, max_events?: 5, visible_days?: (ennyi nap látszik, a többi görgethető; a max_events helyett), show_description?: false
-//   month_action?, tap_action? } – a havi naptárat (month_action, ha nincs: tap_action) a „Ma” fejlécre koppintás nyitja
-//   kérése: a jobb felső naptárikon – óta „Havi” gomb – lekerült); az eseményre koppintva is az nyílik (lent)
-// eseményre koppintva az esemény részletei (idő, hossz, naptár, ismétlődés, helyszín, teljes leírás)
-//   meg az esemény részleteit”): eseményre koppintva a havi naptár ablaka nyílik (month_action, ha nincs: tap_action), és ott az esemény részletei
+// Beállítás: { type: custom:house-calendar-card, calendars: [{ entity, name, color, person? }], days?: 5, max_events?: 5, visible_days?: (ennyi nap látszik, a többi görgethető; a max_events helyett), show_description?: false,
+//   month_action?, tap_action? } – a havi naptárat (month_action, ha nincs: tap_action) a „Ma” fejlécre koppintás nyitja;
+// az eseményre koppintva is az nyílik (lent): eseményre koppintva a havi naptár ablaka nyílik (month_action, ha nincs: tap_action), és ott az esemény
+// részletei
 //   látszanak: ha a művelet browser_mod ablak, amelynek tartalma custom:house-month-card, a tartalom kap egy focus: { id, day, start } beállítást
 //   (a havi nézet a nap hónapját mutatja, kiválasztja a napot és megnyitja az eseményt; lásd cards/month-card.js). A kártyán belül nincs
 //   részlet-nézet. A telefonos sávban (strip) az épp látszó eseményre koppintva ugyanez.
@@ -21,6 +25,11 @@ import { play, EASE, bindTapFx, FX_CSS } from "../common/animations.js";
 // fill: true: a lista a keret által megadott magasságig ér (setFillHeight; a house-dashboard infó-oszlopában
 //   álló tableten a 3D-s ház tetejéig, PC-n a dokkig, telefonon a ház legfelső jelölőjéig), annyi egész eseménnyel, amennyi elfér; álló tableten (setFillHeight exact) a teljes
 //   magasságot kitölti: az alsó esemény elhalványulva, részben is látszhat
+// calendars[].tasks: a személy todo-listája. A nap nyitott feladatai az eseményei
+//   fölött, pipálható körrel (cards/task-rows.js); kipipálva a sor egy pillanatig áthúzva látszik, aztán eltűnik (a havi naptárban áthúzva marad).
+//   A régebbi, kimaradt feladat nem jön át a mai napra (a havi naptárban a saját napján, pirossal). A feladatra (nem a körre) koppintva a havi naptár
+//   nyílik azon a napon. A telefonos sávban (strip) nincs feladat.
+// =====================================================================================================================
 export const WEEKDAY_HEADINGS = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
 export const MONTH_ABBR = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -28,12 +37,15 @@ export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDa
 // a REST API időpontja: { dateTime } vagy egész napos { date: "ÉÉÉÉ-HH-NN" } (helyi idő szerint, a vége kizáró)
 export const parseEventTime = (x) => (x.dateTime ? new Date(x.dateTime) : (([y, m, d]) => new Date(y, m - 1, d))(x.date.split("-").map(Number)));
 export const formatHM = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** a HA naptár-REST egy eseménye (GET calendars/<entitás>) – a használt mezők; start / end: { dateTime } vagy egész napos { date }
+ * @typedef {{ summary?: string, description?: string, location?: string, rrule?: string, uid?: string, recurrence_id?: string,
+ *   start: { dateTime?: string, date?: string }, end: { dateTime?: string, date?: string } }} HaCalendarEvent */
 // ---- a naptár-kártya és a havi nézet közös részei: betöltés, egy nap eseményei, az eseménysor és a stílusa ----
-// Az eredmény tömbjén a failed: a le nem töltött naptárak entitásai (a naptár-kártya ebből tudja, hogy a lista hiányos; a havi nézetnek a tömb ugyanaz) –
-// a hibás naptár nem ad szó nélkül üres listát
+// az eredmény tömbjén a failed: a le nem töltött naptárak entitásai (a naptár-kártya ebből tudja, hogy a lista hiányos; a havi nézetnek
+// a tömb ugyanaz) – a hibás naptár nem ad szó nélkül üres listát
 export const loadCalendarEvents = async (h, cals, st, en) => { const failed = [], evs = (await Promise.all(cals.map((cal) =>
   callApi(h, "GET", `calendars/${cal.entity}?start=${encodeURIComponent(st.toISOString())}&end=${encodeURIComponent(en.toISOString())}`)
-    .then((evs) => evs.map((e) => {
+    .then((res) => /** @type {HaCalendarEvent[]} */ (res).map((e) => {
       // a részlet-nézethez a teljes leírás, a helyszín és az ismétlődés is; id: az esemény azonosítása újratöltés után
       const full = String(e.description || "").replace(/\r/g, "").split("\n").map((x) => x.trimEnd()).join("\n").trim().replace(/\n{3,}/g, "\n\n");
       return { cal, sum: (e.summary || "").trim(), desc: full.split("\n").map((x) => x.trim()).find(Boolean) || "", full,
@@ -58,12 +70,11 @@ export const eventRowHtml = (e, d0, d1, now, h, desc) => {
   if (live) { sub = "Most"; cls = "live"; }
   else if (isToday && !e.ad && mins > 0 && mins <= 180) { sub = mins < 60 ? `${mins} perc múlva` : `${Math.floor(mins / 60)} ó ${mins % 60} p múlva`; cls = "soon"; }
   const parts = [sub, n > 1 ? `${k}/${n}. nap` : "", desc ? e.desc : ""].filter(Boolean);
-  const pic = e.cal.person && h.states[e.cal.person]?.attributes.entity_picture, ini = (e.cal.name || "?")[0];
   // haladássáv csak a napon belüli eseménynél (többnaposnál a teljes hossz aránya félrevezető)
   const pg = live && starts && ends ? `<i class="pg" style="width:${Math.min(100, ((now - e.s) / (e.e - e.s)) * 100).toFixed(1)}%"></i>` : "";
   return `<div class="ev${live ? " now" : ""}" style="--ec:${escapeHtml(e.cal.color || "#e6c27a")}">${tm}` +
     `<div class="mn"><b>${escapeHtml(e.sum || "(nincs cím)")}</b>${parts.length ? `<small class="${cls}">${escapeHtml(parts.join(" · "))}</small>` : ""}</div>` +
-    `<span class="av" title="${escapeHtml(e.cal.name || "")}">${escapeHtml(ini)}${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ""}</span>${pg}</div>`;
+    `${avatarHtml(e.cal, h)}${pg}</div>`;
 };
 export const EVENT_ROW_CSS = `.ev { position: relative; display: grid; align-items: center; gap: 10px; min-height: 44px;
         box-sizing: border-box; overflow: hidden;
@@ -157,11 +168,15 @@ export const EVENT_DETAIL_CSS = `.dt { position: relative; padding: 0 2px 4px 16
       .dt .rw > div { min-width: 0; }
       .dt .rw.ds > div { white-space: pre-wrap; overflow-wrap: anywhere; color: rgba(255,255,255,.9); }`;
 
-// Az eseménysor és a részlet-nézet kinézete (a naptár-kártya és a havi nézet közös része, a --d-* változókat a kártya adja:
-// common/glass.js HOST_TOKENS_CSS). A sor halvány mező; a most zajló esemény a naptár színével árnyalt, belső gyűrűvel; a részletekben
-// elválasztó vonal nincs.
+// az eseménysor és a részlet-nézet kinézete (a naptár-kártya és a havi nézet közös része,
+// a --d-* változókat a kártya adja: common/glass.js HOST_TOKENS_CSS). A sor halvány mező; a most zajló esemény a naptár színével árnyalt,
+// belső gyűrűvel; a részletekben elválasztó vonal nincs.
 export const EVENT_SKIN_CSS = `
-      /* fejléc nagy „Ma”-val; az események sorai háttér nélkül, vékony körvonallal (a szabálykönyv kivétele: a naptár sorai keretesek), a színes csík és az arckép marad; „Egész nap” egy sorban. a jobb felső naptárikon lekerült, a havi (30 napos) naptárat a fejlécre koppintás nyitja – a fejléc a kártya teljes szélességében koppintható; az érintési felülete és a koppintás-hulláma a soránál nagyobb (:after rpl: a lista széléig és 8 px-szel a sor alá ér, az elrendezés nem változik) */
+      /* fejléc nagy „Ma”-val; az események sorai háttér nélkül, vékony körvonallal (a szabálykönyv
+         kivétele: a naptár sorai keretesek), a színes csík és az arckép marad; „Egész nap” egy sorban.
+         A havi (30 napos) naptárat a fejlécre koppintás nyitja – a fejléc a kártya
+         teljes szélességében koppintható; az érintési felülete és a koppintás-hulláma a soránál nagyobb (::after,
+         .rpl: a lista széléig és 8 px-szel a sor alá ér, az elrendezés nem változik) */
       .kh { position: relative; display: flex; align-items: baseline; gap: 10px; margin: 2px 2px 12px 2px; min-width: 0; cursor: pointer; transform-origin: 22px 50%; } /* a koppintás mozdulata a „Ma” körül */
       .kh b { font-size: 22px; font-weight: 600; color: rgb(var(--d-accent)); }
       .kh span { font-size: 13px; color: var(--d-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -198,6 +213,11 @@ export class HouseCalendarCard extends HouseCard {
     this._c = { days: 5, max_events: 5, show_description: false, ...c };
     this._events = null;
     this._failed = []; this._retryMs = 0; clearTimeout(this._retryTimer);
+    // a személyek feladatlistái (calendars[].tasks); _closing: a most kipipált feladatok, az eltűnésükig a helyükön (áthúzva)
+    this._taskFeed?.stop();
+    this._closing = new Set();
+    this._taskFeed = new TaskFeed({ calendars: this._c.calendars, onChange: () => this._render() });
+    if (this.isConnected && this._hass) this._taskFeed.start(this._hass);
     if (!this.shadowRoot) adoptSharedStyles(this.attachShadow({ mode: "open" }));
     this.shadowRoot.innerHTML = `<style>
       ${GLASS_CARD_CSS}
@@ -211,10 +231,12 @@ export class HouseCalendarCard extends HouseCard {
       .ls.sc.fs.fe { -webkit-mask-image: linear-gradient(180deg, transparent 0 34px, #000 50px, #000 calc(100% - 28px), transparent);
         mask-image: linear-gradient(180deg, transparent 0 34px, #000 50px, #000 calc(100% - 28px), transparent); }
       ${EVENT_ROW_CSS}
+      ${TASK_ROW_CSS}
       /* az üres (és a hiba-) szöveg a „Ma” fejléc alatt */
       .none { padding: 7px 4px 8px; line-height: 18px; text-wrap: balance; font-size: 13px; color: var(--d-t2); }
       /* a hibajelzés (a lista alatt; a korábban betöltött események megmaradnak) */
-      /* alul margó helyett belső térköz – a margó átcsúszott a.body-n (a kártya magassága hibasornál 2 px-szel változott a ház 1 px-et ugrott) */
+      /* alul margó helyett belső térköz – a margó átcsúszott a .body-n (a kártya magassága hibasornál 2 px-szel változott,
+         a ház 1 px-et ugrott) */
       .er { display: flex; align-items: center; gap: 6px; margin: 2px 4px 0; padding-bottom: 2px; font-size: var(--fs-xs, 12px); line-height: 16px;
         white-space: nowrap; --mdc-icon-size: 15px;  color: var(--d-t2); }
       .er ha-icon { flex: none; color: var(--c-accent, #e6c27a); }
@@ -236,7 +258,7 @@ export class HouseCalendarCard extends HouseCard {
       .cs.two::before { align-self: stretch; height: auto; }
       .cs.two .c2 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
       .cs.two + .cs.two { margin-top: 4px; }
-      /* kinézet – „Naptár” cím nincs, a hely az eseményeké */
+      /* ---- kinézet – „Naptár” cím nincs, a hely az eseményeké ---- */
       ${HOST_TOKENS_CSS}
       ${EVENT_SKIN_CSS}
       .day span { color: var(--d-t3); }
@@ -244,17 +266,20 @@ export class HouseCalendarCard extends HouseCard {
       /* koppintás-hullám (a közös bindTapFx) a fejlécen és az eseményeken (.ev: pozicionált, vág) */
       ${FX_CSS}
     </style><ha-card><div class="body"><div class="wait">Naptár betöltése…</div></div></ha-card>`;
-    // Eseményre (a sávban az épp látszó sorra) koppintva a havi naptár nyílik, azon az eseményen; a „Ma” fejléc – és a telefonos sávban az
-    // eseménytelen koppintás – a havi naptárat nyitja focus nélkül; a listában máshol az eseménytelen koppintás nem csinál semmit. A fejléchez
-    // tartozik a fölötte lévő kártyaszél is (a kártya teteje és a fejléc alja közti sáv: legalább 44 px magas)
+    // eseményre (a sávban az épp látszó sorra) koppintva a havi naptár nyílik, azon az eseményen; a „Ma” fejléc (a Havi gomb
+    // helyett) – és a telefonos sávban az eseménytelen koppintás – a havi naptárat nyitja focus nélkül; a listában máshol az eseménytelen koppintás
+    // nem csinál semmit. A fejléchez tartozik a fölötte lévő kártyaszél is (a kártya teteje és a fejléc alja közti sáv: legalább 44 px magas)
     bindTap(this.shadowRoot.querySelector("ha-card"), (e) => {
+      // feladat – a körre koppintva kész, a sor többi részére a havi naptár azon a napon
+      const path = e.composedPath(), tk = !this.hasAttribute("strip") && path.find((n) => n.classList?.contains("tk")), task = tk && this._taskRows?.get(tk.dataset.t);
+      if (task) { if (path.some((n) => n.classList?.contains("ck"))) this._complete(task[0]); else this._openMonth(null, task[1]); return; }
       const row = e.composedPath().find((n) => n.classList?.contains(this.hasAttribute("strip") ? "cs" : "ev")), hit = row && this._tapRows?.[+row.dataset.i];
       if (hit) { this._openMonth(hit[0], hit[1]); return; }
       const monthBtn = this.shadowRoot.querySelector(".kh")?.getBoundingClientRect();
       if (this.hasAttribute("strip") || tappedClass(e, "kh") || (monthBtn && monthBtn.bottom > this.getBoundingClientRect().top && e.clientY <= monthBtn.bottom + 8)) this._openMonth();
     });
-    // Koppintás-hullám – csak látvány, a művelet a fenti bindTap-é (görgetés után nem nyit)
-    bindTapFx(this.shadowRoot, ".kh, .ev[data-i]");
+    // koppintás-hullám – csak látvány, a művelet a fenti bindTap-é (görgetés után nem nyit)
+    bindTapFx(this.shadowRoot, ".kh, .ev[data-i], .tk");
     this._stateKey = null;
   }
 
@@ -263,23 +288,24 @@ export class HouseCalendarCard extends HouseCard {
     // a naptár állapota (következő esemény / folyamatban) változott: újratöltés
     const sk = this._c.calendars.map((x) => { const s = h.states[x.entity]; return `${s?.state}|${s?.attributes.message}|${s?.attributes.start_time}`; }).join("#");
     if (sk !== this._stateKey) { this._stateKey = sk; this._load(); }
+    this._taskFeed.setHass(h);
   }
 
   getCardSize() { return 5; }
 
-  // Ennyi px-szel magasabb most a kártya átmenetileg (a kitöltős lista alatti hibasor, lásd _render) – a keret elrendezése (a 3D-s ház és a kicsi szint
-  // helye, layout.js _infoTransient) ezt nem követi
+  // ennyi px-szel magasabb most a kártya átmenetileg (a kitöltős lista alatti hibasor, lásd _render) – a keret elrendezése
+  // (a 3D-s ház és a kicsi szint helye, layout.js _infoTransient) ezt nem követi
   get transientHeight() { return this._transientH || 0; }
 
-  // Legfeljebb ennyivel nőhet így a kártya (a keret adja: álló tableten a 3D-s ház tetejéig maradó hely, máshol korlátlan); ha változik, és most hibasor
-  // látszik, újrarajzol (a lista vagy rövidül, vagy nem)
+  // legfeljebb ennyivel nőhet így a kártya (a keret adja: álló tableten a 3D-s ház tetejéig maradó hely, máshol korlátlan); ha
+  // változik, és most hibasor látszik, újrarajzol (a lista vagy rövidül, vagy nem)
   setTransientRoom(px) {
     if (px === this._trRoom) return;
     this._trRoom = px;
     if (this._c?.fill && this._failed?.length) this._render();
   }
 
-  // fill: true esetén a keret adja meg, milyen magas lehet a kártya; a lista ehhez igazodik (lásd _render)
+  // fill: true: a keret adja meg, milyen magas lehet a kártya; a lista ehhez igazodik (lásd _render)
   setFillHeight(px, exact = false) {
     const v = px > 0 ? Math.floor(px) : 0;
     if (!this._c?.fill || (v === (this._fillHeight || 0) && exact === !!this._fillExact)) return;
@@ -290,36 +316,39 @@ export class HouseCalendarCard extends HouseCard {
 
   connectedCallback() {
     super.connectedCallback();
-    // A percenkénti frissítés a perc elejéhez igazított (a „most” jelzés nem késik egy percet)
+    // a percenkénti frissítés a perc elejéhez igazítva (a „most” jelzés nem késik egy percet)
     clearTimeout(this._tick0); clearInterval(this._tick);
     this._tick0 = setTimeout(() => { this._render(); this._tick = setInterval(() => this._render(), 60000); }, 60500 - (Date.now() % 60000));
     this._reload = setInterval(() => this._load(), 300000);
-    if (this._hass) this._load();
+    if (this._hass) { this._load(); this._taskFeed?.start(this._hass); }
   }
 
-  disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._tick0); clearInterval(this._tick); clearInterval(this._reload); clearTimeout(this._retryTimer); }
+  disconnectedCallback() {
+    super.disconnectedCallback(); clearTimeout(this._tick0); clearInterval(this._tick); clearInterval(this._reload); clearTimeout(this._retryTimer);
+    this._taskFeed?.stop(); this._closing?.clear();
+  }
 
-  // A havi naptár megnyitása; ev + day (a lista napja, helyi YYYY-MM-DD): a havi nézet ezt az eseményt nyitja meg. A művelet mély másolata kapja a
-  // focus-t (az élő beállítás nem módosul); ha nem browser_mod ablak custom:house-month-card tartalommal, a művelet változatlanul fut (mint a fejlécre
-  // koppintva)
+  // a havi naptár megnyitása; ev + day (a lista napja, helyi YYYY-MM-DD): a havi nézet ezt az eseményt nyitja meg.
+  // A művelet mély másolata kapja a focus-t (az élő beállítás nem módosul); ha nem browser_mod ablak custom:house-month-card tartalommal, a művelet
+  // változatlanul fut (mint a fejlécre koppintva). Esemény nélkül, csak nappal (feladatra koppintva) a havi nézet azt a napot választja ki
   _openMonth(ev, day) {
     let a = this._c.month_action || this._c.tap_action;
-    const c = ev && a?.browser_mod?.data?.content;
-    if (c?.type === "custom:house-month-card") {
-      a = JSON.parse(JSON.stringify(a));
-      a.browser_mod.data.content.focus = { id: ev.id, day: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`, start: ev.s.toISOString() };
-      // telefonon (strip) a sávra koppintás az egyetlen út a havi nézethez: ott nem zárul magától (a 60 mp-es zárás a falitabletnek szól – month-card idle_close)
-      if (this.hasAttribute("strip")) a.browser_mod.data.content.idle_close = 0;
+    if (day && popupContent(a)?.type === "custom:house-month-card") {
+      a = withPopupContent(a, {
+        focus: { day: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`, ...(ev ? { id: ev.id, start: ev.s.toISOString() } : {}) },
+        // telefonon (strip) a sávra koppintás az egyetlen út a havi nézethez: ott nem zárul magától (a 60 mp-es zárás a falitabletnek szól – month-card idle_close)
+        ...(this.hasAttribute("strip") ? { idle_close: 0 } : {}),
+      });
     }
     runTapAction(this, a, this._c.calendars[0].entity);
   }
 
-  // Ha egy naptár nem töltődött le, a korábban betöltött eseményei megmaradnak, a kártya jelzi a hibát (_render: .er), és rövidesen újrapróbálja (30
-  // mp, majd egyre ritkábban, legfeljebb 5 percenként) – különben a hibás naptár eseményei eltűnnének (az 5 perces újratöltéskor egy pillanatnyi hiba
-  // is), és ha minden naptár hibázott, hibajelzés nélkül „Nincs esemény a következő 7 napban” állna
+  // ha egy naptár nem töltődött le, a korábban betöltött eseményei megmaradnak, a kártya jelzi a hibát (_render: .er), és rövidesen
+  // újrapróbálja (30 mp, majd egyre ritkábban, legfeljebb 5 percenként) – különben a hibás naptár eseményei eltűnnének (az 5 perces újratöltéskor egy
+  // pillanatnyi hiba is), és ha minden naptár hibázott, „Nincs esemény a következő 7 napban” állt, hibajelzés nélkül
   async _load() {
     const h = this._hass;
-    if (!h?.callApi) return;
+    if (!hasRestApi(h)) return;
     const seq = (this._loadSeq = (this._loadSeq || 0) + 1), cals = this._c.calendars, st = startOfDay(new Date());
     let evs, failed;
     try { evs = await loadCalendarEvents(h, cals, st, addDays(st, this._c.days)); failed = /** @type {any} */ (evs).failed || []; }
@@ -334,6 +363,29 @@ export class HouseCalendarCard extends HouseCard {
       this._retryTimer = setTimeout(() => { if (this.isConnected) this._load(); }, this._retryMs);
     } else this._retryMs = 0;
     this._render();
+  }
+
+  // a személyek feladatai a naptárak sorrendjében, mindegyikhez a naptár-beállítása (szín, név, fotó)
+  /** @returns {import("../common/domain/tasks.js").CalendarTask[]} */
+  _allTasks() {
+    return this._taskFeed.tasks(this._c.calendars);
+  }
+
+  // kipipálás: a sor azonnal kész (áthúzva), a HA-nak elküldve; siker után egy pillanatig marad, aztán elhalványulva eltűnik. Hibánál visszaáll, a kör megrázkódik
+  _complete(t) {
+    if (this._closing.has(t.uid)) return;
+    navigator.vibrate?.(20);
+    this._closing.add(t.uid);
+    this._render();
+    const row = () => [...this.shadowRoot.querySelectorAll(".tk")].find((x) => /** @type {HTMLElement} */ (x).dataset.t === t.uid);
+    confirmFx(row()?.querySelector(".ck span"));
+    this._taskFeed.setDone(t, true).then((ok) => {
+      if (!ok) { this._closing.delete(t.uid); this._render(); shake(row()?.querySelector(".ck span")); return; }
+      this.later(() => {
+        const drop = () => { this._closing.delete(t.uid); this._render(); }, el = row();
+        if (el) leave(el, drop); else drop();
+      }, 1100);
+    });
   }
 
   _render() {
@@ -351,10 +403,9 @@ export class HouseCalendarCard extends HouseCard {
         const live = !ev.ad && ev.s <= now && ev.e > now, d0 = addDays(today, di);
         const day = di === 0 ? "Ma" : di === 1 ? "Holnap" : WEEKDAY_HEADINGS[d0.getDay()];
         const tm = ev.ad ? "egész nap" : live ? "most" : ev.s < d0 ? `${formatHM(ev.e)}-ig` : formatHM(ev.s);
-        const pic = ev.cal.person && h.states[ev.cal.person]?.attributes.entity_picture;
         const text = `<span class="cw${live ? " live" : ""}"><b>${day}</b>${tm}</span><span class="ct">${escapeHtml(ev.sum || "(nincs cím)")}</span>`;
         return `<div class="cs${two ? " two" : ""}" data-i="${i}" style="--ec:${escapeHtml(ev.cal.color || "#e6c27a")}">${two ? `<span class="c2">${text}</span>` : text}` +
-          `<span class="av" title="${escapeHtml(ev.cal.name || "")}">${escapeHtml((ev.cal.name || "?")[0])}${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ""}</span></div>`;
+          `${avatarHtml(ev.cal, h)}</div>`;
       };
       card.innerHTML = col ? list.map((x, i) => row(x, i, true)).join("") : list.length ? row(list[0], 0, false) : "";
       if (fill) { // annyi esemény, amennyi a megadott magasságba elfér (legalább egy)
@@ -369,28 +420,32 @@ export class HouseCalendarCard extends HouseCard {
     }
     let html = "";
     this._tapRows = []; // [esemény, a lista napja] soronként (a koppintás ezt keresi ki)
-    // A lista élén nagy „Ma” a teljes dátummal (mint az időjárásnál a hőfok vezeti a kártyát); a mai nap külön címkéje ilyenkor rejtve (CSS)
+    this._taskRows = new Map(); // feladat uid → [feladat, a napja]
+    const tasks = this._allTasks();
+    // a lista élén nagy „Ma” a teljes dátummal (mint az időjárásnál a hőfok vezeti a kártyát);
+    // a mai nap külön címkéje ilyenkor rejtve (CSS)
     const monthBtn = `<div class="kh" role="button" aria-label="Havi naptár"><b>Ma</b><span>${now.toLocaleDateString("hu-HU", { month: "long", day: "numeric" })}, ${now.toLocaleDateString("hu-HU", { weekday: "long" })}</span></div>`;
     for (let i = 0; i < this._c.days; i++) {
-      const d0 = addDays(today, i), d1 = addDays(today, i + 1), evs = eventsOfDay(this._events, d0, d1, now);
-      if (!evs.length) continue;
+      const d0 = addDays(today, i), d1 = addDays(today, i + 1), evs = eventsOfDay(this._events, d0, d1, now), tks = tasksOfDay(tasks, d0, today, false, this._closing);
+      if (!evs.length && !tks.length) continue;
       const title = i === 0 ? "Ma" : i === 1 ? "Holnap" : WEEKDAY_HEADINGS[d0.getDay()];
       html += `<div class="day${i === 0 ? " today" : ""}"><b>${title}</b><span>${MONTH_ABBR[d0.getMonth()]} ${d0.getDate()}.</span></div>`;
+      for (const t of tks) { this._taskRows.set(t.uid, [t, d0]); html += taskRowHtml(this._closing.has(t.uid) ? { ...t, done: true } : t, t.cal, h, false, this._c.show_description); }
       for (const e of evs) html += eventRowHtml(e, d0, d1, now, h, this._c.show_description).replace('<div class="ev', `<div data-i="${this._tapRows.push([e, d0]) - 1}" class="ev`);
     }
-    // Hibajelzés, ha egy naptár nem töltődött le (a korábbi eseményei a listában maradnak); ha mind hibás és nincs mit mutatni, ez a szöveg
+    // hibajelzés, ha egy naptár nem töltődött le (a korábbi eseményei a listában maradnak); ha mind hibás és nincs mit mutatni, ez a szöveg
     const F = this._failed || [], allFailed = F.length && F.length === this._c.calendars.length;
-    const erHtml = F.length ? `<div class="er"><ha-icon icon="mdi:calendar-alert"></ha-icon><span>${allFailed ? "A naptár most nem érhető el" : `${escapeHtml(F.map((c) => c.name || c.entity).join(" és "))} naptára most nem érhető el`}</span></div>` : "";
-    // Változatlan lista és méret mellett nem íródik újra
+    const erHtml = F.length ? `<div class="er"><ha-icon icon="mdi:calendar-alert"></ha-icon><span>${allFailed ? "A naptár most nem érhető el" : `${escapeHtml(F.map((c) => c.name || c.entity).join(" és "))} naptára most nem érhető el`}${offlineNote(h)}</span></div>` : "";
+    // változatlan lista és méret mellett nem íródik újra
     const listKey = [monthBtn, html, erHtml, this._fillHeight, this._fillExact, this._trRoom, this._c.visible_days].join("\u0001");
     if (listKey === this._listKey && card.firstElementChild) return;
     this._listKey = listKey;
     this._transientH = 0; // csak a kitöltős ág állítja (lásd ott)
-    // Üres listánál (és ha minden naptár hibás) a szöveg a „Ma” fejléc alatt – a fejléc miatt a lista sosem üres, ezért külön ág kell az „üres” és a
-    // „nem érhető el” szövegnek
-    if (!html) { card.innerHTML = monthBtn + (allFailed ? `<div class="none">A naptár most nem érhető el</div>` : `<div class="none">Nincs esemény a következő ${this._c.days} napban</div>${erHtml}`); return; }
-    // a lista max_events esemény magas (visible_days megadásakor: annyi nap), a többi görgethető; a percenkénti
-    // újrarajzolás nem ugrik vissza a tetejére
+    // üres listánál (és ha minden naptár hibás) a szöveg a „Ma” fejléc alatt – a fejléc miatt a lista sosem üres, ezért külön ág kell az
+    // „üres” és a „nem érhető el” szövegnek
+    if (!html) { card.innerHTML = monthBtn + (allFailed ? `<div class="none">A naptár most nem érhető el${offlineNote(h)}</div>` : `<div class="none">Nincs esemény a következő ${this._c.days} napban</div>${erHtml}`); return; }
+    // a lista max_events esemény magas (visible_days megadásakor: annyi nap,), a többi görgethető;
+    // a percenkénti újrarajzolás nem ugrik vissza a tetejére
     const top = card.querySelector(".ls")?.scrollTop ?? 0;
     card.innerHTML = `<div class="ls sc">${monthBtn}${html}</div>${erHtml}`;
     const ls = card.firstElementChild, vd = +this._c.visible_days || 0;
@@ -403,11 +458,11 @@ export class HouseCalendarCard extends HouseCard {
       }
       return;
     }
-    const evEls = ls.querySelectorAll(".ev");
+    const evEls = ls.querySelectorAll(".ev, .tk");
     if (this._c.fill && this._fillHeight > 0) {
-      // A lista annyi egész eseményig ér, amennyi a kártya megadott magasságába (a keret és a fejléc után) belefér. A hibasor (.er) nem növeli a
-      // kártyát – a lista a hibasor nélküli magasságánál ennyivel alacsonyabb (az alja elhalványul, görgethető). Ha a hibasor a lista alá kerülne,
-      // a kártya ~20 px-szel nőne, és a 3D-s ház a hiba idejére lejjebb ugrana
+      // a lista annyi egész eseményig ér, amennyi a kártya megadott magasságába (a keret és a fejléc után) belefér
+      // a hibasor (.er) nem növeli a kártyát – a lista a hibasor nélküli magasságánál ennyivel alacsonyabb (az alja
+      // elhalványul, görgethető). Ha a hibasor a lista alá kerülne, a kártya ~20 px-szel nőne, és a 3D-s ház a hiba idejére lejjebb ugrana
       const er = card.querySelector(".er"), es = er && getComputedStyle(er), erH = er ? er.offsetHeight + (parseFloat(es.marginTop) || 0) + (parseFloat(es.marginBottom) || 0) : 0;
       const room = this._fillHeight - (this.offsetHeight - ls.offsetHeight - erH);
       let lh = ls.scrollHeight;
@@ -416,10 +471,10 @@ export class HouseCalendarCard extends HouseCard {
         for (const el of evEls) { const b = el.offsetTop - ls.offsetTop + el.offsetHeight + 4; if (b <= room) fit = b; else break; }
         lh = (!this._fillExact && fit) || Math.max(40, room);
       }
-      // Ha a hibasor a lista mellett is belefér a kitöltési magasságba (rövid lista, ill. az egész eseményekig vágott lista alatti maradék) és a keret szerint is van
-      // alatta hely (setTransientRoom), a lista nem rövidül – különben mindig a hibasornyival (20 px) rövidebb lenne, és 1 eseménynél az egyetlen esemény csak félig
-      // látszana (45 px-ből 29). A kártya ilyenkor a hibasornyival magasabb; ezt a keret átmenetinek veszi (transientHeight → layout.js _infoTransient): a 3D-s ház és
-      // a kicsi szint nem mozdul. Ha nem fér el, marad a lista rövidítése (a kártya magassága változatlan)
+      // ha a hibasor a lista mellett is belefér a kitöltési magasságba (rövid lista, ill. az egész eseményekig vágott lista
+      // alatti maradék) és a keret szerint is van alatta hely (setTransientRoom), a lista nem rövidül – különben mindig a hibasornyival (20 px) rövidebb lenne, így
+      // 1 eseménynél az egyetlen esemény csak félig látszott (45 px-ből 29). A kártya ilyenkor a hibasornyival magasabb; ezt a keret átmenetinek veszi
+      // (transientHeight → layout.js _infoTransient): a 3D-s ház és a kicsi szint nem mozdul. Ha nem fér el, marad a lista rövidítése (a kártya magassága változatlan)
       const keep = erH > 0 && lh + erH <= room && erH <= (this._trRoom ?? Infinity);
       this._transientH = keep ? erH : 0;
       if (lh < ls.scrollHeight || (erH && !keep)) {

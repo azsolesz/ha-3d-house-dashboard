@@ -1,27 +1,28 @@
-// A riasztó (Alarmo) kezelése: a dokk gombja (állapot, visszaszámlálás), élesítés és kikapcsolás PIN-kóddal.
+// house-dashboard-impl – a riasztó (Alarmo): a dokk gombja (állapot, visszaszámlálás), élesítés, kikapcsolás PIN-nel.
 import { animate, pop } from "../common/animations.js";
 import { escapeHtml } from "../common/data.js";
 import { callService, callServiceResponse, wsDown } from "../common/ha-compat.js";
 import { E as Ent } from "../common/model/entities.js";
 
-// Az élesítő ablak módonként élőben mutatja, mi lesz a most nyitva lévő ajtókkal és ablakokkal. Az Alarmo beállítása, amelyre a kód épül: egyetlen terület
-// („Ház”); Távol módban a kilépési késleltetés 60 mp, Éjszaka módban 30 mp; a 13 nyitásérzékelő mindkét módban figyel, kilépési késleltetéssel (élesedés
-// közben lehet nyitva, a késleltetés végén dől el: ami akkor nyitva van, azzal az élesítés elmarad – „Nem élesedett – nyitva: … · Mégis”). Éjszaka módban az
-// alábbi 7 érzékelő kimaradhat (auto_bypass: ha az élesedés végén nyitva van, kikapcsolásig nem figyeli). A nem elérhető érzékelőt az Alarmo zártnak veszi
-// (trigger_unavailable: false), az nem akadály. Az Alarmo átállításakor ezt a három állandót is igazítani kell, mert a hass objektumban nem látszanak.
+// az élesítő ablak módonként élőben
+// mutatja, mi lesz a most nyitott ajtókkal / ablakokkal. Az Alarmo beállítása (.storage/alarmo.storage, ellenőrizve): egy terület („Ház”);
+// Távol: kilépés 60 mp, Éjszaka: 30 mp; a 13 nyitásérzékelő mindkét módban figyel, kilépési késleltetéssel (élesedés közben lehet nyitva, a kilépési idő
+// végén dönt: ami akkor nyitva van, azzal az élesítés elmarad – „Nem élesedett – nyitva: … · Mégis”); Éjszaka módban az alábbi 7 kimaradhat (auto_bypass:
+// ha az élesedés végén nyitva van, kikapcsolásig nem figyeli). A nem elérhető érzékelőt az Alarmo zártnak veszi (trigger_unavailable: false), az nem akadály.
+// Az Alarmo átállításakor ezt a három állandót is igazítani kell (a hass-ban nem látszik)
 const ALARM_NIGHT_SKIP = new Set([Ent.contactBalcony, Ent.contactHall,
   Ent.contactChildLeft, Ent.contactChildRight,
   Ent.contactGuest1, Ent.contactGuest2, Ent.contactStudy]);
 const ALARM_EXIT_S = { away: 60, night: 30 };
 // A kivételek összefoglalója: a háló és a gyerekszoba a földszinten van, mellettük az emelet minden nyitásérzékelője (common/data.js ROOMS).
 const ALARM_NIGHT_RULE = "Nyitva hagyható: háló, gyerekszoba, emelet";
-// a PIN-billentyűzet hossza a HA-tól: a szkript (scripts_titkos.yaml) a secrets.yaml riasztókódjának hosszát adja, a kódot nem – így kódcsere után a
-// dashboardon nincs mit átállítani. A tablet megjegyzi (csak a számot), hogy újraindulás után is azonnal jó legyen
+// a PIN-billentyűzet hossza a HA-tól: a szkript (scripts_titkos.yaml) a secrets.yaml riasztókódjának hosszát adja,
+// a kódot nem – így kódcsere után a dashboardon nincs mit átállítani. A tablet megjegyzi (csak a számot), hogy újraindulás után is azonnal jó legyen
 const PIN_LEN_SCRIPT = "dashboard_alarm_pin_length";
 const PIN_LEN_KEY = "haz-render-card:alarmpinlen";
 const validPinLen = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 4 && n <= 8 ? n : 0; };
 
-// Önálló rész: a saját állapota a gomb utolsó állapota, a visszaszámlálás és az élesítési mód; a kerettel a host felületen át beszél
+// Önálló rész: a saját állapota a gomb utolsó állapota, a visszaszámlálás és az élesítési mód; a kerettel a host felületen beszél
 // (house-dashboard.js _alarm). Nyilvános: render, toggle, arm, disarm, dispose.
 /**
  * @typedef {object} AlarmControlHost
@@ -62,7 +63,7 @@ export class AlarmControl {
     if (!hass || now - this._pinLenAt < 10000) return;
     this._pinLenAt = now;
     callServiceResponse(hass, "script", PIN_LEN_SCRIPT, {}).then((r) => {
-      const n = validPinLen(r?.len);
+      const n = validPinLen(/** @type {{ len?: unknown } | null} */ (r)?.len);
       if (!n) return; // a szkript nincs meg / nem válaszolt: marad a régi
       this._pinLenHa = n;
       try { localStorage.setItem(PIN_LEN_KEY, String(n)); } catch (e) { /* privát mód: csak ebben a betöltésben él */ }
@@ -73,7 +74,7 @@ export class AlarmControl {
   dispose() { clearInterval(this._countdown); this._countdown = null; }
 
   // ---- riasztó (Alarmo) ----
-  // a hátralévő késleltetés (mp) és a teljes hossza: élesedéskor a kilépési, belépéskor a belépési idő
+  // a hátralévő késleltetés (mp) és a teljes hossza – élesedéskor a kilépési, belépéskor a belépési idő
   _delayLeft(s) {
     const d = +s?.attributes.delay || 0;
     if (!d) return null;
@@ -92,12 +93,12 @@ export class AlarmControl {
     const M = {
       disarmed: ["mdi:shield-off-outline", "Riasztó", ""],
       arming: ["mdi:shield-sync-outline", "Élesedik", "arming"],
-      // élesítve a felirat mindig „Riasztó”; a módot az ikon (lakat / hold …) és a lencse színe mutatja
+      // élesítve a felirat mindig „Riasztó” – a módot az ikon (lakat / hold …) és a lencse színe mutatja
       armed_away: ["mdi:shield-lock", "Riasztó", "on"],
       armed_night: ["mdi:shield-moon", "Riasztó", "on nt"],
       armed_home: ["mdi:shield-home", "Riasztó", "on"],
       armed_vacation: ["mdi:shield-airplane", "Riasztó", "on"],
-      armed_custom_bypass: ["mdi:shield-half-full", "Riasztó", "on"], // a HA többi szabványos állapota is szerepel (az Alarmo jelenleg nem használja)
+      armed_custom_bypass: ["mdi:shield-half-full", "Riasztó", "on"], // a HA többi szabványos állapota is (az Alarmo most nem használja)
       disarming: ["mdi:shield-sync-outline", "Kikapcsol", "arming"],
       pending: ["mdi:shield-alert-outline", "Kapcsold ki", "pend"],
       triggered: ["mdi:shield-alert", "RIASZTÁS", "trig"],
@@ -109,12 +110,12 @@ export class AlarmControl {
       if (changed && !this._host.reducedMotion()) { this._animate(b, prev, v); setTimeout(() => gi.setAttribute("icon", ic), 230); }
       else gi.setAttribute("icon", ic);
     }
-    // Élesítve (és élesedés közben) kis „Éles” címke látszik az ikon sarkában, a felirat pedig mindig „Riasztó”. A
-    // címke megjelenéskor felpattan (pop); a régi kinézetben rejtett (styles.js).
+    // élesítve (és élesedés közben) kis „Éles” címke az ikon sarkában
+    // (a felirat mindig „Riasztó”). Megjelenéskor felpattan (pop), a régi kinézetben rejtve (styles.js)
     const md = b.querySelector(".md");
     if (md) {
-      // A mód neve helyett „Éles” áll: a módot az ikon (lakat / hold) és a szín (arany / kék) mutatja. Élesedés közben nincs címke,
-      // mert még nem éles (a felirat „Élesedik · N”).
+      // a mód neve helyett „Éles” – a módot az ikon (lakat / hold) és a szín (arany / kék) mutatja.
+      // Élesedés közben nincs címke (még nem éles; a felirat „Élesedik · N”)
       const t = v?.startsWith("armed_") ? "Éles" : "";
       if (md.textContent !== t) {
         const was = md.textContent;
@@ -122,9 +123,8 @@ export class AlarmControl {
         if (t && !was) setTimeout(() => pop(md), changed ? 520 : 0); // élesedéskor, az ikon „bekattanása” után
       }
     }
-    // Telefonon a keskeny dokk 55–61 px-es gombján a „Kapcsold ki · 41” és az „Élesedik · 55” felirat levágódna („Kapcs…”), ezért ott csak a hátralévő
-    // idő látszik („41 mp”). Az állapotot a gomb színe, ikonja és a lencse mutatja, belépéskor a PIN-ablak címe is. A „RIASZTÁS” sem férne ki, ott
-    // „Riasztás” áll.
+    // telefonon (keskeny dokk, 55–61 px-es gomb) a „Kapcsold ki · 41” / „Élesedik · 55” levágódott („Kapcs…”) – ott csak a hátralévő
+    // idő („41 mp”); az állapotot a gomb színe, ikonja és a lencse mutatja, belépéskor a PIN-ablak címe is. A „RIASZTÁS” sem fért ki: ott „Riasztás”.
     const lbEl = b.querySelector(".lb"), tick = () => {
       const l = this._delayLeft(s), cd = l && (v === "arming" || v === "pending"), nw = this._host.frame()?.classList.contains("narrow");
       lbEl.textContent = cd ? (nw ? `${l.left} mp` : `${lbl} · ${l.left}`) : nw && v === "triggered" ? "Riasztás" : lbl;
@@ -143,10 +143,10 @@ export class AlarmControl {
         this._progressAnim = pg.animate(/* valós idejű visszaszámlálás: szándékosan nem a közös animate() (a sebesség-szorzó elrontaná) */ [{ transform: `scaleX(${x0})` }, { transform: `scaleX(${x1})` }], { duration: Math.max(0, (l.d - l.el) * 1000), easing: "linear", fill: "forwards" });
       }
     } else if (v !== "arming" && v !== "pending") { this._progressKey = null; this._progressAnim?.cancel(); this._progressAnim = null; }
-    // Az élesítés követése a kilépési idő végéig. Az Alarmo a nyitva maradt, de kilépési késleltetéses ajtót vagy ablakot (itt mindegyik ilyen) az
-    // élesedés alatt eltűri, és csak a 30 / 60 mp végén esik vissza „disarmed” állapotba open_sensors-szal. Ilyenkor a dashboard nem vált szó nélkül
-    // vissza „Riasztó”-ra: az arming → disarmed átmenet nyitott érzékelőkkel „Nem élesedett – nyitva: … · Mégis” üzenetet jelent. (Kikapcsoláskor –
-    // PIN-nel vagy telefonról – az Alarmo törli az open_sensors-t, ezért az nem számít sikertelen élesítésnek.)
+    // az élesítés követése a kilépési idő végéig. Az Alarmo a nyitva maradt, de kilépési késleltetéses ajtót / ablakot (itt
+    // mindegyik ilyen) az élesedés alatt eltűri, és csak a 30 / 60 mp végén esik vissza „disarmed”-re, open_sensors-szal – ilyenkor a dashboard nem vált
+    // szó nélkül vissza „Riasztó”-ra: arming → disarmed nyitott érzékelőkkel = „Nem élesedett – nyitva: … · Mégis”.
+    // (Kikapcsoláskor – PIN, telefon – az Alarmo törli az open_sensors-t, így az nem számít sikertelen élesítésnek.)
     if (v === "arming" && s.attributes.arm_mode) this._armingMode = String(s.attributes.arm_mode).replace(/^armed_/, "");
     if (changed && prev === "arming" && v === "disarmed") {
       const op = Object.keys(s.attributes.open_sensors || {});
@@ -205,10 +205,10 @@ export class AlarmControl {
     if (s.state === "disarmed") this._armDialog(); else this.disarm();
   }
 
-  // Élesítés: a mód megadása (kód nélkül). A fejléc a nyitott ajtókat és ablakokat sorolja (vagy „Minden ajtó és ablak zárva”), módonként pedig a kilépési
-  // időt és az ítéletet: Távol – nyitott nyílászárónál „Mindent csukj be”, különben „Mindenki elmegy”; Éjszaka – „Csukd be: …” (ami miatt nem élesedne) és
-  // „Kimarad: …” (amit nem fog figyelni), különben a szabály. Az ablak nyitva létekor másodpercenként frissül (a keret állapotrajzán kívül: ott a hass a
-  // figyelő Proxy, és az összes állapot olvasása minden frissítéskor teljes újrarajzolást indítana). Csak változáskor ír, a sorok nem zsugorodnak.
+  // élesítés: mód választása (kód nélkül). a fejléc a nyitott ajtókat / ablakokat sorolja (vagy „Minden ajtó és ablak zárva”), módonként a kilépési idő és
+  // az ítélet: Távol – nyitottnál „Mindent csukj be”, különben „Mindenki elmegy”; Éjszaka – „Csukd be: …” (ami miatt nem élesedne) és „Kimarad: …” (amit nem
+  // fog figyelni), különben a szabály. Az ablak nyitva létekor másodpercenként frissül (a keret állapotrajzán kívül: ott a hass a figyelő Proxy, az összes
+  // állapot olvasása minden frissítéskor teljes rajzot indítana); csak változáskor ír, a sorok nem zsugorodnak
   _armDialog() {
     const h = this._host.hass(), btn = this._host.frame().querySelector(".db.alarm");
     /** @type {any} */ (this._host.frame().querySelector(".pin"))?._close?.(true);
@@ -276,15 +276,15 @@ export class AlarmControl {
 
   async arm(mode, force = false) {
     const e = this._host.config().alarm, nm = mode === "night" ? "Éjszaka" : "Távol";
-    // A hívás előtti állapot. Egy korábbi sikertelen kísérlet után a „disarmed” állapotban bent marad az open_sensors. Ez nem számít, különben az
-    // első körben „Nem élesedett – nyitva: …” üzenet jelenne meg, miközben az Alarmo már élesedik; csak a hívás után frissült állapot számít.
+    // a hívás előtti állapot. Egy korábbi sikertelen kísérlet után a „disarmed” állapotban bent marad az open_sensors – ez nem
+    // számít (különben az első körben „Nem élesedett – nyitva: …” lenne belőle, miközben az Alarmo már élesedik); csak a hívás után frissült állapot
     const before = this._host.hass().states[e], fresh = (s) => !!s && s !== before && !(before && s.last_updated && s.last_updated === before.last_updated);
     this._armingMode = mode; // a kilépési idő végi visszaesés „Mégis” gombjához (az élesedő állapot arm_mode-ja felülírja)
     if (!(await callService(this._host.hass(), "alarmo", "arm", { entity_id: e, mode, ...(force ? { force: true } : {}) }, undefined,
       (err) => this._host.showToast(`Élesítés sikertelen: ${err?.message || "hiba"}`)))) return;
-    // Legfeljebb 4 mp-ig vár, amíg az Alarmo elindul (arming / armed_*), vagy jelzi a nyitott érzékelőket. A 4 mp-et faliórával méri, nem 40 ×
-    // 100 ms-mal: terhelt böngészőben az időzítők a hosszú képkockák között futnak, így a várakozás perceken át is tarthatna. A késve érkező
-    // élesedést és a kilépési idő végi visszaesést a gomb állapotrajza követi.
+    // fix 1,2 mp helyett legfeljebb 4 mp-ig vár, amíg az Alarmo elindul (arming / armed_*) vagy jelzi a nyitott érzékelőket
+    // a 4 mp faliórával mérve (40 × 100 ms helyett: terhelt böngészőben az időzítők a hosszú képkockák között futnak, így a
+    // várakozás perceken át is tarthatott); a késve érkező élesedést és a kilépési idő végi visszaesést a gomb állapotrajza követi
     let s;
     for (const t0 = Date.now(); ;) {
       s = this._host.hass().states[e];
@@ -300,12 +300,25 @@ export class AlarmControl {
       this._host.showToast(`Riasztó: ${nm} – az élesítés elküldve, a riasztó még nem válaszolt`);
       return;
     }
+    if (wsDown(this._host.hass()) || !fresh(s) || ["unknown", "unavailable"].includes(s?.state)) {
+      this._host.showToast("A riasztó állapota nem ellenőrizhető. Ellenőrizd az élesítést.");
+      return;
+    }
+    if (s.state === "arming") {
+      const delay = Number(s.attributes.delay);
+      this._host.showToast("Élesítés folyamatban" + (delay > 0 ? " · " + delay + " mp" : ""));
+      return;
+    }
+    if (s.state !== "armed_" + mode) {
+      this._host.showToast(s.state === "triggered" ? "A riasztó bejelzett" : "A riasztó nem a kért módot igazolta vissza.");
+      return;
+    }
     const by = (s?.attributes.bypassed_sensors || []).map((x) => this._sensorName(x));
-    this._host.showToast(`Riasztó: ${nm}${s?.state === "arming" ? ` – ${s.attributes.delay || ""} mp a távozásra` : ""}${by.length ? ` · kihagyva: ${by.join(", ")}` : ""}`);
+    this._host.showToast(`Riasztó: ${nm}${by.length ? ` · kihagyva: ${by.join(", ")}` : ""}`);
   }
 
-  // Sikertelen élesítés (azonnal vagy a kilépési idő végén): a gomb megrázkódik, a telefon rezeg, és buborék jelenik meg a nyitva maradt
-  // érzékelőkkel és a „Mégis” gombbal (force: a nyitottakat kihagyva élesít).
+  // sikertelen élesítés (azonnal, vagy a kilépési idő végén): a gomb megrázkódik, rezgés, buborék a nyitva maradt érzékelőkkel és
+  // a „Mégis” gombbal (force: a nyitottakat kihagyva élesít)
   _armFailed(sensors, mode) {
     const op = sensors.map((x) => this._sensorName(x)), b = this._host.frame()?.querySelector(".db.alarm");
     if (!this._host.frame()) return;
@@ -335,7 +348,7 @@ export class AlarmControl {
       verify: async (code) => {
         // null: nem derült ki, jó-e a kód (a hívás nem ment el, vagy közben megszakadt a kapcsolat) – ne „Hibás PIN” legyen a felirat
         if (wsDown(this._host.hass()) || !(await callService(this._host.hass(), "alarmo", "disarm", { entity_id: e, code }))) return null;
-        // Az Alarmo hibás kódnál nem dob hibát, csak nem kapcsol ki, ezért az állapotra várunk (4 mp, hogy terhelt HA-n se jelenjen meg téves „Hibás PIN”).
+        // az Alarmo hibás kódnál nem dob hibát, csak nem kapcsol ki – az állapotra várunk (4 mp: terhelt HA-n se legyen téves „Hibás PIN”)
         for (let i = 0; i < 40; i++) { if (this._host.hass().states[e]?.state === "disarmed") return true; await new Promise((r) => setTimeout(r, 100)); }
         return wsDown(this._host.hass()) ? null : false;
       },

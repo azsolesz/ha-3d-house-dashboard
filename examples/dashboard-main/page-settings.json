@@ -246,7 +246,7 @@
             },
             {
               "e": "automation.house_automation_7",
-              "name": "Jarvis halk, amíg Bence alszik",
+              "name": "Nabu halk, amíg Bence alszik",
               "sub": "A hangasszisztens 30%-on szól, a zenét nem érinti",
               "icon": "mdi:account-voice"
             },
@@ -259,7 +259,7 @@
             },
             {
               "e": "switch.house_switch",
-              "name": "Jarvis mikrofon némítva",
+              "name": "Nabu mikrofon némítva",
               "sub": "Bekapcsolva nem hallgat az ébresztő szóra",
               "icon": "mdi:microphone-off"
             }

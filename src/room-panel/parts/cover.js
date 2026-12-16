@@ -1,5 +1,5 @@
-// Szobapanel – redőny: mozgásirány, élő állapot, a cél jelzése és a rajz. A HouseRoomPanelView metódusai szó szerint ide kerültek; a
-// room-panel.js fűzi vissza (common/mixins.js: applyMixins).
+// Szobapanel – redőny: mozgásirány, élő állapot, a cél jelzése és a rajz.
+// A HouseRoomPanelView metódusai szó szerint ide költöztek; a room-panel.js fűzi vissza (common/mixins.js: applyMixins).
 import { coverMotion, coverGlassOpen } from "../../common/cover-motion.js";
 
 export class RoomPanelCoverMixin {
@@ -22,15 +22,15 @@ export class RoomPanelCoverMixin {
   }
 
   // ---- redőny kijelzése: p = 0 (lent) … 100 (fent); a redőny a nyitottsággal arányosan csúszik fel a tokjába ----
-  // Menet közben képkockánként a redőny-rajz és a felirat százaléka a modell szerint változik (húzás közben, és amíg a húzással kért cél vár
-  // – _coverPending –, nem nyúl hozzá; a .6 mp-es átmenet ilyenkor ki van kapcsolva: .cv2.mov).
+  // menet közben képkockánként a redőny-rajz és a felirat százaléka a modell szerint (húzás közben, és amíg a húzással kért cél
+  // vár – _coverPending –, nem nyúl hozzá; a .6 mp-es átmenet ilyenkor ki van kapcsolva: .cv2.mov)
   _coverLive() {
     if (this._cmOff) return;
     const cm = coverMotion();
     this._cmOff = cm.onFrame(() => {
       const sr = this.shadowRoot, e = this._c?.cover, cv = sr?.querySelector(".cv2");
       if (!cv || !e || this._dragging?.()) return;
-      // Megálláskor teljes rajz – különben a felirat, az aria és a gombok a következő hass-frissítésig (akár 20 mp) a menet közbeniek maradnának.
+      // megálláskor teljes rajz – különben a felirat, az aria és a gombok a következő hass-frissítésig (akár 20 mp) a menet közbeniek maradnának
       if (!cm.moving(e)) { if (this._cmMoving) { this._cmMoving = false; this._render(); } return; }
       const p = Math.round(cm.pos(e));
       if (p === this._coverPos) return;

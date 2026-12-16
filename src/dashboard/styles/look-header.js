@@ -7,7 +7,8 @@ export const LOOK_HEADER_CSS = `
       .hb:active { transform: scale(.96); }
       /* jelez: színezett üveg + belső gyűrű (a régi színes keret helyett) */
       .hb.crit { color: #f59a8f; background: ${tint("var(--d-crit)", ".20")}; box-shadow: inset 0 0 0 1px rgba(var(--d-crit), .5), var(--d-glass-sh); }
-      /* a kritikus csengő gyűrűje a megjelenés után hat kört fut (mint a riasztó-csempe lélegzése), utána a piros színezés és a belső gyűrű jelez tovább (nyugalomban semmi nem mozog) */
+      /* a kritikus csengő gyűrűje a megjelenés után hat kört fut (mint a riasztó-csempe lélegzése), utána a
+         piros színezés és a belső gyűrű jelez tovább (nyugalomban semmi nem mozog) */
       .hb.crit::after { animation-iteration-count: 6; }
       /* jelvény: arany, sötét szám (kritikusnál piros, fehér szám) */
 

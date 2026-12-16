@@ -8,16 +8,18 @@ import { adoptSharedStyles } from "../common/design.js";
 import { coverMotion, coverGlassOpen, coverModuleForGlass } from "../common/cover-motion.js"; // a rajz az üveghez képest (kilátás)
 import { E } from "../common/model/entities.js";
 
+// =====================================================================================================================
 // house-covers-card – a Redőnyök oldal: egy kártya az egész oldalra.
-// Felül összegzés (a redőnyök állása kis oszlopokban, Mind fel / Mind le, a mai menetrend idősávon: felhúzás, lehúzás, most
-// Automatika és Napvédelem kapszula → more-info), alatta szintenként a szobák: élethű ablak kívülről (vakolható tok, fehér alumínium lamellák, fehér keret, antracit párkány
+// Felül összegzés (a redőnyök állása kis oszlopokban, Mind fel / Mind le, a mai menetrend idősávon: felhúzás, lehúzás, most;
+// Automatika és Napvédelem kapszula → more-info), alatta szintenként a szobák: élethű ablak kívülről (vakolható tok, fehér alumínium lamellák, fehér keret, antracit párkány,
 // a nap állása szerinti ég az üvegen, nyitott redőnynél fény a csempén), az ablakon függőleges húzással tetszőleges állás
 // (5 %-os lépés, a cél szaggatott vonallal látszik, amíg oda nem ér), alatta ▲ ■ ▼. A szint fejlécében a szint redőnyei
 // együtt (▲ | ▼: mint a dokkban – mozgás közben a túloldali gomb a stop).
 // Teljesítmény: nyugalomban nincs animáció (a nyíl csak mozgás közben úszik); rajzolás csak a figyelt entitások változásakor
 // és percenként (a „most” jel és az „… óta” felirat).
-// Beállítás: { type: custom:house-covers-card, group?: cover.unit_10_shutter, open_time?, close_time? (timestamp szenzorok)
+// Beállítás: { type: custom:house-covers-card, group?: cover.unit_11_shutter, open_time?, close_time? (timestamp szenzorok),
 //   automation?, sun_guard? (input_number), floors: [{ name, covers: [{ entity, name? }] }] }
+// =====================================================================================================================
 const ICON_SVG = {
   up: `<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>`,
   down: `<svg viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>`,
@@ -30,9 +32,9 @@ const coverPosition = (st) => {
   return typeof p === "number" ? Math.max(0, Math.min(100, Math.round(p))) : st?.state === "open" ? 100 : 0;
 };
 const stateDirection = (st) => (st?.state === "opening" ? "up" : st?.state === "closing" ? "dn" : "");
-// A redőnyök (Zigbee) a mozgást szaggatottan jelentik: „closing” 0,3 mp, utána ~5 mp „closed”, majd újra „closing”, amíg megy. Ezért a
-// sensor.<név>_moving (forward = fel, reverse = le) is számít: a váltása után legfeljebb 30 mp-ig mozgásnak vesszük, hacsak a redőny már a
-// végállásban van, vagy azóta a kártyán megállították (a moving szenzor csak ~120 mp múlva áll vissza „stop”-ra).
+// a redőnyök (Zigbee) a mozgást szaggatottan jelentik: „closing” 0,3 mp, utána ~5 mp „closed”, majd újra „closing”, amíg megy.
+// Ezért a sensor.<név>_moving (forward = fel, reverse = le) is számít: a váltása után legfeljebb 30 mp-ig mozgásnak vesszük, hacsak
+// a redőny már a végállásban van, vagy azóta a kártyán megállították (a moving szenzor csak ~120 mp múlva áll vissza „stop”-ra).
 const MOVING_WINDOW_MS = 30000;
 const movingSensorOf = (e) => e.replace(/^cover\./, "sensor.") + "_moving";
 const formatHM = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -84,7 +86,7 @@ export class HouseCoversCard extends HouseCard {
           <div class="cap sm">${btn("open", "up", `${f.name || ""}: fel`)}${btn("close", "down", `${f.name || ""}: le`)}</div></div>
         <div class="grid">${f.covers.map(tile).join("")}</div></section>`).join("")}</div>`;
     this._bind();
-    // A menetrend sávjának szélessége kell a „most” és a menetjel ütközéséhez – rejtett oldalon 0, ezért megjelenéskor / átméretezéskor újrarajzol
+    // a menetrend sávjának szélessége kell a „most” és a menetjel ütközéséhez – rejtett oldalon 0, ezért megjelenéskor / átméretezéskor újrarajzol
     this.observeResize("tt", this.shadowRoot.querySelector(".tt"), () => this._render());
     if (this._hass) this._render();
   }
@@ -108,15 +110,15 @@ export class HouseCoversCard extends HouseCard {
   // a húzás is véget ér: levett elemnél az elengedés eseménye nem jön meg, és a kártya húzás közben nem frissülne többé
   disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); clearTimeout(this._moveTimer); this._cmOff?.(); this._cmOff = null; this._dragCancel?.(); }
 
-  // A cél (modul %), ha eltér a mostani állástól: a felületen kért (amíg a redőny el nem indul felé), vagy amíg mozog, a modellé
+  // a cél (modul %), ha eltér a mostani állástól: a felületen kért (amíg a redőny el nem indul felé), vagy amíg mozog, a modellé
   _goalOf(e, p) {
     const cm = coverMotion(), dt = this._dragTargets[e];
     const g = cm.moving(e) ? Math.round(cm.target(e)) : dt && Date.now() - dt.t < 6000 ? dt.p : null;
     return g != null && Math.abs(g - p) > 1 ? g : null;
   }
 
-  // Menet közben képkockánként frissül a mozgó redőnyök csempéje (a redőny-rajz, a százalék, a fény) és a fejléc sávja a modell szerint; a .9
-  // mp-es átmenet ilyenkor ki van kapcsolva (.mv), hogy ne késsen. Húzás közben nem nyúl hozzá
+  // menet közben képkockánként a mozgó redőnyök csempéje (a redőny-rajz, a százalék, a fény) és a fejléc sávja a modell szerint;
+  // a .9 mp-es átmenet ilyenkor ki van kapcsolva (.mv), hogy ne késsen. Húzás közben nem nyúl hozzá
   _coverFrame() {
     const r = this.shadowRoot, cm = coverMotion();
     if (!r || this._drag || !this._hass) return;
@@ -148,7 +150,7 @@ export class HouseCoversCard extends HouseCard {
     return d;
   }
 
-  // A közös hívón át (common/ha-compat: callService) – a HA hibájánál a koppintott gomb (húzásnál a redőny csempéje: el) megrázkódik
+  // a közös hívón át (common/ha-compat: callService) – a HA hibájánál a koppintott gomb (húzásnál a redőny csempéje: el) megrázkódik
   _call(svc, entity_id, data = {}, el) {
     navigator.vibrate?.(8);
     if (svc === "stop_cover") coverMotion().stop(entity_id); // a rajz azonnal megáll, nem fut túl
@@ -160,7 +162,7 @@ export class HouseCoversCard extends HouseCard {
     const dir = new Map(ents.map((e) => [e, this._moveDirection(e)])), mv = ents.filter((e) => dir.get(e));
     const up = mv.some((e) => dir.get(e) === "up"), dn = mv.some((e) => dir.get(e) === "dn"), svc = a === "open" ? "open_cover" : "close_cover";
     if ((a === "open" && dn) || (a === "close" && up)) { mv.forEach((e) => (this._stopAt[e] = Date.now())); this._call("stop_cover", mv, {}, el); this._render(); return; }
-    // Ha néhány már arra megy, a többi (álló, elérhető) kapja a parancsot
+    // ha néhány már arra megy, a többi (álló, elérhető) kapja a parancsot
     if (mv.length) { const rest = ents.filter((e) => !dir.get(e) && !isUnavailable(this._stateOf(e))); if (rest.length) this._call(svc, rest, {}, el); return; }
     const all = ents === this._all && this._c.group && this._stateOf(this._c.group) ? this._c.group : ents.filter((e) => !isUnavailable(this._stateOf(e)));
     this._call(svc, all, {}, el);
@@ -169,7 +171,7 @@ export class HouseCoversCard extends HouseCard {
   _bind() {
     const r = this.shadowRoot;
     bindTapFx(r, ".bb, .cap button, .chip"); // koppintás-hullám (közös) – Mind fel / le, szint- és szobagombok, chipek
-    // A gyökér kattintás-figyelője egyszer kerül fel (minden setConfig újabbat tenne fel: egy koppintás több parancs lenne)
+    // a gyökér kattintás-figyelője egyszer (minden setConfig újabbat tenne fel: egy koppintás több parancs lenne)
     if (!r._houseClick) {
       r._houseClick = true;
       r.addEventListener("click", (ev) => {
@@ -190,7 +192,7 @@ export class HouseCoversCard extends HouseCard {
     for (const w of r.querySelectorAll(".win")) {
       const t = w.closest(".t"), e = t.dataset.e, op = w.querySelector(".op");
       let y0 = null, p = null;
-      // Az ujj helye az üveg-rajzon (5 %-os lépések) → az üveg szabad része → a modul %-a (a mért görbe szerint)
+      // az ujj helye az üveg-rajzon (5 %-os lépések) → az üveg szabad része → a modul %-a (a mért görbe szerint)
       let g = null;
       const at = (y) => { const b = op.getBoundingClientRect(); g = Math.round((100 - Math.max(0, Math.min(1, (y - b.top) / b.height)) * 100) / 5) * 5; return coverModuleForGlass(g); };
       w.addEventListener("pointerdown", (ev) => {
@@ -203,7 +205,7 @@ export class HouseCoversCard extends HouseCard {
         if (y0 === null || (p === null && Math.abs(ev.clientY - y0) < 6)) return;
         if (p === null) { w.classList.add("drag"); t.classList.add("drg"); this._drag = true; }
         p = at(ev.clientY);
-        // Húzás közben a szaggatott CÉLVONAL megy az ujjal, a redőny-rajz a valódi helyén marad (nem ugrik vissza)
+        // húzás közben a szaggatott CÉLVONAL megy az ujjal, a redőny-rajz a valódi helyén marad
         t.classList.add("tgt"); t.style.setProperty("--tg", g); setIfChanged(t.querySelector(".tg span"), "textContent", `${p} %`);
         w.querySelector(".bub").textContent = `${p} %`;
         w.querySelector(".bub").style.top = `${op.offsetTop + op.offsetHeight * (1 - g / 100)}px`;
@@ -230,7 +232,7 @@ export class HouseCoversCard extends HouseCard {
     const now = new Date(), c = this._c;
     const sky = skyPhase(sunInfo(this._hass).elevation);
     if (this.getAttribute("sky") !== sky) this.setAttribute("sky", sky);
-    // Az állás a közös mozgásmodellből (common/cover-motion.js) jön – a parancskor nem ugrik a célra, menet közben a _coverFrame lépteti
+    // az állás a közös mozgásmodellből (common/cover-motion.js) – a parancskor nem ugrik a célra, menet közben a _coverFrame lépteti
     const cm = coverMotion();
     cm.ingest(h, this._all);
     const info = this._all.map((e) => {
@@ -317,8 +319,8 @@ export class HouseCoversCard extends HouseCard {
     day.hidden = !(to && tc && pct(tc) > pct(to));
     if (!day.hidden) { day.style.left = `${pct(to)}%`; day.style.width = `${pct(tc) - pct(to)}%`; }
     tt.querySelector(".now").style.left = `${pct(now)}%`;
-    // Ha a „most” pötty egy menet jelére csúszna (telefonon pl. „Le 16:07” 16:05-kor), a pötty elrejtőzik, és a jel kap fehér gyűrűt
-    // („most itt tartunk”)
+    // ha a „most” pötty egy menet jelére csúszna (telefonon pl. „Le 16:07” 16:05-kor), a pötty elrejtőzik, és a jel kap fehér
+    // gyűrűt („most itt tartunk”)
     const near = (d) => !!d && tt.clientWidth > 0 && Math.abs(pct(d) - pct(now)) / 100 * tt.clientWidth < 22;
     const nUp = near(to), nDn = !nUp && near(tc);
     tt.querySelector(".mk.up").classList.toggle("at", nUp); tt.querySelector(".mk.dn").classList.toggle("at", nDn);
@@ -409,18 +411,20 @@ const COVERS_CSS = `
   /* ---- szintek ---- */
   .fl { margin-top: 22px; }
   .fh { display: flex; align-items: center; gap: 12px; padding: 0 6px 0 8px; margin-bottom: 12px; }
-  /* a szint fejléce (név, összegzés, ▲/▼) a kártyákon kívül, közvetlenül az oldal hátterén állt: nappal a világos égbolt-háttéren 1,5–1,8: 1 volt a kontrasztja. Üvegsávot kap, ugyanazzal az üveggel, mint a csempék – így bármilyen háttéren úgy olvasható, mint a kártyák. */
+  /* a szint fejléce (név, összegzés, ▲/▼) a kártyákon kívül, közvetlenül az oldal hátterén állt: nappal a világos égbolt-háttéren
+     1,5–1,8 : 1 volt a kontrasztja. Üvegsávot kap, ugyanazzal az üveggel, mint a csempék – így bármilyen háttéren úgy olvasható, mint a kártyák. */
   .fh { min-height: 58px; padding: 6px 6px 6px 20px; border-radius: 999px; background: var(--house-card-bg, rgba(16,20,28,.55));
     border: 1px solid var(--house-line, rgba(255,255,255,.09)); box-shadow: var(--glass-hl, inset 0 1px 0 rgba(255,255,255,.1));
     -webkit-backdrop-filter: var(--house-blur, blur(16px) saturate(160%)); backdrop-filter: var(--house-blur, blur(16px) saturate(160%));
     clip-path: inset(0 round 999px); /* mint a csempéken: a tablet böngészőjében az elmosás különben a lekerekítésen túl is látszik */ }
-  /* a 12 px-es szintnév nappal az üvegen is legalább 4,5 : 1 (a .56-os szürkével ~3,9 volt) */
+  /* a 12 px-es szintnév nappal az üvegen is legalább 4,5 : 1 (a .56-os szürke ~3,9 lenne) */
   .fh .fs { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fh .cap { flex: none; }
   .fh h3 + .fs::before { content: "·"; margin-right: 12px; color: var(--txt-3, rgba(255,255,255,.56)); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .fl { container: nucfl / inline-size; }
-  /* széles nézetben (PC) a szintek egymás mellett, a szint csempéi kitöltik a szélességet – mind a hat ablak egy képernyőn (az auto-fill üres oszlopokat hagyna: a csempék a bal felén, az Emelet a képernyő alatt) */
+  /* széles nézetben (PC) a szintek egymás mellett, a szint csempéi kitöltik a szélességet – mind a hat ablak egy képernyőn
+     (az auto-fill üres oszlopokat hagyna: a csempék a bal felén, az Emelet a képernyő alatt) */
   @container nuc (min-width: 1100px) {
     .fls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
     .grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -445,7 +449,6 @@ const COVERS_CSS = `
   .cap button[data-a="close"].go svg, .bb[data-a="close"].go .i svg { animation-name: coverNudgeDown; }
   @keyframes coverNudgeUp { 0%, 100% { transform: translateY(2px); opacity: .4; } 50% { transform: translateY(-2px); opacity: 1; } }
   @keyframes coverNudgeDown { 0%, 100% { transform: translateY(-2px); opacity: .4; } 50% { transform: translateY(2px); opacity: 1; } }
-  @keyframes nucmv { 0%, 100% { background: rgba(var(--pearl), .30); } 50% { background: rgba(var(--pearl), .12); } }
 
   /* ---- szoba ---- */
   .t { padding: 18px 18px 18px; overflow: hidden; transition: border-color .3s, box-shadow .3s; }
@@ -462,7 +465,8 @@ const COVERS_CSS = `
   .pc b { font-size: var(--fs-xl, 34px); font-weight: 300; letter-spacing: -1px; line-height: 1; }
   .pc span { font-size: var(--fs-s, 14px); }
 
-  /* ablak kívülről: vakolható redőnytok – kívülről nem látszik, a redőny a káva tetejéből jön le fehér ablakkeret, fehér alumínium redőny a keret előtt, fehér vezetősínek, antracit párkány */
+  /* ablak kívülről: vakolható redőnytok – kívülről nem látszik, a redőny a káva tetejéből jön le;
+     fehér ablakkeret, fehér alumínium redőny a keret előtt, fehér vezetősínek, antracit párkány */
   .win { position: relative; aspect-ratio: 1.06; margin: 16px 0 18px; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
   .rv { position: absolute; inset: 0 12px 8px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #0c1118, #161d28);
     box-shadow: inset 0 3px 12px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 rgba(255,255,255,.05); }
@@ -487,7 +491,8 @@ const COVERS_CSS = `
       radial-gradient(1px 1px at 56% 10%, #fff, transparent), radial-gradient(1.2px 1.2px at 88% 40%, #fff, transparent), radial-gradient(1px 1px at 20% 48%, #fff, transparent),
       radial-gradient(1px 1px at 62% 52%, #fff, transparent), radial-gradient(1.3px 1.3px at 36% 62%, #fff, transparent); }
   /* a redőnypáncél: fehér alumínium lamellák, alul a záróléc gumitömítéssel; állás: --p (0 = lent, 100 = fent, a tokban) */
-  .cur { position: absolute; left: 0; right: 0; top: 0; height: 100%; transform: translateY(calc(var(--pg, var(--p, 0)) * -1%)); /* pg = a valódi hely (párkányra érés) */ transition: transform .9s cubic-bezier(.3,.7,.3,1);
+  .cur { position: absolute; left: 0; right: 0; top: 0; height: 100%;
+    transform: translateY(calc(var(--pg, var(--p, 0)) * -1%)); /* --pg = a valódi hely (párkányra érés) */ transition: transform .9s cubic-bezier(.3,.7,.3,1);
     background: linear-gradient(90deg, rgba(0,0,0,.12), transparent 10%, transparent 90%, rgba(0,0,0,.12)),
       repeating-linear-gradient(180deg, #ffffff 0 1px, #f2f5f8 1px 4.5px, #dfe5eb 4.5px 8.5px, #a9b2bc 8.5px 10px); }
   .cur::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: linear-gradient(180deg, #ffffff, #d3d9e0 70%, #b7c0c9);
@@ -531,7 +536,7 @@ const COVERS_CSS = `
     .hr2 { flex-wrap: wrap; }
     .bb { padding: 0 14px 0 10px; gap: 8px; }
     .win { aspect-ratio: 1.4; }
-    /* telefonon két ablak egy sorban (egy oszlopban hat ablak kb. 4 képernyőnyi görgetés volt); a név, alatta az állás */
+    /* telefonon két ablak egy sorban (egy oszlopban hat ablak kb. 4 képernyőnyi görgetés lenne); a név, alatta az állás */
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .t { padding: 12px; }
     .t header { flex-direction: column; gap: 4px; }
@@ -540,7 +545,8 @@ const COVERS_CSS = `
     .grid .win { aspect-ratio: 1.06; margin: 10px 0 12px; }
     .grid .cap { height: 44px; }
     .hint { font-size: var(--fs-xs, 12px); padding: 6px 10px; }
-    /* páratlan számú szobánál az utolsó nem marad egyedül a sor felén: kitölti a sort, bal oldalt a név, az állás és a gombok jobbra az ablak (ugyanakkora, mint a szomszéd soroké) */
+    /* páratlan számú szobánál az utolsó nem marad egyedül a sor felén: kitölti a sort, bal oldalt a név, az állás és a gombok,
+       jobbra az ablak (ugyanakkora, mint a szomszéd soroké) */
     .grid > .t:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
       column-gap: 12px; align-items: start; }
     .grid > .t:last-child:nth-child(odd) header { grid-column: 1; grid-row: 1; }

@@ -6,20 +6,23 @@ import * as fx from "../common/animations.js";
 import { PANEL_CSS } from "../common/glass.js";
 import { adoptSharedStyles, iconOnCss } from "../common/design.js";
 
+// =====================================================================================================================
 // house-settings-card – a Beállítások oldal blokkjai (Kijelző, Automatizmusok), az Eszközök oldal kártyáinak stílusában.
 // A sorok szerkezete egyszer épül fel; állapotváltozáskor csak az érintett sor frissül (a húzott csúszkát nem írja felül).
 // Beállítás: { type: custom:house-settings-card, title, icon, rows: [
-//   { type: head, name } – alcím
-//   { e: switch.* | automation.* | input_boolean.*, name, sub?, icon } – kapcsoló (automatizmusnál: „utoljára …” is)
+//   { type: head, name }                                       – alcím
+//   { e: switch.* | automation.* | input_boolean.*, name, sub?, icon }   – kapcsoló (automatizmusnál: „utoljára …” is)
 //   { e: number.* | input_number.*, type: slider, name, sub?, icon, pct?: true, unit? } – csúszka (pct: a 0…max értéket %-ban mutatja)
-//   { e: input_datetime.*, type: time, name, sub?, icon } – időpont (óó:pp)
+//   { e: input_datetime.*, type: time, name, sub?, icon }      – időpont (óó:pp)
 //   csúszkán fmt: "offset" → órában tárolt eltolás szövegesen („pontosan”, „+15 perc”, „−1 óra 30 perc”); time_of: sensor.* (timestamp) → a leírásban „ma óó:pp”
 //   paramétersor (az automatizmus alatt, behúzva): nest: true, dep: automation.* (ha az ki van kapcsolva, a sor halványabb)
-//   { e: select.* | input_select.*, type: select, name, sub?, icon } – választó (saját lenyíló lista: nu-menu.js)
+//   { e: select.* | input_select.*, type: select, name, sub?, icon }   – választó (saját lenyíló lista: nu-menu.js)
 //   { e: select.* | input_select.*, type: segment, name, sub?, icon, labels?: { opció: felirat }, icons?: { opció: mdi:… }, options?: [...] }
-//                                                                      lencsés választó a név alatt
-//   { e: sensor.*, type: info, name, icon } – csak olvasható érték a név alatt
+//                                                                      – lencsés választó a név alatt (kevés opcióhoz, pl. Fűtés | Hűtés | Ki)
+//   { e: sensor.*, type: info, name, icon }                            – csak olvasható érték a név alatt
 //   { type: buttons, items: [{ e: button.*, name, icon, confirm?: true }] } – gombsor (confirm: második koppintásra fut)
+// ] }
+// =====================================================================================================================
 export class HouseSettingsCard extends HouseCard {
   // csak a saját nyitott listáját zárja be (a közös closeMenu bármelyik kártyáét bezárná)
   disconnectedCallback() { super.disconnectedCallback(); if (this._menuAnchor?.classList.contains("open")) closeMenu(); this._menuAnchor = null; }
@@ -96,7 +99,8 @@ export class HouseSettingsCard extends HouseCard {
       .sl { grid-template-rows: auto auto; row-gap: 4px; }
       .sl em { font-style: normal; min-width: 44px; text-align: right;  font-size: 15px; font-weight: 600; color: #fff; }
       .sl input { grid-column: 2 / -1; width: 100%; height: 28px; margin: 0; background: none; -webkit-appearance: none; appearance: none; --p: 50%; }
-      /* a csúszka 46 px magas érintési felületet kap (a sáv középen marad); a negatív margó miatt a sor magassága nem változik. Alul 3 px-lel a következő sor szélére ér: a z-index miatt ott is a csúszkáé (a lap fejléce, z-index 2, fölötte marad) */
+      /* a csúszka 46 px magas érintési felületet kap (a sáv középen marad); a negatív margó miatt a sor magassága nem változik.
+         Alul 3 px-lel a következő sor szélére ér: a z-index miatt ott is a csúszkáé (a lap fejléce, z-index 2, fölötte marad) */
       .sl input { height: 46px; margin: -9px 0; position: relative; z-index: 1; }
       .sl input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;  background: linear-gradient(90deg, rgb(var(--d-accent)) var(--p), var(--d-track) var(--p)); }
       .sl input::-moz-range-track { height: 6px; border-radius: 3px;  background: linear-gradient(90deg, rgb(var(--d-accent)) var(--p), var(--d-track) var(--p)); }
@@ -136,7 +140,8 @@ export class HouseSettingsCard extends HouseCard {
         color: #eef1f5; font: inherit; font-weight: 500;
         --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .2s, border-color .2s; white-space: nowrap;  height: 48px; border: 0; background: var(--d-raised); font-size: 15px; }
       .bt button:active { transform: scale(.97);  background: var(--d-pressed); }
-      /* kinézet: a sorok vonal helyett halvány kitöltésű csempék kis réssel (lista: a bekapcsolt sor nem kap gyűrűt, a kapcsoló és az ikon jelez); a bekapcsolt sor ikonköre arany, telt ikonnal; a kapcsoló, a csúszka, a választó és a gombok a szobaablak felületeit kapják (emelt kapszula, sín, árnyalt aktív) */
+      /* ---- kinézet: a sorok vonal helyett halvány kitöltésű csempék kis réssel (lista: a bekapcsolt
+         sor nem kap gyűrűt, a kapcsoló és az ikon jelez); a bekapcsolt sor ikonköre arany, telt ikonnal; a kapcsoló, a csúszka, a választó és a gombok a szobaablak felületeit kapják (emelt kapszula, sín, árnyalt aktív) ---- */
       ${PANEL_CSS}
       /* felugró ablakban (beállítás-ablak, browser_mod) a keret változói nincsenek: ott nem rajzol második üveglapot, a sorok az ablak felületén ülnek */
       ha-card { background: var(--house-card-bg, none); border-color: var(--house-line, transparent);
@@ -144,7 +149,8 @@ export class HouseSettingsCard extends HouseCard {
       .hd + .sh { margin-top: 0; }
       .r + .r { border-top: 0; margin-top: 6px; }
       ${iconOnCss(".r.on .ri", c.rows.map((x) => String(x.icon || "").replace(/^mdi:/, "")))}
-      ${iconOnCss(".seg button.on", c.rows.flatMap((x) => Object.values(x.icons || {})).map((x) => String(x).replace(/^mdi:/, "")))} /* a választó kijelölt ikonja telt */
+      ${iconOnCss(".seg button.on", c.rows.flatMap((x) => Object.values(x.icons || {})).map((x) => String(x).replace(/^mdi:/, "")))}
+        /* a választó kijelölt ikonja telt */
       .tx b { font-size: 15px; font-weight: 600; }
       /* a paramétersor az automatizmusa csempéjéhez tapad (egy blokk, 2 px-es réssel; :has nélküli böngészőben külön csempék) */
       .r.ns { margin-top: 2px; border-radius: 6px; }
@@ -190,21 +196,21 @@ export class HouseSettingsCard extends HouseCard {
       });
     }
     this._built = true;
-    // a dashboard szokásos mozgásai (nu-anim.js): koppintás-hullám; a sorok nem úsznak be (az adat azonnal látszik)
+    // a dashboard szokásos mozgásai (nu-anim.js): koppintás-hullám. a sorok nem úsznak be (az adat azonnal látszik)
     fx.bindTapFx(r, ".tg, .bt button, .pick, .seg button");
     this._fxReady = false; setTimeout(() => { this._fxReady = true; }, 600); // az első állapotbeállítás ne animáljon
   }
 
-  // lencsés választó – a lencse koppintáskor (optimistán) átúszik, a HA visszajelzésekor nem ugrik; ha 5 mp alatt nem az jön vissza (hiba), a
-  // valódi állapotra úszik vissza
+  // lencsés választó – a lencse koppintáskor (optimistán) átúszik, a HA visszajelzésekor nem ugrik; ha 5 mp alatt nem az jön vissza
+  // (hiba), a valódi állapotra úszik vissza
   _segPick(row, btn) {
     const seg = btn.closest(".seg"), el = seg.closest(".r"), btns = [...seg.querySelectorAll("button")], to = btns.indexOf(btn), from = +seg.dataset.i;
     if (to === from) return;
     this._segSet(seg, to);
     fx.lens(seg, from, to, 3);
     el._pend = { o: btn.dataset.o, until: Date.now() + 5000 };
-    clearTimeout(el._pendT);
-    el._pendT = setTimeout(() => { el._pend = null; delete this._seen[+el.dataset.r]; this._update(); }, 5100);
+    this.cancel(el._pendT);
+    el._pendT = this.later(() => { el._pend = null; delete this._seen[+el.dataset.r]; this._update(); }, 5100);
     this._call(row.e.split(".")[0], "select_option", { entity_id: row.e, option: btn.dataset.o }, seg);
   }
 
@@ -221,7 +227,8 @@ export class HouseSettingsCard extends HouseCard {
     this._call(d === "automation" ? "automation" : "homeassistant", on ? "turn_off" : "turn_on", { entity_id: row.e }, el);
   }
 
-  // a kártya hívásai a közös hívón át mennek (common/ha-compat: callService) – a HA hibájánál a koppintott kapcsoló / választó / sor (el) megrázkódik. Visszatérés: true / false (nem utasít el)
+  // a kártya hívásai a közös hívón át (common/ha-compat: callService) – a HA hibájánál a koppintott kapcsoló / választó / sor (el) megrázkódik.
+  // Visszatérés: true / false (nem utasít el)
   _call(domain, service, data, el) { return callService(this._hass, domain, service, data, undefined, () => fx.shake(el?.isConnected ? el : null)); }
 
   // megerősítést kérő gomb: első koppintás → „Biztos? Koppints újra” (3 mp-ig), második → fut
@@ -236,7 +243,7 @@ export class HouseSettingsCard extends HouseCard {
     clearTimeout(btn._t);
     btn.classList.remove("ask"); btn.classList.add("ok"); lbl.textContent = "Elküldve";
     fx.confirmFx(btn);
-    // ha a hívás nem sikerült, az „Elküldve” helyett újra a gomb neve áll (és megrázkódik: _call)
+    // ha a hívás nem sikerült, az „Elküldve” helyett újra a gomb neve (és megrázkódik: _call)
     this._call("button", "press", { entity_id: it.e }, btn).then((ok) => { if (!ok && btn.classList.contains("ok")) { clearTimeout(btn._t); btn.classList.remove("ok"); lbl.textContent = it.name; } });
     btn._t = setTimeout(() => { btn.classList.remove("ok"); lbl.textContent = it.name; }, 2000);
   }
@@ -285,7 +292,7 @@ export class HouseSettingsCard extends HouseCard {
       }
       if (row.type === "segment") {
         const seg = el.querySelector(".seg"), btns = [...seg.querySelectorAll("button")], p = el._pend;
-        if (p && (Date.now() > p.until || s?.state === p.o)) { el._pend = null; clearTimeout(el._pendT); }
+        if (p && (Date.now() > p.until || s?.state === p.o)) { el._pend = null; this.cancel(el._pendT); }
         const to = btns.findIndex((b) => b.dataset.o === (el._pend ? el._pend.o : s?.state)), from = +seg.dataset.i;
         if (to !== from) { this._segSet(seg, to); if (this._fxReady && to >= 0) fx.lens(seg, from, to, 3); }
         sm.textContent = un ? "Nem elérhető" : row.sub || "";

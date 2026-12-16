@@ -5,8 +5,8 @@ import { flightRecorderMark } from "../common/flight-recorder.js";
 import { VIEW_LABELS, VIEW_FLOOR } from "./floors.js";
 
 export class LevelSwitchMixin {
-  // a választó gombjai: a tableten a dokkban (.seg .views), telefonon a külön sávban (.nseg); csak akkor épülnek újra, ha más a nézetek
-  // listája, így a gombok maradnak, és a lencse át tud úszni
+  // a választó gombjai: a tableten a dokkban (.seg .views), telefonon a külön sávban (.nseg). csak ha más a nézetek listája –
+  // a gombok maradnak, így a lencse át tud úszni
   _fillViewButtons() {
     const fr = this._frame;
     if (!fr) return;
@@ -19,8 +19,8 @@ export class LevelSwitchMixin {
 
   _setView(v, instant) {
     if (!VIEW_FLOOR[v]) v = "f3"; // ismeretlen nézetnév: az alapnézet
-    // Földszint ↔ Emelet helycsere a kicsi szintes elrendezésben: saját, könnyű animáció (_animateSwap), az alap beúszás (dőlés,
-    // fényerő) nélkül.
+    // Földszint ↔ Emelet helycsere a kicsi szintes elrendezésben – saját, könnyű animáció (_animateSwap), az alap
+    // beúszás (dőlés, fényerő) nélkül
     const prev = this._view, lv = { f3: 1, e3: 1 };
     const flip = !instant && prev !== v && lv[prev] && lv[v] && this._miniView() ? this._prepareSwap(prev, v) : null;
     if (flip) instant = true; // a helycserét a saját animációja viszi: a szintváltás alap beúszása és lencse-átúszása nélkül
@@ -43,8 +43,8 @@ export class LevelSwitchMixin {
     this._moveViewLens(instant || prev === v ? null : prev);
     this._map.syncUsable(); // a Kívül nézetben a hő- / páratérkép nem elérhető (a gombok halványak, a jelmagyarázat rejtve)
     this._preloadFloors();
-    // A szintek enyhén befordulva, lágyan úsznak be a menetirány felől (túllendülés nélkül); sötéten érkeznek, és lassú átmenettel
-    // fényesednek fel (túlvillanás nélkül); egyszeri, kevesebb mozgásnál nincs.
+    // a szintek enyhén befordulva, lágyan úsznak be a menetirány felől (túllendülés nélkül); sötéten érkeznek, és lassú
+    // átmenettel fényesednek fel (túlvillanás nélkül); egyszeri, kevesebb mozgásnál nincs
     if (!instant && prev !== v && this._floorsBox.animate && !calm()) {
       const d = this._views().indexOf(v) > this._views().indexOf(prev) ? 1 : -1;
       [...show].reverse().forEach((f, i) => {
@@ -52,7 +52,8 @@ export class LevelSwitchMixin {
           { transform: `perspective(2400px) translate3d(${d * 6}%, 1%, 0) rotateY(${-d * 8}deg) scale(.96)`, opacity: 0 },
           { offset: .45, opacity: 1 },
           { transform: "perspective(2400px)", opacity: 1 },
-        ], { duration: 1000, delay: i * 90, easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards", group: "level" }); // 1000 ms, mint a felkapcsolódás és a menü; a group level a szintválasztó saját sebessége (common/animations.js, ANIMATION_SETTINGS.level)
+        // 700 → 1000 ms, mint a felkapcsolódás és a menü; group level = a szintválasztó saját sebessége (common/animations.js, ANIMATION_SETTINGS.level)
+        ], { duration: 1000, delay: i * 90, easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards", group: "level" });
         // a végső fényesség a szint saját állapota (elhalványított szintnél .55)
         const el = this._floors[f].el, b = parseFloat((getComputedStyle(el).filter.match(/brightness\(([\d.]+)/) || [])[1]) || 1;
         animate(el, [
@@ -62,17 +63,18 @@ export class LevelSwitchMixin {
       });
     }
     if (flip) this._animateSwap(flip, prev);
-    // A jelölők szélre igazítása (_clampMarks) a képernyőn mért helyből számol, ezért a nézetváltás animációja (beúszás, helycsere: transform) közben rossz
-    // eltolást adhat (a kicsi Földszinten a jobb oldali jelölők több száz képponttal balra). Az animációk végén ezért újramér; különben a következő
-    // állapotfrissítésig vagy a percenkénti tartalékig így maradna.
+    if (prev !== v) this._renderState(); // a fejléc chipjei a nézettől is függnek (a mosás a Földszint nézetben a Mosókonyha jelölőjén van)
+    // a jelölők szélre igazítása (_clampMarks) a képernyőn mért helyből számol, a nézetváltás animációja (beúszás, helycsere: transform) közben
+    // ezért rossz eltolást adhat (a kicsi Földszinten a jobb oldali jelölők több száz képponttal balra) – az animációk végén újramér. Eddig a következő
+    // állapotfrissítésig vagy a percenkénti tartalékig így maradt
     const anims = [...show].flatMap((f) => { const el = this._floors[f].el; return [...(el.getAnimations?.() || []), ...(el.picture?.getAnimations?.() || [])]; });
     if (anims.length) Promise.allSettled(anims.map((a) => a.finished)).then(() => this._clampMarksSoon());
     this._idle.armReturn();
   }
 
-  // A két szint helycseréje egyetlen, könnyű mozdulat: a csere pillanatában mindkét 3D-kép egyszer, a végső méretben
-  // rajzolódik (nem képkockánként új méretben), utána csak transform / opacity animál (~0,45 mp). Az új nagy szint a
-  // sarokból nő a helyére, az új kicsi a sarokban halványan előtűnik.
+  // a csere pillanatában mindkét 3D-kép
+  // egyszer, a végső méretben rajzolódik (nem képkockánként új méretben), utána csak transform / opacity animál (~0,45 mp):
+  // az új nagy szint a sarokból nő a helyére, az új kicsi a sarokban halványan előtűnik
   _prepareSwap(prev, v) {
     const A = this._floors[prev]?.el, B = this._floors[v]?.el, pa = A?.picture, pb = B?.picture;
     if (!pa || !pb) return null;
@@ -81,9 +83,9 @@ export class LevelSwitchMixin {
     return { A, B, pa, pb, rb: pb.getBoundingClientRect(), ra: pa.getBoundingClientRect() };
   }
 
-  // Lassabb, látványosabb helycsere. Csak transform / opacity / filter animál (a 3D-kép a csere pillanatában egyszer, a végső méretben rajzolódik,
-  // így nem laggol): a két szint egy-egy ívben helyet cserél, egymás előtt elhaladva. Az új nagy a sarokból nő elő (elöl, enyhe dőléssel és
-  // túllendüléssel), a régi nagy a sarokba repül és ott lesz kicsi; fényerő-hullám kíséri. ~1,2 mp.
+  // Lassabb, látványos helycsere. Csak transform / opacity / filter animál (a 3D-kép a
+  // csere pillanatában egyszer, a végső méretben rajzolódik – így nem laggol): a két szint egy-egy ívben helyet cserél, egymás előtt elhaladva.
+  // Az új nagy a sarokból nő elő (elöl, enyhe dőléssel és túllendüléssel), a régi nagy a sarokba repül és ott lesz kicsi; fényerő-hullám. ~1,2 mp.
   _animateSwap(F, prev) {
     const { A, B, pa, pb, rb, ra } = F;
     let fin = false;
@@ -134,11 +136,11 @@ export class LevelSwitchMixin {
     this._animateSwapQuick(F, prev, done);
   }
 
-  // a gyors változat: ha a csere előtti hely nem mérhető, vagy kevesebb mozgás van beállítva
+  // gyors változat: ha a csere előtti hely nem mérhető, vagy kevesebb mozgás van beállítva
   _animateSwapQuick(F, prev, done) {
     const { A, B, pa, pb, rb } = F;
     const nb = pb.getBoundingClientRect(); // az elrendezés már az új (a kicsi / nagy attribútum és a helyek beálltak)
-    // Csak az új nagy szint rajzolódik azonnal; a kicsi a következő képkockában (az első 150 ms-ban úgyis láthatatlan).
+    // csak az új nagy szint rajzolódik azonnal; a kicsi a következő képkockában (az első 150 ms-ban úgyis láthatatlan)
     try { B.renderNow(); } catch (e) { /* a következő képkocka úgyis rajzol */ }
     requestAnimationFrame(() => { try { A.renderNow(); } catch (e) { /* nem baj */ } });
     this._moveViewLens(prev); // a dokk lencséje átúszik (az alap nézetváltás most azonnali volt)
@@ -151,8 +153,8 @@ export class LevelSwitchMixin {
     setTimeout(done, 1000); // biztosíték
   }
 
-  // a dokk szintválasztójának üveglencséje; from = az előző nézet (animálva) vagy null (azonnal a helyére, pl. átméretezéskor) A telefonos
-  // választón (.nseg) is: mindig a látható választó lencséje mozog.
+  // a dokk szintválasztójának üveglencséje; from = az előző nézet (animálva) vagy null (azonnal a helyére, pl. átméretezéskor)
+  // a telefonos választón (.nseg) is – mindig a látható választó lencséje mozog
   _moveViewLens(from) {
     for (const seg of this._frame?.querySelectorAll(".seg, .nseg") || []) this._moveSegmentLens(seg, from);
   }
@@ -182,7 +184,7 @@ export class LevelSwitchMixin {
     const ic = to.querySelector("ha-icon");
     animate(ic, [{ transform: "scale(.6) rotate(-25deg)", opacity: .3 }, { transform: "scale(1.2) rotate(8deg)", opacity: 1, offset: .5 },
       { transform: "scale(.96) rotate(-2deg)", offset: .78 }, { transform: "none" }], { duration: 730, delay: 230, easing: "cubic-bezier(.45,0,.35,1)", group: "level" });
-    // szikrák az ikon közepéből (egyszeri, utána törlődnek); a közös sparks() függvény (common/animations.js)
+    // szikrák az ikon közepéből (egyszeri, utána törlődnek) – a közös sparks() (common/animations.js)
     if (ic) sparks(seg, to.offsetLeft + ic.offsetLeft + ic.offsetWidth / 2, to.offsetTop + ic.offsetTop + ic.offsetHeight / 2, 9, 300, "level"); // 9 szikra, 300 ms – a szintválasztó saját üteme
   }
 }

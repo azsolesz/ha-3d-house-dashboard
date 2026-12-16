@@ -5,16 +5,16 @@ import { camDisplayName } from "../common/data.js";
 
 export const SIREN_TIMES = 2, SIREN_ACTIVE_MS = 15000;
 
-// a kamera Irányítás (PTZ) paneljének nyitott állapota – a kameraablak és a teljes képernyő közös beállítása. Telefonon (narrow) alapból
-// zárva (csak ha ott kifejezetten bekapcsolták), hogy ne takarja a képet; a tároló hiánya / tiltása nem hiba.
+// a kamera Irányítás (PTZ) paneljének nyitott állapota – a kameraablak és a teljes képernyő közös beállítása. Telefonon (narrow)
+// alapból zárva (csak ha ott kifejezetten bekapcsolták), hogy ne takarja a képet; a tároló hiánya / tiltása nem hiba.
 const PTZ_KEY = "haz-render-card:ptz";
 export const ptzOpen = (narrow) => { try { const v = localStorage.getItem(PTZ_KEY); return narrow ? v === "1" : v !== "0"; } catch (e) { return !narrow; } };
 export const setPtzOpen = (on) => { try { localStorage.setItem(PTZ_KEY, on ? "1" : "0"); } catch (e) { /* nem baj */ } };
 
-// Önálló rész: a kamerák közös segédei (a kameraablak, a teljes képernyő, a szobaablak, az értesítés és a szobakamera használja). Saját
-// állapot: a sziréna-gombok lejárata. A host (house-view.js _cams): hass, valódi hass, beállítás, szolgáltatáshívás, kapcsolás, a kameranapló
-// Frigate-példánya. Nyilvános: name, fallbackHtml, bindPtz, createHouseCamera, streamCamera, soundOn, controlsHtml, extrasHtml, extrasClick,
-// syncExtras, bindControls.
+// Önálló rész: a kamerák közös segédei (a kameraablak, a teljes képernyő, a szobaablak, az értesítés és a szobakamera használja).
+// Saját állapot: a sziréna-gombok lejárata. A host (house-view.js _cams): hass, valódi hass, beállítás, szolgáltatáshívás, kapcsolás, a
+// kameranapló Frigate-példánya. Nyilvános: name, fallbackHtml, bindPtz, createHouseCamera, streamCamera, soundOn, controlsHtml, extrasHtml,
+// extrasClick, syncExtras, bindControls.
 /**
  * @typedef {Pick<import("./kits.js").BaseKit, "hass" | "config" | "callService"> & { realHass: () => any,
  *   toggle: (e: string, what: string) => void, frigateInstance: () => string|undefined }} CameraKitHost
@@ -87,8 +87,8 @@ export class CameraKit {
   // kamera-vezérlők (Hang, Beszéd): a közös camera-controls modulból (a kapucsengő-kártya is ugyanazt használja)
   controlsHtml(c, cls, labels = true) { return camControlsHtml(c, cls, labels); }
 
-  // reflektor és sziréna egy külön gomb mögött, hogy véletlenül senki ne nyomjon rá. A gomb koppintásra kinyitja a kettőt, 8 mp tétlenség után
-  // visszacsukódik. A kameraablakban és a teljes képernyőn ugyanez.
+  // reflektor és sziréna egy külön gomb mögött (véletlenül senki ne nyomjon rá). A gomb koppintásra kinyitja
+  // a kettőt, 8 mp tétlenség után visszacsukódik. A kameraablakban és a teljes képernyőn ugyanez.
   extrasHtml(c) {
     if (!c.light && !c.siren) return "";
     return `<span class="cx"><button class="ccb cxb" data-cx title="Reflektor és sziréna – koppintásra nyílik"><ha-icon icon="mdi:alarm-light-outline"></ha-icon></button><span class="cxt">` +

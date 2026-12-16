@@ -74,7 +74,8 @@ const CSS = `
     --c-accent: #e6c27a; --c-heat: #f08a5d; --c-cool: #6fa8dc; --c-device: #a99bd6; --c-cover: #b8c4d0; --c-warn: #f2b84b; --c-crit: #ef6b5e; --c-hum: #7ec4e6;
     --c-off: #9aa3ad; --c-ok: #8cc59a; --txt-2: rgba(255,255,255,.70); --txt-3: rgba(255,255,255,.56); --line: rgba(255,255,255,.12); --btn: 48px; }
   * { box-sizing: border-box; }
-  /* a csempe és a gazdaelem közötti.box is kitölti a rács sorát – auto magasnál a.t 100%-a nem hatna, és a szomszédnál alacsonyabb csempe alatt üres sáv maradt (az egy sorban álló csempék alja nem volt egy vonalban) */
+  /* a csempe és a gazdaelem közötti .box is kitölti a rács sorát – auto magasnál a .t 100%-a nem hatna, és a szomszédnál
+     alacsonyabb csempe alatt üres sáv maradt (az egy sorban álló csempék alja nem volt egy vonalban) */
   .box { height: 100%; }
   .t { --a: var(--c-off); position: relative; display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 14px; color: #eef1f5;
     border: 1px solid rgba(255,255,255,.08); transition: opacity .3s;  background: var(--d-surface); border-color: transparent; border-radius: var(--d-r-block); }
@@ -131,7 +132,7 @@ const CSS = `
   .btn.rnd { width: var(--btn); padding: 0; flex: none; }
   .set { text-align: center; font-size: 26px; font-weight: 300; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .set u { text-decoration: none; font-size: 14px; margin-left: 2px; }
-  .set b { font-weight: inherit; } /* a „cél” felirat lekerült */
+  .set b { font-weight: inherit; } /* „cél” felirat nincs */
   /* csúszó választó (mint a dokk szintválasztója) */
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,.08); }
   .seg button { position: relative; height: 40px; min-width: 0; padding: 0 6px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--txt-2); font: inherit; font-weight: 500;
@@ -178,13 +179,16 @@ const CSS = `
   .chip.un, .chip:disabled { opacity: .45; pointer-events: none; }
   .chip.ok ha-icon { color: var(--c-ok); }
   .chips .sel { height: 40px; flex: 1 1 150px; }
-  /* a falitableten legalább 44 px-es érintési felület, a látvány változása nélkül: a 40 px-es chipek, választók, szegmensgombok és a némítás gombja láthatatlan kiterjesztést kap (a szomszédos gombok közötti rés feléig, így nem fedik egymást). A.sel:after-je a nyíl, ezért:before a szegmensgomb nem magát vágja (overflow: hidden) – az a kiterjesztést is levágná, ezért a vágás a feliratra kerül. */
+  /* a falitableten legalább 44 px-es érintési felület, a látvány változása nélkül: a 40 px-es chipek, választók, szegmensgombok és a
+     némítás gombja láthatatlan kiterjesztést kap (a szomszédos gombok közötti rés feléig, így nem fedik egymást). A .sel ::after-je a nyíl, ezért ::before;
+     a szegmensgomb nem magát vágja (overflow: hidden) – az a kiterjesztést is levágná, ezért a vágás a feliratra kerül. */
   .chip::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
   button.sel::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
   .seg button { overflow: visible; } .seg button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .seg button::after { content: ""; position: absolute; inset: -5px -2px; border-radius: inherit; }
   .rng > button::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
-  /* a tévé-csempe (logókártyák, alkalmazássor, távirányító) és a porszívó hibasávja megszűnt. Az egykori logószabály marad: a hangszóró borítóképére is hat (felülírja a fenti.ico img-t), így a látvány nem változik */
+  /* a tévé-csempe (logókártyák, alkalmazássor, távirányító) és a porszívó hibasávja megszűnt. Az egykori logószabály marad: a hangszóró
+     borítóképére is hat (felülírja a fenti .ico img-t), így a látvány nem változik */
   .ico img { width: 74%; height: 74%; object-fit: contain; border-radius: 0; }
   /* teljesítménysáv (mosógép) */
   .bar { height: 4px; border-radius: 2px; overflow: hidden;  background: var(--d-track); }
@@ -218,7 +222,8 @@ const CSS = `
   ${MARQUEE_CSS}
   /* a gomb felirata alapból a párnázásba is kilóghat (a rövid „Szünet”, „Haza” telefonon így fér ki); csak a hosszú megerősítő felirat szűkül és fut */
   .btn.ask > span, .btn.sent > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  /* telefonon a chipsor választója a tartalmához méreteződik és szükség esetén külön sorba törik – a hosszú címke („FELMOSÁS”) mellett különben nem maradna hely az értéknek (0 px-re szűkülne) */
+  /* telefonon a chipsor választója a tartalmához méreteződik és szükség esetén külön sorba törik – a hosszú címke („FELMOSÁS”) mellett
+     különben nem maradna hely az értéknek (0 px-re szűkülne) */
   @media (max-width: 640px) { .chips .sel { flex-basis: auto; } }
   /* kinézet A csempe keret nélküli, halvány kitöltés; a bekapcsolt eszköz a saját színével árnyalt, belső gyűrűvel (a sarokív helyett), az ikonkör telt ikonnal. Gomb, választó, chip: emelt kapszula, lenyomva erősebb; aktív: árnyalt kitöltés + gyűrű. Az adatsor elválasztó vonalai helyett halvány belső mező. Futás közben álló gyűrű az ikonkör körül. */
   ${HOST_TOKENS_CSS}
@@ -232,7 +237,7 @@ const CSS = `
   .hero small, .hero.dim { color: var(--d-t3); }
   .st small, .sel span { color: var(--d-t3); }
   .st b { font-weight: 600; }
-  /* a klíma célhőfoka: −/+ egy kapszulában (thermostat-tile.step / szobaablak mintája), középen „24,5°” */
+  /* a klíma célhőfoka: −/+ egy kapszulában (thermostat-tile .step / szobaablak mintája), középen „24,5°” („CÉL” felirat nincs) */
   .ctl.tc { grid-auto-flow: row; grid-template-columns: 84px minmax(0, 1fr) 84px; gap: 0; height: var(--btn); padding: 4px; box-sizing: border-box;
     border-radius: 26px; background: rgba(255,255,255,.07); }
   .ctl.tc .btn { height: 100%; padding: 0; border-radius: 22px; }
@@ -243,7 +248,8 @@ const CSS = `
   .btn.ask, .chip.ask { border-color: transparent; background: rgba(var(--d-warn), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-warn), .5); }
   .btn.sent, .chip.sent { border-color: transparent; background: rgba(var(--d-ok), .2); box-shadow: inset 0 0 0 1px rgba(var(--d-ok), .5); }
   .seg button { font-size: 15px; }
-  /* a választó lencséje semleges fehér (a szintválasztó / személy-ablak / előrejelzés mintájára), a kijelölt felirat fehér; az állapot saját színét csak a csak-ikonos gomb (klíma-mód) ikonja viszi – a lencse nem színes, a szikrák fehérek */
+  /* a választó lencséje semleges fehér (a szintválasztó / személy-ablak / előrejelzés mintájára), a kijelölt felirat fehér; az állapot
+     saját színét csak a csak-ikonos gomb (klíma-mód) ikonja viszi – a lencse nem színes, a szikrák fehérek */
   .seg button.on { color: #fff; }
   .seg button.on:not(:has(> span)) { color: var(--sc, #fff); }
   .sel b { font-size: 15px; }
@@ -256,9 +262,12 @@ const CSS = `
   .chip.ro { background: var(--d-surface); }
   .su:active { background: var(--d-pressed); }
   ${iconOnCss(":is(.act .ico, .btn.on, .chip.on, .seg button.on)")}
-  /* telefonon a gombsor gombjai kisebb párnázással megszűnt, a párnázás marad – a többi gombsor látványa ne változzon) */
+  /* telefonon a gombsor gombjai kisebb párnázással (a tévé „Csat −” / „Csat +” gombja miatt jött; a tévé-csempe és a .btn.tx
+     megszűnt, a párnázás marad – a többi gombsor látványa ne változzon) */
   @media (max-width: 640px) { .ctl .btn { padding: 0 4px; } }
-  /* popup mód – az eszközablak (house-view/device-popup.js) első kártyája: a csempe saját háttere, kerete, párnázása nélkül (az ablak üvege a felület, a csempe fejléce az ablak fejléce), a fejléc végén a bezáró X (a felugró ablakok.x gombjának kinézetével). A sub módú kártyák (az ablak további kártyái, pl. a kellékek) blokkok maradnak, mint az oldalon */
+  /* popup mód – az eszközablak (house-view/device-popup.js) első kártyája: a csempe saját háttere, kerete, párnázása nélkül (az ablak
+     üvege a felület, a csempe fejléce az ablak fejléce), a fejléc végén a bezáró X (a felugró ablakok .x gombjának kinézetével). A sub módú
+     kártyák (az ablak további kártyái, pl. a kellékek) blokkok maradnak, mint az oldalon */
   :host([popup]) .t, :host([popup]) .t.act { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   :host([popup]) .t.act::before { display: none; }
   :host([popup]) .t:not(.un) { justify-content: flex-start; }
@@ -268,7 +277,10 @@ const CSS = `
   :host([popup][back]) .t > .h > .dx { grid-column: 5; }
   :host([popup][back]) .t > .h > .dx.db { grid-column: 1; grid-row: 1; }
   ${closeButtonCss(".dx")} /* a felugró ablakok közös bezárója (common/popup-chrome.js) */
-  /* az eszközablakban (popup / sub) a chipsor egyforma széles cellákból álló rács, amely kitölti a sort – soronként kettő; pontosan háromnál, ha elfér (≥ 380 px), egy sorban három; páratlan számnál az utolsó a teljes sort kitölti. A felirat ami nem fér ki, fut (_fitMq). Az oldalakon (Rendszer) a régi, tartalomhoz igazodó chipsor marad */
+  /* az eszközablakban (popup / sub) a
+     chipsor egyforma széles cellákból álló rács, amely kitölti a sort – soronként kettő; pontosan háromnál, ha elfér (≥ 380 px), egy sorban
+     három; páratlan számnál az utolsó a teljes sort kitölti. A felirat ami nem fér ki, fut (_fitMq). Az oldalakon (Rendszer) a régi, tartalomhoz
+     igazodó chipsor marad */
   :host([popup]) .box, :host([sub]) .box { container: dvbox / inline-size; }
   :host([popup]) .chips, :host([sub]) .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :host([popup]) .chips > *, :host([sub]) .chips > * { min-width: 0; justify-content: center; }

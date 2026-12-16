@@ -1,11 +1,12 @@
-// Az eszközablak megnyitása közvetlen címmel: …/fooldal?eszkoz=<a csempe entitása>, pl. a mosógép / szárítógép „Kész a mosás” telefonos értesítéséből (automations.yaml). A nézet az eszköz
-// szobájának szintjére vált, és megnyitja a szoba eszközablakát (house-view/device-popup.js). Ugyanaz a cím csak egyszer nyit (a paraméter a címben maradhat); ha a keret, a hass vagy a szint
-// még nincs kész, fél mp-enként újrapróbál (legfeljebb 20 mp) – mint a kameranapló címe (camera-link.js).
+// house-dashboard-impl – az eszközablak megnyitása közvetlen címmel: …/fooldal?eszkoz=<a csempe entitása>, pl. a mosógép / szárítógép
+// „Kész a mosás” telefonos értesítéséből (automations.yaml). A nézet az eszköz szobájának szintjére vált, és megnyitja a szoba eszközablakát (house-view/device-popup.js). Ugyanaz a cím csak
+// egyszer nyit (a paraméter a címben maradhat); ha a keret, a hass vagy a szint még nincs kész, fél mp-enként újrapróbál (legfeljebb 20 mp) –
+// mint a kameranapló címe (camera-link.js).
 import { ROOMS } from "../common/data.js";
 import { mergeRoom } from "../common/helpers.js";
 import { VIEW_FLOOR } from "./views.js";
 
-// Önálló rész: a saját állapota a már megnyitott cím és az újrapróbálás időzítője; a kerettel a host felületen át beszél
+// Önálló rész: a saját állapota a már megnyitott cím és az újrapróbálás időzítője; a kerettel a host felületen beszél
 // (house-dashboard.js _deviceLink). Nyilvános: apply, dispose.
 /** @typedef {{ hass: () => any, frame: () => any, config: () => any, floors: () => any, view: () => string, setView: (v: string) => void, armIdleReturn: () => void }} DeviceLinkHost */
 export class DeviceLink {

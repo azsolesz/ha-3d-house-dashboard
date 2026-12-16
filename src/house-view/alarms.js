@@ -1,6 +1,6 @@
 // Riasztások (house-3d-view): nyitott ablak / ajtó, fűtéshiba (sárga), vízszivárgás, kazán vészhűtés (piros) – a szobajelölőn,
-// a szintgombon, a 3D-s szobahatásban és a szoba ablakának figyelmeztető sávjában. Önálló rész, saját állapot nélkül; a host
-// (house-view.js _alarms): hass, config. Nyilvános: info, level, html.
+// a szintgombon, a 3D-s szobahatásban és a szoba ablakának figyelmeztető sávjában.
+// Önálló rész, saját állapot nélkül; a host (house-view.js _alarms): hass, config. Nyilvános: info, level, html.
 import { agoText, minutesSince } from "../common/core/format.js";
 import { E } from "../common/model/entities.js";
 
@@ -23,8 +23,8 @@ export class Alarms {
     return warn;
   }
 
-  // a szoba riasztásának szintje: crit (vízszivárgás, kazán vészhűtés), warn (nyitott ablak / ajtó, fűtéshiba) vagy null noOpenings: a nyitott
-  // ablak / ajtó nem számít (a 3D-s szobakiemeléshez: ott a nyíló szárny és a huzat jelzi, lásd drafts.js)
+  // a szoba riasztásának szintje: crit (vízszivárgás, kazán vészhűtés), warn (nyitott ablak / ajtó, fűtéshiba) vagy null
+  // noOpenings – a nyitott ablak / ajtó nem számít (a 3D-s szobakiemeléshez: ott a nyíló szárny és a huzat jelzi, lásd drafts.js)
   level(r, noOpenings) {
     const h = this._host.hass(), cfg = this._host.config();
     let lv = null;

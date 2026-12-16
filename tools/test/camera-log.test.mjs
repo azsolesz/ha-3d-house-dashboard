@@ -34,7 +34,7 @@ function makeHost({ config = {}, events = [], reviewed = [], unreviewed = [], st
 const ev = (id, mins, extra = {}) => ({ id, camera: cam.frigate, label: "person", start_time: nowS - mins * 60, end_time: nowS - mins * 60 + 20, zones: ["udvar"], ...extra }); // zóna nélkül / csak utcai zónában „utcai” (logStreet) – a jelvény nem számolja
 
 describe("CameraLog.config", () => {
-  it("alapértékek", () => assert.deepEqual(new CameraLog(makeHost().host).config(), { instance: "frigate", range: "ejjel", street: false }));
+  it("alapértékek", () => assert.deepEqual(new CameraLog(makeHost().host).config(), { instance: "frigate", range: "night", street: false }));
   it("a beállítás felülírja", () => assert.equal(new CameraLog(makeHost({ config: { cam_log: { instance: "x" } } }).host).config().instance, "x"));
   it("cam_log: false → nincs napló", () => assert.equal(new CameraLog(makeHost({ config: { cam_log: false } }).host).config(), null));
 });
@@ -46,7 +46,7 @@ describe("CameraLog.fetch + unseenCount", () => {
   it("lekéri az eseményeket és a review-kat, majd újrarajzolást kér", async () => {
     const { host, calls } = makeHost({ events: [ev("a", 30)] });
     const log = new CameraLog(host);
-    await log.fetch("ejjel");
+    await log.fetch("night");
     assert.deepEqual(calls.ws.map((m) => m.type), ["frigate/events/get", "frigate/reviews/get", "frigate/reviews/get"]);
     assert.equal(calls.update, 1);
     restore();
@@ -54,14 +54,14 @@ describe("CameraLog.fetch + unseenCount", () => {
   it("percen belül nem kér újra (force nélkül)", async () => {
     const { host, calls } = makeHost();
     const log = new CameraLog(host);
-    await log.fetch("ejjel"); await log.fetch("ejjel");
+    await log.fetch("night"); await log.fetch("night");
     assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get").length, 1);
     restore();
   });
   it("az olvasatlanok: csoportonként egy, a megnézett nem számít", async () => {
     const { host } = makeHost({ events: [ev("a", 120), ev("b", 60, { label: "car" })], reviewed: [{ id: "r1", data: { detections: ["b"] } }] });
     const log = new CameraLog(host);
-    await log.fetch("ejjel");
+    await log.fetch("night");
     assert.deepEqual(log.unseenCount(cam), { n: 1, person: true, alarm: false });
     assert.equal(log.isSeen("b"), true);
     assert.equal(log.isSeen("a"), false);
@@ -69,7 +69,7 @@ describe("CameraLog.fetch + unseenCount", () => {
   });
   it("cam_log: false → nincs lekérés", async () => {
     const { host, calls } = makeHost({ config: { cam_log: false } });
-    await new CameraLog(host).fetch("ejjel");
+    await new CameraLog(host).fetch("night");
     assert.equal(calls.ws.length, 0);
     restore();
   });
@@ -87,7 +87,7 @@ describe("CameraLog.fetch + unseenCount", () => {
     const { host, calls } = makeHost({ events });
     const log = new CameraLog(host);
     await log.fetch("168");
-    assert.equal(log._L.data["168"].length, 2300);
+    assert.equal(log._data.events("168").length, 2300);
     assert.equal(calls.ws.filter((m) => m.type === "frigate/events/get").length, 3);
     restore();
   });
@@ -100,7 +100,7 @@ describe("CameraLog.fetch + unseenCount", () => {
     await log.fetch("24", true);
     const last = calls.ws.filter((m) => m.type === "frigate/events/get").at(-1);
     assert.equal(last.after, nowS - 3600); // a még tartó esemény kezdetétől
-    const d = log._L.data["24"];
+    const d = log._data.events("24"); // (3e): az adat a camera-log-data.js-ben
     assert.deepEqual(d.map((e) => e.id), ["régi", "nyitott", "friss", "új"]);
     assert.equal(d[1].end_time, nowS - 10); assert.equal(d[1].plate, "ABC123");
     restore();
@@ -124,7 +124,7 @@ describe("CameraLog.markSeen", () => {
   it("helyben megjegyzi (localStorage) és a Frigate-ben megnézettnek jelöli a review-t", async () => {
     const { host, calls } = makeHost({ events: [ev("a", 30)], unreviewed: [{ id: "r9", data: { detections: ["a"] } }] });
     const log = new CameraLog(host);
-    await log.fetch("ejjel");
+    await log.fetch("night");
     log.markSeen(["a"]);
     await new Promise((r) => setTimeout(r, 0)); // a Frigate-hívás (callWS) egy mikrofeladattal később indul
     assert.equal(log.isSeen("a"), true);

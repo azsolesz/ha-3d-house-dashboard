@@ -4,8 +4,8 @@ import { CAM_RATIO, ptzPad, camUp, camSize, saveCamRatio } from "../common/data.
 import { hasCardHelpers, cardHelpers, createCard, cameraView } from "../common/ha-compat.js";
 import { ptzOpen, setPtzOpen } from "./cameras.js";
 
-// Önálló rész: a házzal a host felületen beszél (house-view.js _camPop: a közös alap, a felugró ablakok kezelője, a kamerák közös
-// segédei, a kameranapló és a teljes képernyő). Nyilvános: render.
+// Önálló rész: a házzal a host felületen beszél (house-view.js _camPop: a közös alap, a felugró ablakok kezelője, a kamerák
+// közös segédei, a kameranapló és a teljes képernyő). Nyilvános: render.
 /**
  * @typedef {import("./kits.js").BaseKit & { popups: import("./kits.js").PopupKit, realHass: () => any, cams: () => import("./cameras.js").CameraKit,
  *   camLog: () => import("./camera-log.js").CameraLog, camFs: () => import("./camera-fullscreen.js").CameraFullscreen }} CameraPopupHost
@@ -36,14 +36,14 @@ export class CameraPopup {
       p._fitWidth = (ratio) => {
         if (!wide) return;
         const OW = layer.clientWidth, OH = layer.clientHeight;
-        const imgW = (OH - 12 - 24 - 54) * ratio * 0.8; // magasság - margó - padding - fejléc és köz; a kép 20 %-kal kisebb
+        const imgW = (OH - 12 - 24 - 54) * ratio * 0.8; // magasság - margó - padding - fejléc és köz; 20 %-kal kisebb
         // legfeljebb az infó-oszlop előtti sáv szélessége (széles keret, pl. 1366 × 768; az ablak oda tolódik: _avoidKeepClear)
         const fw = P.freeWidth() - 12;
         p.style.width = `${Math.round(Math.min((OW - 12) * 0.8, imgW + 24, fw >= 480 ? fw : Infinity))}px`; // az irányítás a képen van
       };
       p._fitWidth(CAM_RATIO[c.camera] || CAM_RATIO[c.hq] || 16 / 9); // a HD-val nyílik (lásd mountCam lent)
-      // HD/4K a fejléc közepén; a képen bal fent a teljes képernyő, bal lent a Napló, jobb lent egy kis üveglapon Hang / Beszéd / Irányítás; a
-      // PTZ-rács a csoport fölött nyílik, ha az Irányítás be van kapcsolva
+      // HD/4K a fejléc közepén; a képen bal fent a teljes képernyő, bal lent a Napló, jobb lent egy kis
+      // üveglapon Hang / Beszéd / Irányítás; a PTZ-rács a csoport fölött nyílik, ha az Irányítás be van kapcsolva
       const ctl = `<div class="cctl">${cams.controlsHtml(c, "ccb", false)}` +
         cams.extrasHtml(c) + // reflektor + sziréna, külön gomb mögött
         (c.ptz ? `<button class="ccb ptzb${ptzOn ? " on" : ""}" data-ptzt title="Irányítás"><ha-icon icon="mdi:arrow-all"></ha-icon></button>` : "") + `</div>`;
@@ -62,9 +62,9 @@ export class CameraPopup {
       p.addEventListener("click", (ev) => {
         ev.stopPropagation();
         if (ev.target.closest("[data-close]")) { P.open(null); return; }
-        // a teljes képernyő mindig 4K-val nyílik: a HD-n álló ablak előbb 4K-ra vált (a futó HD-kép addig a teljes képernyőn marad, a 4K az első
-        // képkockájánál veszi át: _moveToFullscreen), bezáráskor az ablak visszaáll HD-ra. A teljes képernyő HD | 4K váltója megmarad (kézzel lehet
-        // HD-ra váltani)
+        // a teljes képernyő mindig 4K-val nyílik – a HD-n álló ablak előbb 4K-ra vált (a futó HD-kép addig a teljes
+        // képernyőn marad, a 4K az első képkockájánál veszi át: _moveToFullscreen), bezáráskor az ablak visszaáll HD-ra. A teljes képernyő HD | 4K
+        // váltója megmarad (kézzel lehet HD-ra váltani)
         if (ev.target.closest("[data-fs]")) {
           const sl = p.querySelector(".slot"), toHq = !!c.hq && sl._entity !== c.hq;
           if (toHq) setQ("4k"); // előbb: így a teljes képernyő választója is 4K-n indul (a slot._entity már a 4K-é)
@@ -85,8 +85,8 @@ export class CameraPopup {
       layer.appendChild(p); // kamerakép: nem zár be magától
       p._estimatedHeight = wide ? 60 + 340 : 60 + 250;
       const slot = p.querySelector(".slot");
-      // élőkép: alapból a folyékony (HD) lencse, mert a kézzel nyitott ablaknak a tableten így könnyebb; a 4K gombbal a tiszta lencse. A teljes
-      // képernyő mindig 4K (lásd [data-fs] fent).
+      // élőkép: alapból a folyékony (HD) lencse (a kézzel nyitott ablak HD-val nyílik – a tabletnek könnyebb),
+      // a 4K gombbal a tiszta lencse; a teljes képernyő mindig 4K (lásd [data-fs] fent)
       const mountCam = (e) => {
         slot._entity = e;
         // ismert arány: azonnal ehhez igazodik, nem kell megvárni a képet
@@ -100,13 +100,14 @@ export class CameraPopup {
         // a naplóból jövet a kamerakártya csak az átmenet után indul (a képkeret mérete már most beáll), hogy ne akadjon
         const wait = p._morph ? new Promise((r) => setTimeout(r, 400)) : Promise.resolve();
         wait.then(() => (houseCam ? null : cardHelpers())).then((helpers) => {
-          // a teljes képernyő minőségváltója az ablak nélkül is működik (ha az ablak közben bezárult, a kártya egyenesen a teljes képernyőre kerül –
-          // camera-fullscreen.js moveTo)
+          // a teljes képernyő minőségváltója az ablak nélkül is működik (ha az ablak közben bezárult, a kártya egyenesen a teljes
+          // képernyőre kerül – camera-fullscreen.js moveTo)
           if ((!p.isConnected && !slot._fullscreenView) || slot._entity !== e || (!houseCam && !helpers)) return;
-          const el = houseCam || createCard(helpers, { type: "picture-entity", entity: e, camera_view: cameraView(H.realHass() || H.hass(), e), // élőkép nélküli kameránál állókép
+          // élőkép nélküli kameránál állókép
+          const el = houseCam || createCard(helpers, { type: "picture-entity", entity: e, camera_view: cameraView(H.realHass() || H.hass(), e),
             show_name: false, show_state: false, tap_action: { action: "none" }, hold_action: { action: "none" }, double_tap_action: { action: "none" } });
           el.hass = H.realHass() || H.hass();
-          if (el.prepareTalk && c.talk !== false) el.prepareTalk(); // a beszéd-csatorna előre felépül, a gomb csak a sávot cseréli
+          if (el.prepareTalk && c.talk !== false) el.prepareTalk(); // próba: a beszéd-csatorna előre felépül, a gomb csak a sávot cseréli
           p._syncControls?.();
           // a kamerakártya mindig a felugró ablakban indul (a teljes képernyőn létrehozott új kártya fekete marad);
           // teljes képernyőn, amint jön a kép, átkerül oda – addig a régi minőség látszik

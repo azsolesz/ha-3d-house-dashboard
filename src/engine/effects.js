@@ -11,17 +11,17 @@ export class EffectsMixin {
     const key = on ? fx.elev + JSON.stringify(fx.list.map((r) => [r.sel, r.warn, r.crit, r.heat, r.vac])) : "";
     if (v.fxKey === key) return;
     v.fxKey = key;
-    // A hő- / páratérkép bekapcsolásakor (és a kettő közti váltáskor) a szín „beömlik”: a legerősebb színű (legmelegebb / legpárásabb) szobából
-    // indul, és szobáról szobára terjed (fxWash; a motor _tick-je lépteti ~0,8 mp-ig, utána nincs több rajzolás). Az értékek későbbi változása nem
-    // indítja újra; csökkentett mozgásnál azonnal áll be
+    // a hő- / páratérkép bekapcsolásakor (és a kettő közti váltáskor) a szín „beömlik”: a legerősebb színű (legmelegebb /
+    // legpárásabb) szobából indul, és szobáról szobára terjed (fxWash; a motor _tick-je lépteti ~0,8 mp-ig, utána nincs több rajzolás). Az értékek
+    // későbbi változása nem indítja újra; csökkentett mozgásnál azonnal áll be
     const mode = on ? fx.mode || null : null;
     if (mode && mode !== v.fxMode && !calm() && !v.card?.hidden) v.fxWash = this._washPlan(fx);
     else if (!mode) v.fxWash = null;
     v.fxMode = mode; v.fxLast = on ? fx : null;
     this._drawRoomFx(v, fx, on);
     if (!on) { v.fx = null; v.dirty = true; this._requestFrame(); return; }
-    // pulseSince – mióta lüktet ugyanez a riasztás (a motor pulseMaxMs után álló kiemelésre vált); a kijelölés vagy a hőtérkép váltása
-    // nem indítja újra, csak a riasztó szobák változása
+    // pulseSince – mióta lüktet ugyanez a riasztás (a motor pulseMaxMs után álló kiemelésre vált); a kijelölés vagy a
+    // hőtérkép váltása nem indítja újra, csak a riasztó szobák változása
     const pulse = fx.list.some((r) => r.warn || r.crit), pulseKey = pulse ? JSON.stringify(fx.list.map((r) => [r.warn, r.crit])) : "";
     v.fx = { y: [fx.elev - 0.15, fx.elev + 3.05], sel: fx.list.some((r) => r.sel), pulse, pulseKey,
       pulseSince: pulse && v.fx?.pulseKey === pulseKey ? v.fx.pulseSince : performance.now() };

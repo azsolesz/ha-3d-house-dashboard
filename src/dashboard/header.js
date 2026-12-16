@@ -4,9 +4,9 @@ import { setHass, sunInfo } from "../common/ha-compat.js";
 import { play, EASE } from "../common/animations.js";
 import { fitMarqueeHtml } from "../common/marquee.js";
 
-// Önálló rész: a saját állapota az óra méretfigyelője, az üveg sötétsége, a szél helye (--edge), a zene-chip helye és mozgása, a „fejléc
-// elmozdult” jelzés; a kerettel a host felületen át beszél (house-dashboard.js _header). Nyilvános: mountClock, glassByDaylight, measureEdge,
-// edgeLeft, fitMusicChip, marqueeChips, markMoved, resetEdge.
+// Önálló rész: a saját állapota az óra méretfigyelője, az üveg sötétsége, a szél helye (--edge), a zene-chip helye és mozgása, a
+// „fejléc elmozdult” jelzés; a kerettel a host felületen beszél (house-dashboard.js _header). Nyilvános: mountClock, glassByDaylight,
+// measureEdge, edgeLeft, fitMusicChip, marqueeChips, markMoved, resetEdge.
 /**
  * @typedef {{ frame: () => any, hass: () => any, layout: () => void, opensDay: () => boolean, setClockCard: (el: any) => void, setStyle: (prop: string, value: string) => void }} HeaderHost
  */
@@ -18,8 +18,8 @@ export class Header {
   // új keretnél (house-dashboard.js setConfig) a szél újramérendő
   resetEdge() { this._edge = null; }
 
-  // Az óra-blokk külön komponens (cards/clock-card.js); telefonon kisebb (compact). A mérete a betűtípus betöltése után változhat, ilyenkor újra
-  // lefut az elrendezés (a ResizeObserver csak tényleges méretváltozásra szól; újraépítéskor a régi figyelő leáll).
+  // az óra-blokk külön komponens (cards/clock-card.js); telefonon kisebb (compact). A mérete a betűtípus betöltése után változhat –
+  // ilyenkor újra az elrendezés (a ResizeObserver csak tényleges méretváltozásra szól; újraépítéskor a régi figyelő leáll)
   mountClock(box) {
     const el = document.createElement("house-clock-card");
     el.toggleAttribute("compact", this._host.frame().classList.contains("narrow"));
@@ -37,15 +37,14 @@ export class Header {
     this._clockRo.observe(el);
   }
 
-  // Az üveg sötétsége a nap magasságához igazodik (világos ég alatt sötétebb üveg, olvashatóbb szöveg): éjjel .55, 10° fölött .62. A keret és a
-  // 3D kártya :host-ja a --house-glass-bg-ből veszi (--glass-bg), a saját infó-kártyák örökölve.
+  // az üveg sötétsége a nap magasságához (világos ég alatt sötétebb üveg, olvashatóbb szöveg): éjjel .55, 10° fölött .62; a keret és
+  // a 3D kártya :host-ja a --house-glass-bg-ből veszi (--glass-bg), a saját infó-kártyák örökölve
   glassByDaylight() {
     const ge = sunInfo(this._host.hass()).elevation, ga = typeof ge === "number" ? (0.55 + 0.07 * Math.max(0, Math.min(1, (ge + 6) / 16))).toFixed(3) : "0.55";
     if (this._glassAlpha !== ga) { this._glassAlpha = ga; this._host.setStyle("--house-glass-bg", `rgba(16,20,28,${ga})`); }
   }
 
-  // a szél a jobb felső person körökből számolódik (HA-chipek az árnyék-DOM-ban, vagy a beépített avatarok); ha nincs
-  // ilyen: 8 px
+  // a szél a jobb felső person körökből (HA-chipek az árnyék-DOM-ban, vagy a beépített avatarok); ha nincs: 8 px
   measureEdge() {
     const fr = this._host.frame();
     if (!fr) return;
@@ -70,9 +69,9 @@ export class Header {
   // a bal szél (--edge), az óra és a chipek ettől indulnak
   edgeLeft() { return parseFloat(this._edge) || 8; }
 
-  // A fejléc zene-chipjének szélessége: az óra jobb széle és a fejléc chipjei közötti hely. A bal oszlopos fejlécben (side-hdr) a chip egy sorban
-  // van a csengővel és a személyekkel: a helye a személyek / csengő jobb szélétől az infó-oszlop bal széléig tart, 12 px réssel. Telefonon
-  // (narrow) a chip a chipsorban van, itt nincs mit méretezni.
+  // a fejléc zene-chipjének szélessége – az óra jobb széle és a fejléc chipjei közötti hely. a bal oszlopos fejlécben
+  // (side-hdr) a chip egy sorban a csengővel és a személyekkel: a helye a személyek / csengő jobb szélétől az infó-oszlop
+  // bal széléig, 12 px réssel. Telefonon (narrow) a chip a chipsorban van, itt nincs mit méretezni
   fitMusicChip() {
     const fr = this._host.frame(), np = fr?.querySelector(".chip.np");
     if (!np || np.hidden || fr.classList.contains("narrow")) { this._chipRight = null; this._moved = false; return; }
@@ -90,10 +89,10 @@ export class Header {
     this._sizeChip(np, Math.floor(il - r - 10 - 12), true); // 10: a .hdr térköze, 12: rés az infó-oszlop előtt
   }
 
-  // A személy-jelző kapszulája nőhet, ha valaki távol van; a zene-chip ilyenkor szűkül: 180 px alatt csak a borító korongja marad (.ico), ha az
-  // sem fér ki, a chip nem látszik (.nofit), így semmi nem takar semmit. Ha a fejléc változott (a kapszula nyílt vagy csukódott: markMoved), a
-  // chip a régi helyéről csúszik az újra (mint a szomszéd jelző); a mozgás idejére elmosás nélküli az üvege (.mv, a közös minta). side: a bal
-  // oszlopos sorban a chip BAL széle mozdul (a kapszula jobbra nyílik), ezért ott a bal szél csúszik.
+  // a személy-jelző kapszulája nőhet, ha valaki távol van – a zene-chip ilyenkor szűkül: 180 px alatt csak a borító korongja marad
+  // (.ico), ha az sem fér ki, a chip nem látszik (.nofit) – semmi nem takar semmit. Ha a fejléc változott (a kapszula nyílt / csukódott:
+  // markMoved), a chip a régi helyéről csúszik az újra (mint a szomszéd jelző); a mozgás idejére elmosás nélküli az üvege (.mv, a közös minta).
+  // side: a bal oszlopos sorban a chip BAL széle mozdul (a kapszula jobbra nyílik), ezért ott a bal szél csúszik
   _sizeChip(np, room, side = false) {
     const ico = room < 180, none = room < 58;
     np.classList.toggle("ico", ico && !none);
@@ -112,10 +111,10 @@ export class Header {
     if (a) { a.onfinish = end; a.oncancel = end; } else np.classList.remove("mv");
   }
 
-  // chip-futószöveg: csak akkor indul, ha a szöveg nem fér ki (a zene-chipen és az értesítési chipeken, tableten és telefonon
-  // is)
-  marqueeChips() {
-    for (const c of this._host.frame()?.querySelectorAll(".chips > .chip") || []) this._marqueeChip(c);
+  // chip-futószöveg – csak ha a szöveg nem fér ki (a zene-chip és az értesítési chipek, tableten és telefonon is).
+  // els: csak ezek a chipek (az új vagy változott elemek – state-render.js, chip-sheet.js); nélküle a fejléc mind
+  marqueeChips(els) {
+    for (const c of els || this._host.frame()?.querySelectorAll(".chips > .chip") || []) this._marqueeChip(c);
   }
 
   _marqueeChip(chip) {
@@ -124,7 +123,7 @@ export class Header {
     // kétsoros chip (Vendég mód + eszköz): a felső sor áll, csak az alsó fut
     if (tx.classList.contains("two")) { tx = tx.querySelector(".l2"); if (!tx) return; }
     if (!tx._baseHtml) tx._baseHtml = tx.innerHTML;
-    // a közös futószöveg (common/marquee.js): két kör, utána megáll; csak változáskor indul újra
+    // a közös futószöveg (common/marquee.js – két kör, utána megáll; csak változáskor indul újra)
     tx.classList.add("mqb");
     tx.style.width = "";
     fitMarqueeHtml(tx, tx._baseHtml);

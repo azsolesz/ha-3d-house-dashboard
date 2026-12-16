@@ -11,12 +11,14 @@ import { daySummary, dayEntities } from "../common/domain/day-summary.js";
 import { ReminderFeed } from "../common/reminder-feed.js";
 import { remindersSummary } from "../common/domain/reminders.js";
 
+// =====================================================================================================================
 // house-day-card – a nap ablaka (a főoldal órája / dátuma nyitja, actions.day): fölül az emlékeztetők sora (koppintásra az
 // Emlékeztetők ablak: felvétel, törlés), alatta a „Mi történt?” – a nap összesítője és eseményei (Ma / Tegnap).
-// Összesítő: common/domain/day-summary.js (tévé, porszívó, mosás, fűtés, alvás, kapu); napló: common/domain/day-log.js. Mindkettő a HA előzményéből
+// Összesítő: common/domain/day-summary.js (tévé, porszívó, mosás, fűtés, alvás, kapu); napló: common/domain/day-log.js. Mindkettő a HA előzményéből,
 // az ablak nyitásakor és a figyelt entitások változásakor kérve (a nyitott ablak nem kérdez időzítve). A csengetés és a személy sora a kamera naplóját nyitja.
-// Beállítás: { type: custom:house-day-card, reminders?: todo-lista, timers?: timer_list entitás – az emlékeztetők sora; egyik nélkül sincs sor
+// Beállítás: { type: custom:house-day-card, reminders?: todo-lista, timers?: timer_list entitás – az emlékeztetők sora; egyik nélkül sincs sor,
 //   sleep?: { entity, name }, people?: [{ entity, name }] – az alvás, illetve a hazaérkezések sorai (nevek csak a beállításban) }
+// =====================================================================================================================
 export class HouseDayCard extends HouseCard {
   setConfig(c) {
     this._c = { ...c };
@@ -47,7 +49,7 @@ export class HouseDayCard extends HouseCard {
       /* telefonon a keskeny csempékben az ikon helye is az időé, hogy két oszlopban is egy sorba férjen */
       @media (max-width: 450px) { .s:not(.wide) { grid-template-columns: minmax(0, 1fr); } .s:not(.wide) .ic { display: none; } }
       .wait { display: flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--d-t2); }
-    </style><div class="w"><div class="rem"></div>
+    </style><div class="w"><div class="rem"></div><button class="n tap" data-open="bell" style="min-height:44px">Értesítések és előzmények</button>
       <div class="blk"><div class="lh"><span class="lt">Mi történt?</span>${segHtml([["0", "Ma"], ["1", "Tegnap"]], "0")}</div><div class="sum"></div><div class="log"><div class="wait">Betöltés…</div></div></div></div>`;
     this._day = 0; this._html = {}; this._sig = null; this._seq = 0;
     this._feed?.stop();
@@ -95,7 +97,7 @@ export class HouseDayCard extends HouseCard {
     const seq = ++this._seq, day = this._day, { start, end } = dayRange(day);
     callWS(this._hass, { type: "history/history_during_period", start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: dayEntities(this._c),
       include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true })
-      .then((d) => { if (seq === this._seq) { const s = start.getTime() / 1000, e = end.getTime() / 1000; this._renderSummary(daySummary(d, this._c, s, e)); this._renderLog(dayLog(d, this._c, s, e)); } })
+      .then((res) => { const d = /** @type {import("../common/domain/day-log.js").History} */ (res); if (seq === this._seq) { const s = start.getTime() / 1000, e = end.getTime() / 1000; this._renderSummary(daySummary(d, this._c, s, e)); this._renderLog(dayLog(d, this._c, s, e)); } })
       .catch(() => { if (seq === this._seq) { this._put(".sum", ""); this._put(".log", `<div class="wait">Az előzmény most nem érhető el</div>`); } });
   }
   // a hosszú részletű sor teljes szélességű; ha páratlanul maradna egy keskeny, az utolsó is (ne legyen lyuk a rácsban)

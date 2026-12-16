@@ -27,9 +27,17 @@ if (fs.realpathSync(src) !== fs.realpathSync(mainSrc)) {
   fs.symlinkSync(src, path.join(tmp, "src"));
   cfg = path.join(tmp, "tools/typecheck/tsconfig.json");
 }
-const r = spawnSync(process.execPath, [TSC, "-p", cfg, "--pretty", "false"], { encoding: "utf8" });
-if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
-const out = (r.stdout + r.stderr).trim();
-if (r.status === 0) { console.log("típusok: rendben (a teljes src, a go2rtc-másolat és a generált ikonlista nélkül)"); process.exit(0); }
-console.log(`típushiba (${(out.match(/error TS\d+/g) || []).length}):\n${out.replace(/^.*?\/src\//gm, "src/")}`);
-process.exit(1);
+try {
+  for (const project of [cfg, path.join(path.dirname(cfg), "strict.json")]) {
+    const r = spawnSync(process.execPath, [TSC, "-p", project, "--pretty", "false"], { encoding: "utf8" });
+    if (r.status !== 0 || r.signal || r.error) {
+      const out = [r.stdout, r.stderr, r.signal, r.error?.message].filter(Boolean).join("\n").trim();
+      console.error("Típusellenőrzés sikertelen:", out.replace(/^.*?\/src\//gm, "src/"));
+      process.exitCode = 1;
+      break;
+    }
+  }
+  if (!process.exitCode) console.log("típusok: rendben (teljes ellenőrzés és a strict.json szigorú modullistája)");
+} finally {
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+}
